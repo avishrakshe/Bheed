@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { forecastOccupancy, CALM_CONTEXT, EMPTY_COUNTERS, inWindow, slotIndex } from '@bheed/core';
+import {
+  CITIES,
+  CORRIDORS,
+  PLACES,
+  closedOutside,
+  corridorsIn,
+  gaussianCurve,
+  getCity,
+  getCorridor,
+  getPlace,
+  getTarget,
+  holidaysFor,
+  placesIn,
+  PROFILES,
+} from '../src';
+
+const peakHour = (curve: readonly number[]): number => curve.indexOf(Math.max(...curve)) / 2;
+
+describe('baseline curves', () => {
+  it('has 48 values in 0..1 for every profile', () => {
+    for (const curves of Object.values(PROFILES)) {
+      for (const curve of [curves.weekday, curves.weekend]) {
+        expect(curve).toHaveLength(48);
+        expect(curve.every((v) => v >= 0 && v <= 1)).toBe(true);
+      }
+    }
+  });
+
+  it('peaks where Mumbai is known to peak', () => {
+    // Peak slot start times: the 9:00 slot (centred 9:15) and the 18:00/18:30 pair around 6:30 PM.
+    expect(peakHour(PROFILES.transitInbound.weekday)).toBe(9);
+    expect([18, 18.5]).toContain(peakHour(PROFILES.transitOutbound.weekday));
+    expect([18, 18.5]).toContain(peakHour(PROFILES.seaFace.weekend));
+    // Sundays are flatter for trains
+    expect(Math.max(...PROFILES.transitOutbound.weekend)).toBeLessThan(
+      Math.max(...PROFILES.transitOutbound.weekday),
+    );
+  });
+
+  it('keeps malls closed before 10:30 AM', () => {
+    expect(PROFILES.mall.weekday.slice(0, 21).every((v) => v === 0)).toBe(true);
+    expect(PROFILES.mall.weekend[21]).toBeGreaterThan(0);
+  });
+
+  it('builds curves from peaks and opening hours', () => {
+    const curve = gaussianCurve([{ at: 12, width: 1, height: 2 }], 0);
+    expect(curve[24]).toBe(1);
+    expect(closedOutside(curve, { from: 20, to: 30 })[19]).toBe(0);
+  });
+});
+
+describe('catalogue', () => {
+  it('ships Mumbai live, three starter cities and more coming', () => {
+    expect(getCity('mumbai')?.status).toBe('live');
+    expect(
+      CITIES.filter((c) => c.status === 'starter')
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(['bengaluru', 'delhi', 'pune']);
+    expect(CITIES.some((c) => c.status === 'coming_soon')).toBe(true);
+  });
+
+  it('has unique ids across places and corridors', () => {
+    const ids = [...PLACES, ...CORRIDORS].map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('only references cities that exist and modes the city offers', () => {
+    for (const target of [...PLACES, ...CORRIDORS]) {
+      expect(getCity(target.cityId), target.id).toBeDefined();
+    }
+    for (const corridor of CORRIDORS) {
+      expect(getCity(corridor.cityId)?.modes).toContain(corridor.mode);
+      expect(corridor.stops.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('gives every live and starter city places and roads', () => {
+    for (const city of CITIES.filter((c) => c.status !== 'coming_soon')) {
+      expect(placesIn(city.id).length).toBeGreaterThan(0);
+      expect(corridorsIn(city.id).some((c) => c.mode === 'road')).toBe(true);
+    }
+  });
+
+  it('covers all four modes in Mumbai', () => {
+    expect(new Set(corridorsIn('mumbai').map((c) => c.mode))).toEqual(
+      new Set(['local', 'metro', 'bus', 'road']),
+    );
+  });
+
+  it('looks targets up by id', () => {
+    expect(getPlace('juhu-beach')?.kind).toBe('beach');
+    expect(getCorridor('wr-north')?.mode).toBe('local');
+    expect(getTarget('wr-north')?.name).toContain('Western line');
+    expect(getTarget('juhu-beach')?.name).toBe('Juhu Beach');
+    expect(getTarget('nowhere')).toBeUndefined();
+  });
+
+  it('does not forecast a crowd at a closed mall', () => {
+    const mall = getPlace('phoenix-palladium')!;
+    const slot = '2026-11-28T08:00';
+    expect(mall.open && inWindow(slotIndex(slot), mall.open)).toBe(false);
+    expect(forecastOccupancy(mall, slot, CALM_CONTEXT, EMPTY_COUNTERS).occ).toBe(0);
+  });
+});
+
+describe('holidays', () => {
+  it('lists national and state fixed-date holidays', () => {
+    expect(holidaysFor('mumbai', 2027)).toEqual([
+      '2027-01-26',
+      '2027-05-01',
+      '2027-08-15',
+      '2027-10-02',
+      '2027-12-25',
+    ]);
+    expect(holidaysFor('bengaluru', 2027)).toContain('2027-11-01');
+    expect(holidaysFor('unknown', 2027)).toHaveLength(4);
+  });
+});

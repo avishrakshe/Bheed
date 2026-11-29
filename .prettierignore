@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+coverage
+dist
+out
+.next
+.aws-sam
+apps/web/public/fonts
+apps/web/src/fonts
+*.png
+*.glb

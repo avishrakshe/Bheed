@@ -1,0 +1,13 @@
+{
+  "name": "@bheed/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure forecast, anti-herd recommender and journey composer for Bheed.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

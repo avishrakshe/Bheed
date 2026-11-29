@@ -1,0 +1,16 @@
+/** Response types for API clients (type-only; no runtime code is exported from here). */
+import type { Service } from './service';
+
+export type { OptionView, SlotView } from './service';
+export type { Stats } from './store/types';
+
+export type CitiesResponse = ReturnType<Service['cities']>;
+export type PlacesResponse = ReturnType<Service['places']>;
+export type ForecastResponse = Awaited<ReturnType<Service['forecastDay']>>;
+export type JourneyResponse = Awaited<ReturnType<Service['journey']>>;
+export type ReportResponse = Awaited<ReturnType<Service['report']>>;
+export type PlanResponse = Awaited<ReturnType<Service['plan']>>;
+
+export interface ErrorResponse {
+  error: { code: string; message: string; details?: { path: string; message: string }[] };
+}

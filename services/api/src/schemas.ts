@@ -1,0 +1,40 @@
+import { isDateKey, isSlotKey, type REPORT_LEVELS } from '@bheed/core';
+import { z } from 'zod';
+
+const id = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9-]+$/, 'Expected a lowercase id');
+const deviceId = z.uuid('Expected an anonymous device UUID');
+const slot = z.string().refine(isSlotKey, 'Expected a 30-minute IST slot like 2026-11-28T18:00');
+const date = z.string().refine(isDateKey, 'Expected a date like 2026-11-28');
+
+export const placesQuery = z.object({ cityId: id });
+
+export const forecastQuery = z.object({ id, date });
+
+export const journeyBody = z.object({
+  deviceId,
+  cityId: id,
+  origin: z.object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+  }),
+  destinationId: id,
+  desired: slot,
+  flexMins: z.number().int().min(30).max(120).multipleOf(30),
+});
+
+export const reportBody = z.object({
+  deviceId,
+  id,
+  level: z.enum(['seat', 'standing', 'packed'] satisfies typeof REPORT_LEVELS),
+});
+
+export const planBody = z.object({ deviceId, id, slot });
+
+export type JourneyBody = z.infer<typeof journeyBody>;
+export type ReportBody = z.infer<typeof reportBody>;
+export type PlanBody = z.infer<typeof planBody>;

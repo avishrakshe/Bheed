@@ -1,0 +1,217 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ErrorState, Loading, Empty } from '@/components/ui/States';
+import { api, apiConfigured, type JourneyResponse } from '@/lib/api';
+import { deviceId } from '@/lib/device';
+import { I18nProvider, useI18n, type MessageKey } from '@/lib/i18n';
+import { useAsync } from '@/lib/useAsync';
+import { defaultTime, desiredSlot } from '@/lib/when';
+import styles from './app.module.css';
+import { JourneyResult } from './JourneyResult';
+import { ReportPanel } from './ReportPanel';
+import { SearchForm } from './SearchForm';
+import { SettingsPanel } from './SettingsPanel';
+import type { SearchState } from './types';
+
+type Tab = 'plan' | 'report' | 'settings';
+
+const TABS: { id: Tab; key: MessageKey; icon: string }[] = [
+  { id: 'plan', key: 'nav.plan', icon: 'M4 18 L12 4 L20 18 Z' },
+  { id: 'report', key: 'nav.report', icon: 'M5 5 H19 V15 H11 L7 19 V15 H5 Z' },
+  {
+    id: 'settings',
+    key: 'nav.settings',
+    icon: 'M12 8 A4 4 0 1 0 12.01 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22',
+  },
+];
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
+function AppShell() {
+  const { t } = useI18n();
+  const online = useOnline();
+  const [tab, setTab] = useState<Tab>('plan');
+  const [search, setSearch] = useState<SearchState>({
+    cityId: 'mumbai',
+    origin: { kind: 'current', point: null },
+    destinationId: 'juhu-beach',
+    when: 'today',
+    time: '18:00',
+    flexMins: 60,
+  });
+  const [journey, setJourney] = useState<{
+    busy: boolean;
+    result: JourneyResponse | null;
+    error: string | null;
+  }>({
+    busy: false,
+    result: null,
+    error: null,
+  });
+
+  useEffect(() => {
+    setSearch((s) => ({ ...s, time: defaultTime() }));
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    }
+  }, []);
+
+  const cities = useAsync(() => api.cities(), []);
+  const places = useAsync(() => api.places(search.cityId), [search.cityId]);
+
+  async function findJourney() {
+    if (search.origin.point === null) return;
+    setJourney({ busy: true, result: null, error: null });
+    try {
+      const result = await api.journey({
+        deviceId: deviceId(),
+        cityId: search.cityId,
+        origin: search.origin.point,
+        destinationId: search.destinationId,
+        desired: desiredSlot(search.when, search.time),
+        flexMins: search.flexMins,
+      });
+      setJourney({ busy: false, result, error: null });
+      window.scrollTo({ top: 0 });
+    } catch (error) {
+      setJourney({
+        busy: false,
+        result: null,
+        error: error instanceof Error ? error.message : t('state.error'),
+      });
+    }
+  }
+
+  function renderPlan() {
+    if (journey.result) {
+      return (
+        <JourneyResult
+          result={journey.result}
+          onBack={() => setJourney({ busy: false, result: null, error: null })}
+        />
+      );
+    }
+    if (cities.state.status === 'error')
+      return (
+        <ErrorState
+          message={cities.state.error.message}
+          retryLabel={t('state.retry')}
+          onRetry={cities.retry}
+        />
+      );
+    if (places.state.status === 'error')
+      return (
+        <ErrorState
+          message={places.state.error.message}
+          retryLabel={t('state.retry')}
+          onRetry={places.retry}
+        />
+      );
+    if (cities.state.status !== 'success' || places.state.status !== 'success')
+      return <Loading label={t('state.loading')} lines={5} />;
+    if (places.state.data.places.length === 0) return <Empty message={t('state.noPlaces')} />;
+    return (
+      <>
+        <SearchForm
+          cities={cities.state.data.cities}
+          places={places.state.data}
+          value={search}
+          onChange={setSearch}
+          onSubmit={findJourney}
+          busy={journey.busy}
+        />
+        {journey.error ? (
+          <ErrorState message={journey.error} retryLabel={t('state.retry')} onRetry={findJourney} />
+        ) : null}
+      </>
+    );
+  }
+
+  function renderReport() {
+    if (places.state.status === 'error')
+      return (
+        <ErrorState
+          message={places.state.error.message}
+          retryLabel={t('state.retry')}
+          onRetry={places.retry}
+        />
+      );
+    if (places.state.status !== 'success') return <Loading label={t('state.loading')} />;
+    return (
+      <ReportPanel
+        places={places.state.data}
+        preferredId={journey.result?.suggestion?.corridorId}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.shell}>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <header className={styles.header}>
+        <Link href="/" className={styles.logo} aria-label="Bheed home">
+          <span className="deva">भीड़</span>
+          <span>Bheed</span>
+        </Link>
+        <Link href="/" className={styles.storyLink}>
+          {t('nav.home')}
+        </Link>
+      </header>
+      {!online ? <p className={styles.offline}>{t('state.offline')}</p> : null}
+      {!apiConfigured ? <p className={styles.offline}>{t('state.notConfigured')}</p> : null}
+      <main id="main" className={styles.main}>
+        {tab === 'plan' ? renderPlan() : null}
+        {tab === 'report' ? renderReport() : null}
+        {tab === 'settings' ? <SettingsPanel /> : null}
+      </main>
+      <nav className={styles.tabs} aria-label="App">
+        {TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={tab === item.id ? styles.tabOn : undefined}
+            aria-current={tab === item.id ? 'page' : undefined}
+            onClick={() => setTab(item.id)}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                d={item.icon}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </svg>
+            {t(item.key)}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+export function BheedApp() {
+  return (
+    <I18nProvider>
+      <AppShell />
+    </I18nProvider>
+  );
+}

@@ -1,0 +1,421 @@
+import {
+  addSlots,
+  composeJourney,
+  crowdLevel,
+  daySlots,
+  departureSlots,
+  EMPTY_COUNTERS,
+  epochSeconds,
+  forecastOccupancy,
+  forecastSeries,
+  haversineKm,
+  isWeekend,
+  lessCrowdedPct,
+  paradoxBadge,
+  planRoutes,
+  slotDate,
+  slotInstant,
+  slotKeyAt,
+  slotsBetween,
+  type Counters,
+  type ForecastTarget,
+  type JourneyOption,
+  type ParadoxBadge,
+  type Place,
+  type SlotContext,
+  type SlotForecast,
+  type SlotKey,
+  type TrafficEstimate,
+} from '@bheed/core';
+import { CITIES, corridorsIn, getCity, getPlace, getTarget, placesIn } from '@bheed/data';
+import { contextLookup } from './context';
+import { badRequest, HttpError, notFound } from './errors';
+import type { JourneyBody, PlanBody, ReportBody } from './schemas';
+import type { Stats, Store } from './store/types';
+import type { RoadTraffic } from './traffic';
+
+/** Plans, reports and suggestions are only recorded this far ahead: nothing lives longer. */
+export const RECORD_WINDOW_HOURS = 72;
+/** Forecasts and read-only journeys reach this far ahead. */
+export const FORECAST_DAYS_AHEAD = 7;
+export const ORIGIN_MAX_KM = 60;
+const HOUR = 3600;
+
+export interface ServiceDeps {
+  store: Store;
+  traffic: RoadTraffic;
+  now: () => Date;
+}
+
+export interface SlotView {
+  slot: SlotKey;
+  occ: number;
+  level: SlotForecast['level'];
+  confidence: SlotForecast['confidence'];
+  base: number;
+  reports: number;
+  plans: number;
+  badge: ParadoxBadge | null;
+}
+
+export interface OptionView {
+  id: string;
+  mode: JourneyOption['mode'];
+  corridorId: string;
+  corridorName: string;
+  boardStop: string | null;
+  alightStop: string | null;
+  depart: SlotKey;
+  arrive: SlotKey;
+  totalMins: number;
+  delayMins: number;
+  originLegCrowd: number;
+  originLevel: SlotForecast['level'];
+  destinationCrowd: number;
+  destinationLevel: SlotForecast['level'];
+  score: number;
+  reasons: JourneyOption['reasons'];
+  trafficSource: JourneyOption['trafficSource'];
+}
+
+const round2 = (x: number): number => Math.round(x * 100) / 100;
+
+function toOptionView(option: JourneyOption): OptionView {
+  return {
+    id: option.id,
+    mode: option.mode,
+    corridorId: option.corridorId,
+    corridorName: option.corridorName,
+    boardStop: option.boardStop,
+    alightStop: option.alightStop,
+    depart: option.depart,
+    arrive: option.arrive,
+    totalMins: Math.round(option.timing.totalMins),
+    delayMins: Math.round(option.timing.totalMins - option.timing.freeFlowMins),
+    originLegCrowd: round2(option.originLegCrowd),
+    originLevel: crowdLevel(option.originLegCrowd),
+    destinationCrowd: round2(option.destinationCrowd),
+    destinationLevel: crowdLevel(option.destinationCrowd),
+    score: round2(option.score),
+    reasons: option.reasons,
+    trafficSource: option.trafficSource,
+  };
+}
+
+export function createService({ store, traffic, now }: ServiceDeps) {
+  const currentSlot = (): SlotKey => slotKeyAt(now());
+  const nowEpoch = (): number => epochSeconds(now());
+  /** Counters live until a day after their slot, and never more than 72 h after being written. */
+  const counterTtl = (slot: SlotKey): number =>
+    Math.min(epochSeconds(slotInstant(slot)) + 24 * HOUR, nowEpoch() + RECORD_WINDOW_HOURS * HOUR);
+  const markerTtl = (): number => nowEpoch() + 48 * HOUR;
+
+  const withinRecordWindow = (slot: SlotKey): boolean => {
+    const ahead = slotsBetween(currentSlot(), slot);
+    return ahead >= 0 && ahead <= RECORD_WINDOW_HOURS * 2;
+  };
+
+  async function contextFor(cityId: string): Promise<(slot: SlotKey) => SlotContext> {
+    return contextLookup(cityId, await store.getWeather(cityId));
+  }
+
+  /** Smoothed forecasts for consecutive slots (one extra leading slot feeds the smoothing). */
+  async function series(
+    target: ForecastTarget,
+    slots: readonly SlotKey[],
+    context: (slot: SlotKey) => SlotContext,
+  ): Promise<{ forecasts: SlotForecast[]; counters: Map<SlotKey, Counters> }> {
+    const first = slots[0] as SlotKey;
+    const lead = addSlots(first, -1);
+    const counters = await store.slotCounters(target.id, lead, slots[slots.length - 1] as SlotKey);
+    const forecasts = forecastSeries(
+      target,
+      [lead, ...slots],
+      context,
+      (s) => counters.get(s) ?? EMPTY_COUNTERS,
+    );
+    return { forecasts: forecasts.slice(1), counters };
+  }
+
+  function badgeFor(
+    place: Place,
+    slot: SlotKey,
+    base: number,
+    dayCounters: Map<SlotKey, Counters>,
+  ): ParadoxBadge | null {
+    const day = slotDate(slot);
+    let dayEvidence = 0;
+    for (const [key, c] of dayCounters) if (slotDate(key) === day) dayEvidence += c.plans + c.views;
+    return paradoxBadge({
+      weekend: isWeekend(slot),
+      plansForSlot: dayCounters.get(slot)?.plans ?? 0,
+      typicalPlansForSlot: place.typicalPlansPeak * base,
+      dayEvidence,
+    });
+  }
+
+  function slotView(forecast: SlotForecast, badge: ParadoxBadge | null): SlotView {
+    const { signals } = forecast;
+    return {
+      slot: forecast.slot,
+      occ: round2(forecast.occ),
+      level: forecast.level,
+      confidence: forecast.confidence,
+      base: round2(forecast.base),
+      reports: signals.seat + signals.standing + signals.packed,
+      plans: signals.plans,
+      badge,
+    };
+  }
+
+  async function forecastDay(id: string, date: string) {
+    const target = getTarget(id);
+    if (!target) throw notFound(`No place or corridor called "${id}".`);
+    const offset = Math.round(
+      (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${slotDate(currentSlot())}T00:00:00Z`)) /
+        86_400_000,
+    );
+    if (offset < -1 || offset > FORECAST_DAYS_AHEAD) {
+      throw badRequest(
+        'date_out_of_range',
+        `Forecasts cover yesterday to ${FORECAST_DAYS_AHEAD} days ahead.`,
+      );
+    }
+    const slots = daySlots(date);
+    const { forecasts, counters } = await series(target, slots, await contextFor(target.cityId));
+    const place = getPlace(id);
+    return {
+      id: target.id,
+      name: target.name,
+      date,
+      basis: [...counters.values()].some((c) => c.seat + c.standing + c.packed + c.plans > 0)
+        ? 'live_signals'
+        : 'seeded_baseline',
+      slots: forecasts.map((f) =>
+        slotView(f, place ? badgeFor(place, f.slot, f.base, counters) : null),
+      ),
+    };
+  }
+
+  async function journey(body: JourneyBody) {
+    const city = getCity(body.cityId);
+    if (!city || city.status === 'coming_soon')
+      throw notFound(`Bheed is not live in "${body.cityId}" yet.`);
+    const destination = getPlace(body.destinationId);
+    if (!destination || destination.cityId !== city.id) {
+      throw notFound(`No destination "${body.destinationId}" in ${city.name}.`);
+    }
+    if (haversineKm(body.origin, city) > ORIGIN_MAX_KM) {
+      throw badRequest('origin_out_of_city', `Your starting point is outside ${city.name}.`);
+    }
+    const current = currentSlot();
+    const ahead = slotsBetween(current, body.desired);
+    if (ahead < -1) throw badRequest('desired_in_past', 'That time has already passed.');
+    if (ahead > FORECAST_DAYS_AHEAD * 48) {
+      throw badRequest(
+        'desired_too_far',
+        `Journeys can be planned up to ${FORECAST_DAYS_AHEAD} days ahead.`,
+      );
+    }
+    const desired = ahead < 0 ? current : body.desired;
+
+    const plan = planRoutes(body.origin, destination, corridorsIn(city.id));
+    const departures = departureSlots(desired, current, body.flexMins);
+    const first = departures[0] as SlotKey;
+    const span = slotsBetween(first, departures[departures.length - 1] as SlotKey) + 8; // + 4 h of travel
+    const slots = Array.from({ length: span + 1 }, (_, i) => addSlots(first, i));
+    const context = await contextFor(city.id);
+
+    const targets = new Map<string, ForecastTarget>([[destination.id, destination]]);
+    for (const route of plan.routes) targets.set(route.corridor.id, route.corridor);
+    if (plan.roadCorridor) targets.set(plan.roadCorridor.id, plan.roadCorridor);
+
+    const occ = new Map<string, Map<SlotKey, number>>();
+    await Promise.all(
+      [...targets.values()].map(async (target) => {
+        const { forecasts } = await series(target, slots, context);
+        occ.set(target.id, new Map(forecasts.map((f) => [f.slot, f.occ])));
+      }),
+    );
+    const occAt = (id: string, slot: SlotKey): number =>
+      occ.get(id)?.get(slot) ??
+      forecastOccupancy(targets.get(id) as ForecastTarget, slot, context(slot), EMPTY_COUNTERS).occ;
+
+    const roadEstimates = new Map<SlotKey, TrafficEstimate>();
+    if (traffic.source === 'live' && plan.routes.some((r) => r.mode === 'road')) {
+      await Promise.all(
+        departures.map(async (slot) => {
+          const estimate = await traffic.estimate(body.origin, destination.id, destination, slot);
+          if (estimate) roadEstimates.set(slot, estimate);
+        }),
+      );
+    }
+
+    const result = composeJourney({
+      destination,
+      plan,
+      desired,
+      earliest: current,
+      flexMins: body.flexMins,
+      seed: `${body.deviceId}|${desired}`,
+      occAt,
+      contextAt: context,
+      roadEstimate: (slot) => roadEstimates.get(slot),
+    });
+
+    // Keep one person's advice stable, and feed fresh suggestions back into the forecast.
+    let suggestion = result.suggestion as JourneyOption | null;
+    const recorded = suggestion !== null && withinRecordWindow(desired);
+    if (suggestion && recorded) {
+      const claim = await store.claim(
+        body.deviceId,
+        `A#${destination.id}#${desired}`,
+        suggestion.id,
+        markerTtl(),
+      );
+      if (claim.fresh) {
+        await Promise.all([
+          store.addCounters(
+            destination.id,
+            suggestion.arrive,
+            { assigned: 1 },
+            counterTtl(suggestion.arrive),
+          ),
+          store.addCounters(
+            suggestion.corridorId,
+            suggestion.depart,
+            { assigned: 1 },
+            counterTtl(suggestion.depart),
+          ),
+          store.addCounters(destination.id, desired, { views: 1 }, counterTtl(desired)),
+          store.addStats({ journeys: 1 }),
+        ]);
+      } else {
+        suggestion = result.options.find((o) => o.id === claim.value) ?? suggestion;
+      }
+    }
+
+    const destinationSlots = daySlots(slotDate(result.baseline?.arrive ?? desired));
+    const day = await series(destination, destinationSlots, context);
+    const destinationAt = (slot: SlotKey | undefined): SlotView | null => {
+      const forecast = slot ? day.forecasts.find((f) => f.slot === slot) : undefined;
+      return forecast
+        ? slotView(forecast, badgeFor(destination, slot as SlotKey, forecast.base, day.counters))
+        : null;
+    };
+    const atDesired = destinationAt(result.baseline?.arrive);
+    return {
+      query: { cityId: city.id, destinationId: destination.id, desired, flexMins: body.flexMins },
+      destination: {
+        id: destination.id,
+        name: destination.name,
+        kind: destination.kind,
+        atDesired,
+        onArrival: destinationAt(suggestion?.arrive) ?? atDesired,
+        badge: atDesired?.badge ?? null,
+      },
+      modes: result.byMode.map(toOptionView),
+      options: result.options.slice(0, 12).map(toOptionView),
+      suggestion: suggestion ? toOptionView(suggestion) : null,
+      baseline: result.baseline ? toOptionView(result.baseline) : null,
+      lessCrowdedPct: lessCrowdedPct(suggestion, result.baseline),
+      traffic: traffic.source,
+      recorded,
+    };
+  }
+
+  async function report(body: ReportBody) {
+    const target = getTarget(body.id);
+    if (!target) throw notFound(`No place or corridor called "${body.id}".`);
+    const slot = currentSlot();
+    const claim = await store.claim(
+      body.deviceId,
+      `R#${target.id}#${slot}`,
+      body.level,
+      markerTtl(),
+    );
+    if (!claim.fresh)
+      throw new HttpError(
+        409,
+        'already_reported',
+        'You already reported this half hour. Thank you!',
+      );
+    await Promise.all([
+      store.addCounters(target.id, slot, { [body.level]: 1 }, counterTtl(slot)),
+      store.addStats({ reports: 1 }),
+    ]);
+    const { forecasts } = await series(target, [slot], await contextFor(target.cityId));
+    return { slot, forecast: slotView(forecasts[0] as SlotForecast, null) };
+  }
+
+  async function planTrip(body: PlanBody) {
+    const target = getTarget(body.id);
+    if (!target) throw notFound(`No place or corridor called "${body.id}".`);
+    if (!withinRecordWindow(body.slot)) {
+      throw badRequest(
+        'slot_out_of_range',
+        `Plans can be made for the next ${RECORD_WINDOW_HOURS} hours.`,
+      );
+    }
+    const claim = await store.claim(body.deviceId, `P#${target.id}#${body.slot}`, '1', markerTtl());
+    if (!claim.fresh) throw new HttpError(409, 'already_planned', 'You are already going then.');
+    await Promise.all([
+      store.addCounters(target.id, body.slot, { plans: 1 }, counterTtl(body.slot)),
+      store.addStats({ plans: 1 }),
+    ]);
+    const { forecasts } = await series(target, [body.slot], await contextFor(target.cityId));
+    return { slot: body.slot, forecast: slotView(forecasts[0] as SlotForecast, null) };
+  }
+
+  /** Rate limit per device per minute. */
+  async function checkRate(deviceId: string, limit: number): Promise<void> {
+    const minute = now().toISOString().slice(0, 16);
+    if ((await store.hit(deviceId, minute, nowEpoch() + 120)) > limit) {
+      throw new HttpError(429, 'rate_limited', 'Too many requests. Try again in a minute.');
+    }
+  }
+
+  return {
+    cities: () => ({
+      cities: CITIES.map(({ id, name, state, status, modes, lat, lng }) => ({
+        id,
+        name,
+        state,
+        status,
+        modes,
+        lat,
+        lng,
+      })),
+    }),
+    places(cityId: string) {
+      const city = getCity(cityId);
+      if (!city) throw notFound(`No city called "${cityId}".`);
+      return {
+        cityId,
+        places: placesIn(cityId).map(({ id, name, kind, lat, lng, open }) => ({
+          id,
+          name,
+          kind,
+          lat,
+          lng,
+          open: open ?? null,
+        })),
+        corridors: corridorsIn(cityId).map(({ id, name, mode, stops, peakTags }) => ({
+          id,
+          name,
+          mode,
+          stops,
+          peakTags,
+        })),
+      };
+    },
+    forecastDay,
+    journey,
+    report,
+    plan: planTrip,
+    stats: (): Promise<Stats> => store.getStats(),
+    checkRate,
+  };
+}
+
+export type Service = ReturnType<typeof createService>;

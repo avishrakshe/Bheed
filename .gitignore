@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+coverage/
+dist/
+out/
+.next/
+.aws-sam/
+samconfig.toml
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+media/

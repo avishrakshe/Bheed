@@ -1,0 +1,48 @@
+import type { Counters, SlotKey, TrafficEstimate } from '@bheed/core';
+
+export interface Stats {
+  reports: number;
+  plans: number;
+  journeys: number;
+}
+
+export interface WeatherRecord {
+  /** Rain in mm/h keyed by IST hour, "YYYY-MM-DDTHH". */
+  rainByHour: Record<string, number>;
+  /** Public holidays, YYYY-MM-DD. */
+  holidays: string[];
+  updatedAt: string;
+}
+
+export interface Claim {
+  /** True when this call created the marker. */
+  fresh: boolean;
+  /** The value stored with the marker (the first one, if it already existed). */
+  value: string;
+}
+
+/**
+ * Persistence for the API. One implementation is DynamoDB (single table), the other is in
+ * memory for tests and local development. Every `ttl` is Unix epoch seconds; expired records
+ * are treated as absent even before DynamoDB's background sweep deletes them.
+ */
+export interface Store {
+  /** Counters for one target for each slot in [from, to] that has any. */
+  slotCounters(targetId: string, from: SlotKey, to: SlotKey): Promise<Map<SlotKey, Counters>>;
+  addCounters(
+    targetId: string,
+    slot: SlotKey,
+    delta: Partial<Counters>,
+    ttl: number,
+  ): Promise<void>;
+  /** Create a once-per-device marker unless a live one exists. */
+  claim(deviceId: string, key: string, value: string, ttl: number): Promise<Claim>;
+  /** Count a request in a rate-limit window and return the new count. */
+  hit(deviceId: string, window: string, ttl: number): Promise<number>;
+  getRoute(hash: string, slot: SlotKey): Promise<TrafficEstimate | null>;
+  putRoute(hash: string, slot: SlotKey, value: TrafficEstimate, ttl: number): Promise<void>;
+  getWeather(cityId: string): Promise<WeatherRecord | null>;
+  putWeather(cityId: string, record: WeatherRecord, ttl: number): Promise<void>;
+  getStats(): Promise<Stats>;
+  addStats(delta: Partial<Stats>): Promise<void>;
+}

@@ -1,0 +1,202 @@
+import { ConditionalCheckFailedException, DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import {
+  DynamoDBDocumentClient,
+  GetCommand,
+  PutCommand,
+  QueryCommand,
+  UpdateCommand,
+  type QueryCommandOutput,
+} from '@aws-sdk/lib-dynamodb';
+import {
+  EMPTY_COUNTERS,
+  epochSeconds,
+  type Counters,
+  type SlotKey,
+  type TrafficEstimate,
+} from '@bheed/core';
+import type { Claim, Stats, Store, WeatherRecord } from './types';
+
+const COUNTER_FIELDS = Object.keys(EMPTY_COUNTERS) as (keyof Counters)[];
+const STAT_FIELDS: (keyof Stats)[] = ['reports', 'plans', 'journeys'];
+
+/**
+ * Single-table layout (PK, SK, ttl):
+ *   P#<targetId>   S#<slot>              counters seat/standing/packed/plans/views/assigned
+ *   D#<deviceId>   R|P|A#<id>#<slot>     once-per-device markers;  RL#<minute> rate limit
+ *   ROUTE#<hash>   S#<slot>              cached road estimate (10 min)
+ *   META           WEATHER#<cityId>      rain by hour + holidays
+ *   META           STATS                 global counters
+ */
+export class DynamoStore implements Store {
+  private readonly doc: DynamoDBDocumentClient;
+
+  constructor(
+    private readonly table: string,
+    client: DynamoDBClient = new DynamoDBClient({}),
+    private readonly now: () => Date = () => new Date(),
+  ) {
+    this.doc = DynamoDBDocumentClient.from(client, {
+      marshallOptions: { removeUndefinedValues: true },
+    });
+  }
+
+  private nowEpoch(): number {
+    return epochSeconds(this.now());
+  }
+
+  private async get(pk: string, sk: string): Promise<Record<string, unknown> | null> {
+    const { Item } = await this.doc.send(
+      new GetCommand({ TableName: this.table, Key: { PK: pk, SK: sk }, ConsistentRead: true }),
+    );
+    if (!Item) return null;
+    if (typeof Item.ttl === 'number' && Item.ttl <= this.nowEpoch()) return null;
+    return Item;
+  }
+
+  async slotCounters(
+    targetId: string,
+    from: SlotKey,
+    to: SlotKey,
+  ): Promise<Map<SlotKey, Counters>> {
+    const result = new Map<SlotKey, Counters>();
+    let start: QueryCommandOutput['LastEvaluatedKey'];
+    do {
+      const page: QueryCommandOutput = await this.doc.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'PK = :pk AND SK BETWEEN :from AND :to',
+          FilterExpression: 'attribute_not_exists(#ttl) OR #ttl > :now',
+          ExpressionAttributeNames: { '#ttl': 'ttl' },
+          ExpressionAttributeValues: {
+            ':pk': `P#${targetId}`,
+            ':from': `S#${from}`,
+            ':to': `S#${to}`,
+            ':now': this.nowEpoch(),
+          },
+          ExclusiveStartKey: start,
+        }),
+      );
+      for (const item of page.Items ?? []) {
+        const counters = { ...EMPTY_COUNTERS };
+        for (const field of COUNTER_FIELDS) counters[field] = Number(item[field] ?? 0);
+        result.set(String(item.SK).slice(2), counters);
+      }
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return result;
+  }
+
+  async addCounters(
+    targetId: string,
+    slot: SlotKey,
+    delta: Partial<Counters>,
+    ttl: number,
+  ): Promise<void> {
+    const fields = COUNTER_FIELDS.filter((f) => (delta[f] ?? 0) !== 0);
+    if (fields.length === 0) return;
+    await this.doc.send(
+      new UpdateCommand({
+        TableName: this.table,
+        Key: { PK: `P#${targetId}`, SK: `S#${slot}` },
+        UpdateExpression: `ADD ${fields.map((f) => `#${f} :${f}`).join(', ')} SET #ttl = :ttl`,
+        ExpressionAttributeNames: {
+          '#ttl': 'ttl',
+          ...Object.fromEntries(fields.map((f) => [`#${f}`, f])),
+        },
+        ExpressionAttributeValues: {
+          ':ttl': ttl,
+          ...Object.fromEntries(fields.map((f) => [`:${f}`, delta[f]])),
+        },
+      }),
+    );
+  }
+
+  async claim(deviceId: string, key: string, value: string, ttl: number): Promise<Claim> {
+    try {
+      await this.doc.send(
+        new PutCommand({
+          TableName: this.table,
+          Item: { PK: `D#${deviceId}`, SK: key, value, ttl },
+          ConditionExpression: 'attribute_not_exists(PK) OR #ttl <= :now',
+          ExpressionAttributeNames: { '#ttl': 'ttl' },
+          ExpressionAttributeValues: { ':now': this.nowEpoch() },
+        }),
+      );
+      return { fresh: true, value };
+    } catch (error) {
+      if (!(error instanceof ConditionalCheckFailedException)) throw error;
+      const existing = await this.get(`D#${deviceId}`, key);
+      return { fresh: false, value: String(existing?.value ?? value) };
+    }
+  }
+
+  async hit(deviceId: string, window: string, ttl: number): Promise<number> {
+    const { Attributes } = await this.doc.send(
+      new UpdateCommand({
+        TableName: this.table,
+        Key: { PK: `D#${deviceId}`, SK: `RL#${window}` },
+        UpdateExpression: 'ADD #hits :one SET #ttl = :ttl',
+        ExpressionAttributeNames: { '#hits': 'hits', '#ttl': 'ttl' },
+        ExpressionAttributeValues: { ':one': 1, ':ttl': ttl },
+        ReturnValues: 'UPDATED_NEW',
+      }),
+    );
+    return Number(Attributes?.hits ?? 1);
+  }
+
+  async getRoute(hash: string, slot: SlotKey): Promise<TrafficEstimate | null> {
+    const item = await this.get(`ROUTE#${hash}`, `S#${slot}`);
+    return item ? (item.estimate as TrafficEstimate) : null;
+  }
+
+  async putRoute(
+    hash: string,
+    slot: SlotKey,
+    estimate: TrafficEstimate,
+    ttl: number,
+  ): Promise<void> {
+    await this.doc.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { PK: `ROUTE#${hash}`, SK: `S#${slot}`, estimate, ttl },
+      }),
+    );
+  }
+
+  async getWeather(cityId: string): Promise<WeatherRecord | null> {
+    const item = await this.get('META', `WEATHER#${cityId}`);
+    return item ? (item.record as WeatherRecord) : null;
+  }
+
+  async putWeather(cityId: string, record: WeatherRecord, ttl: number): Promise<void> {
+    await this.doc.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { PK: 'META', SK: `WEATHER#${cityId}`, record, ttl },
+      }),
+    );
+  }
+
+  async getStats(): Promise<Stats> {
+    const item = await this.get('META', 'STATS');
+    return {
+      reports: Number(item?.reports ?? 0),
+      plans: Number(item?.plans ?? 0),
+      journeys: Number(item?.journeys ?? 0),
+    };
+  }
+
+  async addStats(delta: Partial<Stats>): Promise<void> {
+    const fields = STAT_FIELDS.filter((f) => (delta[f] ?? 0) !== 0);
+    if (fields.length === 0) return;
+    await this.doc.send(
+      new UpdateCommand({
+        TableName: this.table,
+        Key: { PK: 'META', SK: 'STATS' },
+        UpdateExpression: `ADD ${fields.map((f) => `#${f} :${f}`).join(', ')}`,
+        ExpressionAttributeNames: Object.fromEntries(fields.map((f) => [`#${f}`, f])),
+        ExpressionAttributeValues: Object.fromEntries(fields.map((f) => [`:${f}`, delta[f]])),
+      }),
+    );
+  }
+}

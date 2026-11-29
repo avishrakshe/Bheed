@@ -1,0 +1,16 @@
+{
+  "name": "@bheed/data",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cities, places, corridors and seeded baseline crowd curves for Bheed.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@bheed/core": "workspace:*"
+  }
+}

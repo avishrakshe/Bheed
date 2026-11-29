@@ -1,0 +1,187 @@
+/* Split-flap departure board */
+.flap {
+  display: inline-flex;
+  gap: 0.08em;
+  font-family: var(--mono);
+  font-weight: 700;
+  line-height: 1;
+}
+.flap_sm {
+  font-size: 1rem;
+}
+.flap_md {
+  font-size: 1.6rem;
+}
+.flap_lg {
+  font-size: clamp(2.2rem, 6vw, 4rem);
+}
+.flapTile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0.78em;
+  padding: 0.14em 0.08em;
+  border-radius: 0.14em;
+  background: var(--ink);
+  color: var(--kaali-peeli);
+  box-shadow: inset 0 -0.06em 0 rgba(255, 255, 255, 0.08);
+  animation: flip 0.32s var(--ease);
+  transform-origin: 50% 50%;
+}
+.flapTile::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.6);
+}
+.flapGap {
+  width: 0.3em;
+}
+@keyframes flip {
+  from {
+    transform: rotateX(-90deg);
+  }
+  to {
+    transform: rotateX(0);
+  }
+}
+
+/* Railway ticket */
+.ticket {
+  --ticket-bg: #fbf6ec;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  background: var(--ticket-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+  position: relative;
+  overflow: hidden;
+}
+.ticket_yellow {
+  --ticket-bg: #f7d35a;
+}
+.ticket_red {
+  --ticket-bg: var(--best-red);
+  color: #fff;
+}
+.ticketMain {
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.ticketEyebrow {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.ticketTitle {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.ticketRows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+.ticketRow dt {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.ticketRow dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.ticketStub {
+  display: grid;
+  place-items: center;
+  padding: 16px 14px;
+  border-left: 2px dashed rgba(28, 27, 24, 0.35);
+  font-family: var(--mono);
+  font-weight: 700;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  position: relative;
+}
+.ticketStub::before,
+.ticketStub::after {
+  content: '';
+  position: absolute;
+  left: -11px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.ticketStub::before {
+  top: -10px;
+}
+.ticketStub::after {
+  bottom: -10px;
+}
+
+/* Crowd chip */
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.chipDetail {
+  font-family: var(--mono);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+/* States */
+.loading {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}
+.skeleton {
+  display: block;
+  height: 18px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--paper-2), var(--paper-3), var(--paper-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.error {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: #f6dcd6;
+  border: 2px solid var(--avoid);
+}
+.empty {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+}

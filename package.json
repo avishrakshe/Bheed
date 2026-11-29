@@ -1,0 +1,42 @@
+{
+  "name": "bheed",
+  "private": true,
+  "type": "module",
+  "description": "Bheed: crowd-aware journey planning that keeps its own predictions true.",
+  "license": "MIT",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @bheed/api --filter @bheed/web dev",
+    "dev:web": "pnpm --filter @bheed/web dev",
+    "dev:api": "pnpm --filter @bheed/api dev",
+    "build": "pnpm --filter @bheed/api build && pnpm --filter @bheed/web build",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "simulate": "tsx scripts/simulate.ts"
+  },
+  "devDependencies": {
+    "@bheed/core": "workspace:*",
+    "@bheed/data": "workspace:*",
+    "@eslint/js": "^9.39.0",
+    "@next/eslint-plugin-next": "~15.5.29",
+    "@types/node": "^22.19.0",
+    "@vitest/coverage-v8": "^5.1.0",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.0.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^5.1.0"
+  }
+}

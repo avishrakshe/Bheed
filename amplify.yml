@@ -1,0 +1,40 @@
+# AWS Amplify Hosting build for the static Next.js export (monorepo).
+# Set NEXT_PUBLIC_API_URL in the Amplify console to the SAM output ApiUrl.
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm install -g pnpm@11
+            - cd ../.. && pnpm install --frozen-lockfile
+        build:
+          commands:
+            - pnpm run build
+      artifacts:
+        baseDirectory: out
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - ../../node_modules/**/*
+      customHeaders:
+        - pattern: '**/*'
+          headers:
+            - key: Strict-Transport-Security
+              value: max-age=31536000; includeSubDomains
+            - key: X-Content-Type-Options
+              value: nosniff
+            - key: Referrer-Policy
+              value: strict-origin-when-cross-origin
+            - key: Permissions-Policy
+              value: geolocation=(self), camera=(), microphone=()
+        - pattern: '/_next/static/**/*'
+          headers:
+            - key: Cache-Control
+              value: public, max-age=31536000, immutable
+        - pattern: '/sw.js'
+          headers:
+            - key: Cache-Control
+              value: no-cache

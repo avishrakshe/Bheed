@@ -1,0 +1,34 @@
+{
+  "name": "@bheed/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bheed storytelling site and mobile-first PWA.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "npx serve out",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "icons": "node scripts/icons.mjs"
+  },
+  "dependencies": {
+    "@bheed/core": "workspace:*",
+    "@react-three/drei": "^10.7.0",
+    "@react-three/fiber": "^9.4.0",
+    "framer-motion": "^12.23.0",
+    "gsap": "^3.13.0",
+    "lenis": "^1.3.0",
+    "next": "~15.5.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@bheed/api": "workspace:*",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.180.0",
+    "sharp": "^0.34.0"
+  }
+}

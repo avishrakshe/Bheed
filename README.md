@@ -9,7 +9,8 @@ Bheed is crowd-aware journey planning for Indian cities, starting with Mumbai. A
 ## What's in the repo
 
 ```
-apps/web/            Next.js 15 static export: the scroll story (/) and the PWA (/app)
+apps/web/            Next.js 15: the scroll story (/), the PWA (/app) and the API route (/api) on Vercel
+apps/web/android/    Capacitor Android app (the /app planner as a static export)
 services/api/        Lambda handlers: HTTP API + scheduled weather refresh (TypeScript, esbuild)
 packages/core/       Pure forecast, anti-herd recommender and journey composer (100% unit-tested)
 packages/data/       Cities, places, corridors and seeded baseline curves
@@ -41,9 +42,23 @@ pnpm simulate        # prints the herd vs anti-herd peaks and writes apps/web/sr
 
 CI (GitHub Actions) runs typecheck, lint, format check, tests with coverage, the simulation and both builds on every push.
 
-## Deploy
+## Live
 
-The backend runs in `ap-south-1` (Mumbai). You need the AWS CLI and the SAM CLI, with credentials for your account.
+- Website and PWA: <https://bheed-seven.vercel.app> (planner at [/app/](https://bheed-seven.vercel.app/app/))
+- API: `https://bheed-seven.vercel.app/api` (`/cities/`, `/places/`, `/forecast/`, `/stats/`, `POST /journey/`, `/report/`, `/plan/`)
+- Android app: APKs on the [GitHub releases](https://github.com/avishrakshe/Bheed/releases) page; build and debugging guide in [docs/ANDROID.md](docs/ANDROID.md)
+
+## Deploy (Vercel)
+
+One Vercel project (`bheed`, root directory `apps/web`) serves the pages and the API. The same router as the Lambda runs in a Next.js route handler (`apps/web/src/app/api/[...path]/route.ts`), with functions pinned to Mumbai (`bom1`). Data lives in Upstash Redis (Mumbai, free plan, Vercel Marketplace), which is connected through the `KV_REST_API_URL` / `KV_REST_API_TOKEN` environment variables. Without them the API falls back to an in-memory store. Weather refreshes in the background at most every 30 minutes, triggered by traffic.
+
+```bash
+vercel deploy --prod     # from the repo root
+```
+
+## Deploy (AWS, alternative)
+
+The original AWS stack still works. The backend runs in `ap-south-1` (Mumbai). You need the AWS CLI and the SAM CLI, with credentials for your account.
 
 ```bash
 pnpm --filter @bheed/api build                 # bundles dist/api and dist/refresh with esbuild (no Docker)

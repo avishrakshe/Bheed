@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="title_activity_main">Bheed</string>
+    <string name="package_name">com.bheed.app</string>
+    <string name="custom_url_scheme">com.bheed.app</string>
+</resources>

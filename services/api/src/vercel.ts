@@ -8,13 +8,17 @@ import type { Store } from './store/types';
 import { typicalTraffic } from './traffic';
 import { refreshWeather } from './weather';
 
-/** Origins the Android app (Capacitor WebView) and local dev use; the site itself is same-origin. */
-const DEFAULT_ORIGINS = [
-  'https://localhost',
-  'capacitor://localhost',
-  'http://localhost',
-  'http://localhost:3000',
-];
+/**
+ * CORS for the Android app (Capacitor WebView at https://localhost) and other clients. The API is
+ * public, anonymous and uses no cookies, so a wildcard is safe. It also has to be the same for
+ * every caller: the CDN caches GET responses regardless of the request's Origin.
+ */
+const CORS_HEADERS: Record<string, string> = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET,POST,OPTIONS',
+  'access-control-allow-headers': 'content-type',
+  'access-control-max-age': '86400',
+};
 const WEATHER_MAX_AGE_MS = 30 * 60_000;
 const WEATHER_CHECK_EVERY_MS = 5 * 60_000;
 
@@ -40,14 +44,6 @@ export function createVercelApi({
     log.warn('store_memory', { reason: 'no Upstash Redis credentials; data is not kept' });
   const app = createApp(createService({ store, traffic: typicalTraffic, now }), log);
 
-  const allowed = new Set([
-    ...DEFAULT_ORIGINS,
-    ...(env.ALLOWED_ORIGINS ?? '')
-      .split(',')
-      .map((o) => o.trim())
-      .filter(Boolean),
-  ]);
-
   let lastWeatherCheck = 0;
   async function keepWeatherFresh(): Promise<void> {
     const weather = await store.getWeather('mumbai');
@@ -63,21 +59,9 @@ export function createVercelApi({
     if (lock.fresh) await refreshWeather(store, log, now);
   }
 
-  function corsHeaders(origin: string | null): Record<string, string> {
-    if (!origin || !allowed.has(origin)) return {};
-    return {
-      'access-control-allow-origin': origin,
-      'access-control-allow-methods': 'GET,POST,OPTIONS',
-      'access-control-allow-headers': 'content-type',
-      'access-control-max-age': '86400',
-      vary: 'origin',
-    };
-  }
-
   return async function handle(request: Request): Promise<Response> {
-    const origin = request.headers.get('origin');
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     if (Date.now() - lastWeatherCheck > WEATHER_CHECK_EVERY_MS) {
       lastWeatherCheck = Date.now();
@@ -100,7 +84,7 @@ export function createVercelApi({
     });
     return new Response(JSON.stringify(response.body), {
       status: response.status,
-      headers: { ...response.headers, ...corsHeaders(origin) },
+      headers: { ...response.headers, ...CORS_HEADERS },
     });
   };
 }

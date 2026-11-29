@@ -19,7 +19,8 @@ export type {
 } from '@bheed/api/types';
 export type { OptionView, SlotView } from '@bheed/api/types';
 
-const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+// Same-origin /api on the website; the Android build sets the deployed URL explicitly.
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
 const TIMEOUT_MS = 10_000;
 
 /** A failed API call, with the server's machine-readable code when there is one. */
@@ -64,14 +65,14 @@ const post = <T>(path: string, body: unknown): Promise<T> =>
   request<T>(path, { method: 'POST', body: JSON.stringify(body) });
 
 export const api = {
-  cities: () => request<CitiesResponse>('/cities'),
+  cities: () => request<CitiesResponse>('/cities/'),
   places: (cityId: string) =>
-    request<PlacesResponse>(`/places?cityId=${encodeURIComponent(cityId)}`),
+    request<PlacesResponse>(`/places/?cityId=${encodeURIComponent(cityId)}`),
   forecast: (id: string, date: string) =>
     request<ForecastResponse>(
-      `/forecast?id=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`,
+      `/forecast/?id=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`,
     ),
-  stats: () => request<Stats>('/stats'),
+  stats: () => request<Stats>('/stats/'),
   journey: (body: {
     deviceId: string;
     cityId: string;
@@ -79,8 +80,9 @@ export const api = {
     destinationId: string;
     desired: string;
     flexMins: number;
-  }) => post<JourneyResponse>('/journey', body),
+  }) => post<JourneyResponse>('/journey/', body),
   report: (body: { deviceId: string; id: string; level: ReportLevel }) =>
-    post<ReportResponse>('/report', body),
-  plan: (body: { deviceId: string; id: string; slot: string }) => post<PlanResponse>('/plan', body),
+    post<ReportResponse>('/report/', body),
+  plan: (body: { deviceId: string; id: string; slot: string }) =>
+    post<PlanResponse>('/plan/', body),
 };

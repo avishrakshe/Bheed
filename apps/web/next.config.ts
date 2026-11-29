@@ -1,14 +1,44 @@
 import type { NextConfig } from 'next';
 
-/** Static export: Amplify serves `out/` from its CDN, the API lives on API Gateway. */
+/**
+ * Two builds from one app:
+ *   web     (default)  Vercel: pages plus the API at /api (route handlers named *.api.ts).
+ *   mobile  BHEED_TARGET=mobile  static export in out/, bundled into the Android app by
+ *           Capacitor; it calls the deployed API through NEXT_PUBLIC_API_URL.
+ */
+const mobile = process.env.BHEED_TARGET === 'mobile';
+
+const securityHeaders = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(), microphone=()' },
+];
+
 const config: NextConfig = {
-  output: 'export',
+  ...(mobile ? { output: 'export' as const } : {}),
+  pageExtensions: mobile ? ['tsx', 'ts'] : ['tsx', 'ts', 'api.ts'],
   trailingSlash: true,
   reactStrictMode: true,
   poweredByHeader: false,
   images: { unoptimized: true },
-  transpilePackages: ['@bheed/core'],
+  transpilePackages: ['@bheed/core', '@bheed/data', '@bheed/api'],
   eslint: { ignoreDuringBuilds: true },
+  env: { NEXT_PUBLIC_BHEED_TARGET: mobile ? 'mobile' : 'web' },
+  ...(mobile
+    ? {}
+    : {
+        async headers() {
+          return [
+            { source: '/:path*', headers: securityHeaders },
+            {
+              source: '/_next/static/:path*',
+              headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+            },
+            { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
+          ];
+        },
+      }),
 };
 
 export default config;

@@ -3,16 +3,24 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Bheed storytelling site and mobile-first PWA.",
+  "description": "Bheed storytelling site, API on Vercel, and the Android app (Capacitor).",
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "start": "npx serve out",
+    "start": "next start",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "mobile:build": "node scripts/mobile.mjs build",
+    "mobile:apk": "node scripts/mobile.mjs apk",
+    "mobile:run": "node scripts/mobile.mjs run"
   },
   "dependencies": {
+    "@bheed/api": "workspace:*",
     "@bheed/core": "workspace:*",
+    "@bheed/data": "workspace:*",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
     "@react-three/drei": "^10.7.0",
     "@react-three/fiber": "^9.4.0",
     "framer-motion": "^12.23.0",
@@ -24,7 +32,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
-    "@bheed/api": "workspace:*",
+    "@capacitor/cli": "^8.6.3",
     "@types/node": "^22.19.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

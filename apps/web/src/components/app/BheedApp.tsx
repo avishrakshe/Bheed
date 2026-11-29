@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ErrorState, Loading, Empty } from '@/components/ui/States';
 import { api, apiConfigured, type JourneyResponse } from '@/lib/api';
 import { deviceId } from '@/lib/device';
@@ -16,6 +16,10 @@ import { SettingsPanel } from './SettingsPanel';
 import type { SearchState } from './types';
 
 type Tab = 'plan' | 'report' | 'settings';
+
+/** Built into the Android app (Capacitor) rather than served by the website. */
+const IS_MOBILE = process.env.NEXT_PUBLIC_BHEED_TARGET === 'mobile';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
 
 const TABS: { id: Tab; key: MessageKey; icon: string }[] = [
   { id: 'plan', key: 'nav.plan', icon: 'M4 18 L12 4 L20 18 Z' },
@@ -66,9 +70,35 @@ function AppShell() {
 
   useEffect(() => {
     setSearch((s) => ({ ...s, time: defaultTime() }));
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+    // The Android app ships its files inside the APK, so it needs no service worker.
+    if (!IS_MOBILE && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     }
+  }, []);
+
+  // Android back button: close the result, then return to the Plan tab, then leave the app.
+  const backState = useRef({ hasResult: false, tab });
+  useEffect(() => {
+    backState.current = { hasResult: journey.result !== null, tab };
+  }, [journey.result, tab]);
+  useEffect(() => {
+    if (!IS_MOBILE) return;
+    let remove: (() => void) | undefined;
+    let cancelled = false;
+    void import('@capacitor/app').then(async ({ App }) => {
+      const handle = await App.addListener('backButton', () => {
+        const { hasResult, tab: current } = backState.current;
+        if (hasResult) setJourney({ busy: false, result: null, error: null });
+        else if (current !== 'plan') setTab('plan');
+        else void App.exitApp();
+      });
+      if (cancelled) void handle.remove();
+      else remove = () => void handle.remove();
+    });
+    return () => {
+      cancelled = true;
+      remove?.();
+    };
   }, []);
 
   const cities = useAsync(() => api.cities(), []);
@@ -166,13 +196,28 @@ function AppShell() {
         Skip to content
       </a>
       <header className={styles.header}>
-        <Link href="/" className={styles.logo} aria-label="Bheed home">
-          <span className="deva">भीड़</span>
-          <span>Bheed</span>
-        </Link>
-        <Link href="/" className={styles.storyLink}>
-          {t('nav.home')}
-        </Link>
+        {IS_MOBILE ? (
+          <span className={styles.logo}>
+            <span className="deva">भीड़</span>
+            <span>Bheed</span>
+          </span>
+        ) : (
+          <Link href="/" className={styles.logo} aria-label="Bheed home">
+            <span className="deva">भीड़</span>
+            <span>Bheed</span>
+          </Link>
+        )}
+        {IS_MOBILE ? (
+          SITE_URL ? (
+            <a href={`${SITE_URL}/`} className={styles.storyLink} target="_blank" rel="noreferrer">
+              {t('nav.home')}
+            </a>
+          ) : null
+        ) : (
+          <Link href="/" className={styles.storyLink}>
+            {t('nav.home')}
+          </Link>
+        )}
       </header>
       {!online ? <p className={styles.offline}>{t('state.offline')}</p> : null}
       {!apiConfigured ? <p className={styles.offline}>{t('state.notConfigured')}</p> : null}

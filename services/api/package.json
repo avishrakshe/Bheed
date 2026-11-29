@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Bheed HTTP API and weather refresh Lambdas.",
   "exports": {
-    "./types": "./src/types.ts"
+    "./types": "./src/types.ts",
+    "./vercel": "./src/vercel.ts"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -18,6 +19,7 @@
     "@aws-sdk/lib-dynamodb": "^3.1179.0",
     "@bheed/core": "workspace:*",
     "@bheed/data": "workspace:*",
+    "@upstash/redis": "^1.41.1",
     "zod": "^4.1.0"
   },
   "devDependencies": {

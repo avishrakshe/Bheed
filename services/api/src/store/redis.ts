@@ -1,0 +1,130 @@
+import {
+  addSlots,
+  EMPTY_COUNTERS,
+  slotsBetween,
+  type Counters,
+  type SlotKey,
+  type TrafficEstimate,
+} from '@bheed/core';
+import { Redis } from '@upstash/redis';
+import type { Claim, Stats, Store, WeatherRecord } from './types';
+
+const COUNTER_FIELDS = Object.keys(EMPTY_COUNTERS) as (keyof Counters)[];
+const STAT_FIELDS: (keyof Stats)[] = ['reports', 'plans', 'journeys'];
+/** Longest slot range one query may read (a week of half hours). */
+const MAX_RANGE_SLOTS = 7 * 48;
+
+/**
+ * Upstash Redis (REST) store for serverless hosts such as Vercel. Same semantics as the DynamoDB
+ * store; every `ttl` becomes an absolute EXPIREAT so Redis deletes records on time.
+ *   bheed:P:<targetId>:<slot>   hash   seat/standing/packed/plans/views/assigned
+ *   bheed:D:<deviceId>:<key>    string once-per-device marker, or rate-limit counter
+ *   bheed:ROUTE:<hash>:<slot>   json   cached road estimate
+ *   bheed:WEATHER:<cityId>      json   rain by hour + holidays
+ *   bheed:STATS                 hash   global counters
+ */
+export class RedisStore implements Store {
+  constructor(
+    private readonly redis: Redis,
+    private readonly prefix = 'bheed',
+  ) {}
+
+  private k(...parts: string[]): string {
+    return [this.prefix, ...parts].join(':');
+  }
+
+  async slotCounters(
+    targetId: string,
+    from: SlotKey,
+    to: SlotKey,
+  ): Promise<Map<SlotKey, Counters>> {
+    const result = new Map<SlotKey, Counters>();
+    const count = slotsBetween(from, to);
+    if (count < 0) return result;
+    const slots = Array.from({ length: Math.min(count, MAX_RANGE_SLOTS) + 1 }, (_, i) =>
+      addSlots(from, i),
+    );
+    const pipe = this.redis.pipeline();
+    for (const slot of slots) pipe.hgetall(this.k('P', targetId, slot));
+    const rows = await pipe.exec<(Record<string, unknown> | null)[]>();
+    rows.forEach((row, i) => {
+      if (!row || Object.keys(row).length === 0) return;
+      const counters = { ...EMPTY_COUNTERS };
+      for (const field of COUNTER_FIELDS) counters[field] = Number(row[field] ?? 0);
+      result.set(slots[i] as SlotKey, counters);
+    });
+    return result;
+  }
+
+  async addCounters(
+    targetId: string,
+    slot: SlotKey,
+    delta: Partial<Counters>,
+    ttl: number,
+  ): Promise<void> {
+    const fields = COUNTER_FIELDS.filter((f) => (delta[f] ?? 0) !== 0);
+    if (fields.length === 0) return;
+    const key = this.k('P', targetId, slot);
+    const pipe = this.redis.pipeline();
+    for (const field of fields) pipe.hincrby(key, field, delta[field] ?? 0);
+    pipe.expireat(key, ttl);
+    await pipe.exec();
+  }
+
+  async claim(deviceId: string, key: string, value: string, ttl: number): Promise<Claim> {
+    const id = this.k('D', deviceId, key);
+    const created = await this.redis.set(id, value, { nx: true, exat: ttl });
+    if (created === 'OK') return { fresh: true, value };
+    const existing = await this.redis.get<string | number>(id);
+    return { fresh: false, value: existing === null ? value : String(existing) };
+  }
+
+  async hit(deviceId: string, window: string, ttl: number): Promise<number> {
+    const id = this.k('D', deviceId, `RL#${window}`);
+    const pipe = this.redis.pipeline();
+    pipe.incr(id);
+    pipe.expireat(id, ttl);
+    const [count] = await pipe.exec<[number, number]>();
+    return Number(count);
+  }
+
+  async getRoute(hash: string, slot: SlotKey): Promise<TrafficEstimate | null> {
+    return this.redis.get<TrafficEstimate>(this.k('ROUTE', hash, slot));
+  }
+
+  async putRoute(hash: string, slot: SlotKey, value: TrafficEstimate, ttl: number): Promise<void> {
+    await this.redis.set(this.k('ROUTE', hash, slot), value, { exat: ttl });
+  }
+
+  async getWeather(cityId: string): Promise<WeatherRecord | null> {
+    return this.redis.get<WeatherRecord>(this.k('WEATHER', cityId));
+  }
+
+  async putWeather(cityId: string, record: WeatherRecord, ttl: number): Promise<void> {
+    await this.redis.set(this.k('WEATHER', cityId), record, { exat: ttl });
+  }
+
+  async getStats(): Promise<Stats> {
+    const row = await this.redis.hgetall<Record<string, unknown>>(this.k('STATS'));
+    return {
+      reports: Number(row?.reports ?? 0),
+      plans: Number(row?.plans ?? 0),
+      journeys: Number(row?.journeys ?? 0),
+    };
+  }
+
+  async addStats(delta: Partial<Stats>): Promise<void> {
+    const fields = STAT_FIELDS.filter((f) => (delta[f] ?? 0) !== 0);
+    if (fields.length === 0) return;
+    const pipe = this.redis.pipeline();
+    for (const field of fields) pipe.hincrby(this.k('STATS'), field, delta[field] ?? 0);
+    await pipe.exec();
+  }
+}
+
+/** Upstash credentials under either naming the Vercel Marketplace integration uses. */
+export function redisFromEnv(env: NodeJS.ProcessEnv = process.env): Redis | null {
+  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
+  return url && token ? new Redis({ url, token }) : null;
+}

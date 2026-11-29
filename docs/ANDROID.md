@@ -51,8 +51,8 @@ To ship an update, bump `versionCode` (integer, +1 each release) and `versionNam
 ## Wireless debugging (Android 11+)
 
 1. Phone and PC on the same Wi-Fi.
-2. Phone: Settings → About phone → tap **Build number** 7 times to enable Developer options.
-3. Developer options → **Wireless debugging** → on → **Pair device with pairing code**. Note the
+2. Phone: Settings â†’ About phone â†’ tap **Build number** 7 times to enable Developer options.
+3. Developer options â†’ **Wireless debugging** â†’ on â†’ **Pair device with pairing code**. Note the
    pairing `IP:port` and the 6-digit code.
 4. PC:
    ```powershell
@@ -70,7 +70,7 @@ Useful while debugging:
 
 ```powershell
 & $adb logcat -s Capacitor Capacitor/Console chromium   # JS console + Capacitor logs
-& $adb install -r ..\..\release\bheed-1.0.0.apk            # install the signed release build
+& $adb install -r ..\..\release\bheed-1.0.1.apk            # install the signed release build
 & $adb uninstall com.bheed.app.debug
 ```
 

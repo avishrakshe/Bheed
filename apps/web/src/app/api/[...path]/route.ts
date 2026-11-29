@@ -1,5 +1,5 @@
-// The Bheed API as a Vercel Function. The `.api.ts` extension keeps this file out of the static
-// export used for the Android app (see next.config.ts), which calls the deployed API instead.
+// The Bheed API as a Vercel Function. The Android app's static export leaves this folder out
+// (scripts/mobile.mjs) and calls the deployed API instead.
 import { createVercelApi } from '@bheed/api/vercel';
 import { after } from 'next/server';
 

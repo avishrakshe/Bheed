@@ -2,9 +2,10 @@ import type { NextConfig } from 'next';
 
 /**
  * Two builds from one app:
- *   web     (default)  Vercel: pages plus the API at /api (route handlers named *.api.ts).
+ *   web     (default)  Vercel: pages plus the API route handler at /api.
  *   mobile  BHEED_TARGET=mobile  static export in out/, bundled into the Android app by
- *           Capacitor; it calls the deployed API through NEXT_PUBLIC_API_URL.
+ *           Capacitor; it calls the deployed API through NEXT_PUBLIC_API_URL. Built by
+ *           scripts/mobile.mjs, which sets src/app/api aside for the export.
  */
 const mobile = process.env.BHEED_TARGET === 'mobile';
 
@@ -17,7 +18,6 @@ const securityHeaders = [
 
 const config: NextConfig = {
   ...(mobile ? { output: 'export' as const } : {}),
-  pageExtensions: mobile ? ['tsx', 'ts'] : ['tsx', 'ts', 'api.ts'],
   trailingSlash: true,
   reactStrictMode: true,
   poweredByHeader: false,

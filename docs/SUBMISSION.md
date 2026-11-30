@@ -1,11 +1,11 @@
 # Submission
 
-| Requirement                                       | Where                                                                                                                         |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Idea brief: the problem and the proposed solution | [docs/IDEA_BRIEF.md](IDEA_BRIEF.md)                                                                                           |
-| Build summary: the development process            | [docs/BUILD_SUMMARY.md](BUILD_SUMMARY.md)                                                                                     |
-| Code repository                                   | <https://github.com/avishrakshe/Bheed>                                                                                        |
-| Demo video                                        | `media/bheed-story.mp4` (2:00, 16:9 1080p, shared separately); scene-by-scene script in [docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
+| Requirement                                       | Where                                                                                                                                                                                                    |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Idea brief: the problem and the proposed solution | [docs/IDEA_BRIEF.md](IDEA_BRIEF.md)                                                                                                                                                                      |
+| Build summary: the development process            | [docs/BUILD_SUMMARY.md](BUILD_SUMMARY.md)                                                                                                                                                                |
+| Code repository                                   | <https://github.com/avishrakshe/Bheed>                                                                                                                                                                   |
+| Demo video                                        | `media/bheed-demo-full.mp4` (2:55, 16:9 1080p, shared separately: problem, who it helps, how it works, impact, why everyone should care); scene-by-scene script in [docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md) |
 
 **Try it**
 

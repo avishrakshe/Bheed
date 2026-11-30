@@ -14,8 +14,8 @@ const PINS = [
   { name: 'Jaipur', lat: 26.91, lng: 75.79, status: 'Soon' },
   { name: 'Lucknow', lat: 26.85, lng: 80.95, status: 'Soon' },
   { name: 'Kolkata', lat: 22.57, lng: 88.36, status: 'Soon' },
-  { name: 'Hyderabad', lat: 17.39, lng: 78.49, status: 'Soon' },
-  { name: 'Chennai', lat: 13.08, lng: 80.27, status: 'Soon' },
+  { name: 'Hyderabad', lat: 17.39, lng: 78.49, status: 'Starter' },
+  { name: 'Chennai', lat: 13.08, lng: 80.27, status: 'Starter' },
   { name: 'Nagpur', lat: 21.15, lng: 79.09, status: 'Soon' },
   { name: 'Kochi', lat: 9.93, lng: 76.27, status: 'Soon' },
 ];
@@ -60,8 +60,8 @@ export function Bharat({ animate }: { animate: boolean }) {
           aria-labelledby="pins-desc"
         >
           <desc id="pins-desc">
-            Mumbai is live. Delhi, Bengaluru and Pune are starter cities. Ahmedabad, Jaipur,
-            Lucknow, Kolkata, Hyderabad, Chennai, Nagpur and Kochi are coming soon.
+            Mumbai is live. Delhi, Bengaluru, Pune, Hyderabad and Chennai are starter cities.
+            Ahmedabad, Jaipur, Lucknow, Kolkata, Nagpur and Kochi are coming soon.
           </desc>
           <rect x="10" y="10" width="580" height="580" rx="24" fill="#e9ddc8" />
           {Array.from({ length: 11 }, (_, i) => (

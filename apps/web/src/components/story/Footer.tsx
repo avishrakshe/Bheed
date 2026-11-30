@@ -1,7 +1,5 @@
-import { APK_URL, REPO_URL } from '@/lib/links';
+import { APK_URL, DEMO_URL, REPO_URL } from '@/lib/links';
 import styles from './story.module.css';
-
-const DEMO_URL = process.env.NEXT_PUBLIC_DEMO_URL ?? '';
 
 export function Footer() {
   return (
@@ -11,7 +9,7 @@ export function Footer() {
       </p>
       <nav aria-label="Project links" className={styles.footerLinks}>
         <a href={REPO_URL}>Source on GitHub</a>
-        {DEMO_URL ? <a href={DEMO_URL}>Watch the 3-minute demo</a> : null}
+        <a href={DEMO_URL}>Watch the 3-minute demo</a>
         <a href="/app/">Open the app</a>
         <a href={APK_URL} download>
           Download the Android app (APK)

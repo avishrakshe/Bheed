@@ -6,17 +6,17 @@ import { gsap, useGsap } from '../motion';
 import styles from '../story.module.css';
 
 const STATIONS = [
-  { x: 60, name: 'Amplify', why: 'CDN + HTTPS' },
-  { x: 200, name: 'API Gateway', why: 'HTTP API' },
-  { x: 340, name: 'Lambda', why: 'Pay per request' },
-  { x: 480, name: 'DynamoDB', why: 'Counters + TTL' },
-  { x: 620, name: 'CloudWatch', why: 'Logs + alarm' },
+  { x: 60, name: 'Vercel', why: 'CDN + HTTPS' },
+  { x: 200, name: 'Functions', why: 'API in Mumbai' },
+  { x: 340, name: 'Bheed core', why: 'Forecast + anti-herd' },
+  { x: 480, name: 'Upstash Redis', why: 'Counters + 72 h TTL' },
+  { x: 620, name: 'GitHub Actions', why: 'Tests every push' },
 ];
 
 const BRANCH = [
-  { x: 340, y: 230, name: 'Amazon Location', why: 'Traffic-aware routes' },
-  { x: 480, y: 230, name: 'EventBridge', why: 'Weather every 30 min' },
-  { x: 620, y: 230, name: 'Budgets', why: '$1 alert' },
+  { x: 340, y: 230, name: 'Open-Meteo', why: 'Rain, every 30 min' },
+  { x: 480, y: 230, name: 'MapLibre', why: 'Live crowd map' },
+  { x: 620, y: 230, name: 'Capacitor', why: 'Android app' },
 ];
 
 const RESEARCH = [
@@ -74,7 +74,7 @@ export function BuiltOn({ animate }: { animate: boolean }) {
       className={`${styles.chapter} ${styles.built}`}
       aria-labelledby="built-title"
     >
-      <p className={styles.kicker}>Chapter 8 · Built on AWS, and on research</p>
+      <p className={styles.kicker}>Chapter 8 · Built for the web, and on research</p>
       <h2 id="built-title" className={styles.chapterTitle}>
         A little <em className="accent">railway</em> of services.
       </h2>
@@ -86,9 +86,11 @@ export function BuiltOn({ animate }: { animate: boolean }) {
         aria-labelledby="rail-desc"
       >
         <desc id="rail-desc">
-          The site is served by Amplify. Requests go through API Gateway to a Lambda function that
-          stores counters in DynamoDB and logs to CloudWatch. Amazon Location provides routes,
-          EventBridge refreshes weather every 30 minutes, and AWS Budgets alerts at one dollar.
+          The site is served by Vercel. API requests run as Vercel Functions in Mumbai, where the
+          Bheed core forecasts crowds and picks anti-herd suggestions, and counters are kept in
+          Upstash Redis with a 72-hour expiry. GitHub Actions runs every test on each push.
+          Open-Meteo supplies rain forecasts every 30 minutes, MapLibre draws the live crowd map,
+          and Capacitor turns the planner into the Android app.
         </desc>
         <path
           d="M60 110 H620"

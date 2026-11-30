@@ -155,7 +155,17 @@
 .apkNote {
   margin-top: 10px;
   font-size: 0.85rem;
-  opacity: 0.75;
+}
+
+.apkNote,
+.apkNote .demoLink {
+  color: var(--ink-soft);
+}
+
+.apkNote .demoLink {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .boardCard {

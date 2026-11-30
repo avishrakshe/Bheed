@@ -41,7 +41,7 @@ Every existing app shows every user the same answer. Bheed is the first to combi
 - **Scale.** About 93 lakh people ride Mumbai's suburban trains on a working morning (The Week, March 2026). Moving even a few percent of them by 30 minutes takes real pressure off the peak.
 - **Evidence it works.** In our simulation of 150 people who all want Juhu at 6 PM on a Saturday, a "normal app" that shows everyone the quietest slot creates a 96% peak (everyone goes at 5:00). Bheed's anti-herd suggestions keep the peak at 79%. Run it yourself: `pnpm simulate`.
 - **Festival safety.** Ganpati visarjan, Durga Puja pandal-hopping and Kumbh-scale gatherings are where crowds become dangerous. Spreading arrivals is a safety feature, not just comfort.
-- **Pan-India rollout.** Mumbai ships fully (local, metro, BEST, road). Delhi, Bengaluru and Pune ship at starter level (road traffic, weather, typical patterns). Ahmedabad, Jaipur, Lucknow, Kolkata, Hyderabad, Chennai, Nagpur and Kochi are next. The app is available in English, हिंदी and मराठी.
+- **Pan-India rollout.** Mumbai ships fully (local, metro, BEST, road, and your own car, bike, cycle or walking). Delhi, Bengaluru, Pune, Hyderabad and Chennai ship at starter level (road traffic, weather, typical patterns). Ahmedabad, Jaipur, Lucknow, Kolkata, Nagpur and Kochi are next. The app is available in English, हिंदी and मराठी, on the web and on Android.
 
 ## Research behind it
 

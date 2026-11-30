@@ -42,6 +42,7 @@ Nine scroll chapters: the hero diorama, the 6 PM rush, the weekend paradox, the 
 
 Found by driving the web app and the Android app on a real phone, and fixed:
 
+- The personal suggestion could be "Leave 5:30 PM by BEST bus: packed". Suggestions now come only from options close to the best one, and never from a packed one when something roomier is close. People are still spread across that pool. A device's stored earlier pick is kept only while it is still in the pool.
 - The map trapped page scrolling (cooperative gestures added). Picking a place from the lists happened off-screen (the map now scrolls into view).
 - Traffic and walking chips said "Seats likely". They now say Light / Moderate / Heavy / Jammed and Quiet / Busy / Crowded, in all three languages.
 - The destination card showed the half-hour slot instead of the real arrival time.
@@ -51,7 +52,7 @@ Found by driving the web app and the Android app on a real phone, and fixed:
 
 ## Numbers
 
-141 automated tests (Vitest), 100% coverage on the core, zero lint/type errors. The Android APK is 4.7 MB. On a real phone, API calls take 10 ms–2.3 s.
+144 automated tests (Vitest), 100% coverage on the core, zero lint/type errors. The Android APK is 4.7 MB. On a real phone, API calls take 10 ms–2.3 s.
 
 ## Next
 

@@ -163,13 +163,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: WESTERN_LINE,
     forward: {
       id: 'wr-south',
-      name: 'Western line: Borivali â†’ Churchgate',
+      name: 'Western line: Borivali → Churchgate',
       curves: PROFILES.transitInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'wr-north',
-      name: 'Western line: Churchgate â†’ Borivali',
+      name: 'Western line: Churchgate → Borivali',
       curves: PROFILES.transitOutbound,
       peakTags: ['office_out'],
     },
@@ -181,13 +181,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: CENTRAL_LINE,
     forward: {
       id: 'cr-south',
-      name: 'Central line: Thane â†’ CSMT',
+      name: 'Central line: Thane → CSMT',
       curves: PROFILES.transitInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'cr-north',
-      name: 'Central line: CSMT â†’ Thane',
+      name: 'Central line: CSMT → Thane',
       curves: PROFILES.transitOutbound,
       peakTags: ['office_out'],
     },
@@ -199,13 +199,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: METRO_LINE_1,
     forward: {
       id: 'metro1-east',
-      name: 'Metro Line 1: Versova â†’ Ghatkopar',
+      name: 'Metro Line 1: Versova → Ghatkopar',
       curves: PROFILES.metroInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'metro1-west',
-      name: 'Metro Line 1: Ghatkopar â†’ Versova',
+      name: 'Metro Line 1: Ghatkopar → Versova',
       curves: PROFILES.metroOutbound,
       peakTags: ['office_out'],
     },
@@ -217,13 +217,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: HARBOUR_LINE,
     forward: {
       id: 'hr-south',
-      name: 'Harbour line: Panvel â†’ CSMT',
+      name: 'Harbour line: Panvel → CSMT',
       curves: PROFILES.transitInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'hr-north',
-      name: 'Harbour line: CSMT â†’ Panvel',
+      name: 'Harbour line: CSMT → Panvel',
       curves: PROFILES.transitOutbound,
       peakTags: ['office_out'],
     },
@@ -235,13 +235,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: METRO_LINE_3,
     forward: {
       id: 'metro3-south',
-      name: 'Metro Line 3 (Aqua): SEEPZ â†’ Cuffe Parade',
+      name: 'Metro Line 3 (Aqua): SEEPZ → Cuffe Parade',
       curves: PROFILES.metroInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'metro3-north',
-      name: 'Metro Line 3 (Aqua): Cuffe Parade â†’ SEEPZ',
+      name: 'Metro Line 3 (Aqua): Cuffe Parade → SEEPZ',
       curves: PROFILES.metroOutbound,
       peakTags: ['office_out'],
     },
@@ -253,13 +253,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: METRO_LINE_2A,
     forward: {
       id: 'metro2a-south',
-      name: 'Metro Line 2A: Dahisar â†’ Andheri West',
+      name: 'Metro Line 2A: Dahisar → Andheri West',
       curves: PROFILES.metroInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'metro2a-north',
-      name: 'Metro Line 2A: Andheri West â†’ Dahisar',
+      name: 'Metro Line 2A: Andheri West → Dahisar',
       curves: PROFILES.metroOutbound,
       peakTags: ['office_out'],
     },
@@ -273,10 +273,10 @@ export const CORRIDORS: readonly Corridor[] = [
       s('JVPD Circle', 19.107, 72.836),
       s('Juhu Beach', 19.099, 72.8275),
     ],
-    forward: leisure('best-andheri-juhu', 'BEST bus: Andheri Stn (W) â†’ Juhu Beach'),
+    forward: leisure('best-andheri-juhu', 'BEST bus: Andheri Stn (W) → Juhu Beach'),
     reverse: {
       id: 'best-juhu-andheri',
-      name: 'BEST bus: Juhu Beach â†’ Andheri Stn (W)',
+      name: 'BEST bus: Juhu Beach → Andheri Stn (W)',
       curves: PROFILES.busReturn,
       peakTags: [],
     },
@@ -294,10 +294,10 @@ export const CORRIDORS: readonly Corridor[] = [
       s('Juhu Garden', 19.093, 72.83),
       s('Juhu Beach', 19.099, 72.8275),
     ],
-    forward: leisure('best-dadar-juhu', 'BEST bus: Dadar â†’ Juhu Beach via Bandra'),
+    forward: leisure('best-dadar-juhu', 'BEST bus: Dadar → Juhu Beach via Bandra'),
     reverse: {
       id: 'best-juhu-dadar',
-      name: 'BEST bus: Juhu Beach â†’ Dadar via Bandra',
+      name: 'BEST bus: Juhu Beach → Dadar via Bandra',
       curves: PROFILES.busReturn,
       peakTags: [],
     },
@@ -313,13 +313,13 @@ export const CORRIDORS: readonly Corridor[] = [
     ],
     forward: {
       id: 'best-bandra-bandstand',
-      name: 'BEST bus: Bandra Stn (W) â†’ Bandstand',
+      name: 'BEST bus: Bandra Stn (W) → Bandstand',
       curves: PROFILES.busLeisure,
       peakTags: ['office_out'],
     },
     reverse: {
       id: 'best-bandstand-bandra',
-      name: 'BEST bus: Bandstand â†’ Bandra Stn (W)',
+      name: 'BEST bus: Bandstand → Bandra Stn (W)',
       curves: PROFILES.busReturn,
       peakTags: [],
     },
@@ -336,13 +336,13 @@ export const CORRIDORS: readonly Corridor[] = [
     ],
     forward: {
       id: 'best-csmt-chowpatty',
-      name: 'BEST bus: CSMT â†’ Marine Drive â†’ Chowpatty',
+      name: 'BEST bus: CSMT → Marine Drive → Chowpatty',
       curves: PROFILES.busLeisure,
       peakTags: ['office_out'],
     },
     reverse: {
       id: 'best-chowpatty-csmt',
-      name: 'BEST bus: Chowpatty â†’ Marine Drive â†’ CSMT',
+      name: 'BEST bus: Chowpatty → Marine Drive → CSMT',
       curves: PROFILES.busReturn,
       peakTags: ['office_out'],
     },
@@ -360,13 +360,13 @@ export const CORRIDORS: readonly Corridor[] = [
     ],
     forward: {
       id: 'best-dadar-worli',
-      name: 'BEST bus: Dadar â†’ Prabhadevi â†’ Lower Parel',
+      name: 'BEST bus: Dadar → Prabhadevi → Lower Parel',
       curves: PROFILES.busLeisure,
       peakTags: ['office_out'],
     },
     reverse: {
       id: 'best-worli-dadar',
-      name: 'BEST bus: Lower Parel â†’ Prabhadevi â†’ Dadar',
+      name: 'BEST bus: Lower Parel → Prabhadevi → Dadar',
       curves: PROFILES.busReturn,
       peakTags: ['office_out'],
     },
@@ -401,7 +401,7 @@ export const CORRIDORS: readonly Corridor[] = [
     s('Mumbai Central', 18.97, 72.819),
     s('Worli', 19.01, 72.817),
   ]),
-  road('mumbai', 'road-sealink', 'Bandraâ€“Worli Sea Link', [
+  road('mumbai', 'road-sealink', 'Bandra–Worli Sea Link', [
     s('Worli', 19.017, 72.817),
     s('Bandra', 19.042, 72.819),
   ]),
@@ -422,7 +422,7 @@ export const CORRIDORS: readonly Corridor[] = [
     s('BKC', 19.065, 72.866),
     s('Kalina', 19.075, 72.862),
   ]),
-  road('mumbai', 'road-navi-mumbai', 'Sionâ€“Panvel Highway', [
+  road('mumbai', 'road-navi-mumbai', 'Sion–Panvel Highway', [
     s('Chembur', 19.062, 72.9),
     s('Vashi', 19.07, 73.0),
     s('Panvel', 18.99, 73.11),

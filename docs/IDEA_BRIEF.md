@@ -1,17 +1,38 @@
-# Idea brief: Bheed
+# Idea brief: Bheed (भीड़, "crowd")
 
-**One line.** A journey planner that tells you how crowded your train, bus, road and destination will be, and gives each person a different time to go so the advice stays true.
+**One line.** A journey planner for Indian cities that tells you how crowded your train, metro, bus, road and destination will be, compares every way to get there, and gives each person a slightly different time to go, so the advice doesn't create the crowd it warns about.
 
-**The insight.** Crowd information fails in a specific way: when everyone sees the same forecast and acts on it, the forecast breaks. The quiet slot becomes the packed slot; the "too crowded" Saturday becomes the empty one (the El Farol Bar problem, Brian Arthur, 1994). Helbing et al. ("Volatile Decision Dynamics", arXiv cond-mat/0112479) showed forecasts get invalidated by reactions to them and that user-specific recommendations reduce overreaction; Krall et al. (2021, arXiv 2105.11790) showed that not sending everyone the same information prevents delay-induced congestion.
+## The problem
 
-**The gap.** Google Maps, Yatri, Chalo and crowd apps each cover one slice (road, train location, buses, places) and all show every user the same answer. Nobody combines destination crowd, transit crowd and road traffic into one journey answer, and nobody coordinates users.
+1. **You find out it's packed only when you're in it.** Around 93 lakh people ride Mumbai's suburban trains every day (The Week, March 2026). Beaches, temples, malls and stations have the same rush hours, and nobody can see them coming.
+2. **Crowd forecasts break themselves.** When everyone sees the same "it'll be quiet at 5" forecast and acts on it, 5 o'clock becomes the rush. If everyone expects a crowd, everyone stays home and it's empty. This is the El Farol Bar problem (Brian Arthur, 1994). Helbing et al. ("Volatile Decision Dynamics", arXiv cond-mat/0112479) showed that forecasts get invalidated by reactions to them, and that user-specific recommendations reduce overreaction. Krall et al. (2021, arXiv 2105.11790) showed that not sending everyone the same information prevents delay-induced congestion.
+3. **Every tool covers one slice.** Google Maps does roads, Where Is My Train / Yatri do train positions, Chalo does buses, crowd apps do places. None combines destination crowd, on-board crowd and traffic into one answer, and all of them show every user the same answer.
 
-**The product.** Search "Juhu Beach, Saturday 6 PM". Get the destination crowd on arrival, every mode with crowd, traffic and time, and a personal suggestion ("Leave 4:15 by local: seats likely, ~30% less crowded"). Tap "I'm going" or report the crowd in one tap. No login; nothing personal is kept, and device records expire in 72 hours.
+## The solution
 
-**Why it can work.** Prabhakar's Bengaluru pilot with Infosys commuters doubled off-peak commuting with modest incentives, and Singapore's INSINC found 20% of commuters make 76% of peak trips: a small, movable group matters. Transit app reports crowdsourced crowding predictions at about 88% of hardware-counter accuracy, so rider reports are a usable signal from day one.
+Ask "Juhu Beach, Saturday 6 PM, from Andheri". Bheed answers in one screen:
 
-**Proof so far.** A simulation of 150 people who all want Juhu at 6 PM: a "same answer" app gives a 96% peak; Bheed's anti-herd sampling with feedback gives 79%.
+- **A verdict.** Good time to go, busy but manageable, or packed (with how much quieter another time is).
+- **The destination when you arrive.** Its crowd level and confidence, plus a weekend-paradox badge when a day is busier or quieter than people expect.
+- **Every way to get there.** Local train, metro, BEST bus and cab, plus your own car, bike, cycle or walking. Each shows time, crowd on board (or traffic, or how busy the street is) and delay, with reasons such as "office return rush 5:30–8:30" or "rain likely".
+- **A personal suggestion.** For example, "Leave 5:30 PM by local: seats likely, ~30% less crowded". It is chosen by weighted sampling, seeded by your anonymous device, never by "everyone gets the best slot". Each suggestion is fed back into the forecast, so the next person is steered elsewhere.
+- **A live crowd map.** Heat, transit lines and places, coloured by crowd now and for the next 12 hours. "Play the day" animates the city, busiest and quietest lists show where to go, and "Plan a trip here" jumps straight into the planner.
+- **One-tap rider reports.** Got a seat / standing / packed, blended into the forecast for everyone behind you.
 
-**Scale.** ~93 lakh daily Mumbai suburban riders (The Week, March 2026); festival crowds (Ganpati, Durga Puja, Kumbh) where spreading arrivals is a safety issue; a city-by-city rollout across India in English, Hindi and Marathi first.
+No login. Nothing personal is kept; every device record expires within 72 hours. Available in English, हिंदी and मराठी, on the web (installable PWA) and as an Android app.
 
-**Built on.** AWS serverless (Amplify, API Gateway, Lambda, DynamoDB with TTL, EventBridge Scheduler, Amazon Location Service, CloudWatch, Budgets) for near-zero idle cost and festival-day spikes.
+## Why it can work
+
+- Prabhakar's Bengaluru pilot with Infosys commuters doubled off-peak commuting with modest incentives. Singapore's INSINC found that 20% of commuters make 76% of peak trips. A small, movable group matters.
+- The Transit app reports that crowdsourced crowding predictions reach about 88% of hardware-counter accuracy, so rider reports are a usable signal from day one.
+- **Our own proof:** a simulation of 150 people who all want Juhu at 6 PM (`pnpm simulate`). A "same answer for everyone" app produces a **96%** peak; Bheed's anti-herd sampling with feedback brings it to **79%**.
+
+## Impact and scale
+
+Daily commuters get seats and their time back. Festival crowds (Ganpati, Durga Puja, Kumbh) are where spreading arrivals becomes a safety issue. The data model is city-agnostic: Mumbai is live in depth; Delhi, Bengaluru, Pune, Chennai and Hyderabad have starter data; more cities are listed as coming soon.
+
+## Built on
+
+Next.js 15 and React 19 (scroll-story site + PWA), Capacitor 8 (Android), a TypeScript forecast/recommender core with 100% test coverage, Vercel Functions in Mumbai (bom1), Upstash Redis with TTLs, Open-Meteo weather, MapLibre with OpenFreeMap tiles. An AWS serverless deployment (API Gateway, Lambda, DynamoDB, EventBridge, Amazon Location) is included as an alternative.
+
+**Live:** <https://bheed-seven.vercel.app> · **App:** <https://bheed-seven.vercel.app/app/> · **Android APK:** <https://github.com/avishrakshe/Bheed/releases/latest> · **Code:** <https://github.com/avishrakshe/Bheed>

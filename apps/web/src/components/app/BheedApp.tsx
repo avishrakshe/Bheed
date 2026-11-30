@@ -90,6 +90,11 @@ function AppShell() {
     }
   }, []);
 
+  // A new tab opens at its top, not at the scroll position of the last one.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [tab]);
+
   // Android back button: close the result, then return to the Plan tab, then leave the app.
   const backState = useRef({ hasResult: false, tab });
   useEffect(() => {

@@ -25,6 +25,18 @@ import {
 
 const peakHour = (curve: readonly number[]): number => curve.indexOf(Math.max(...curve)) / 2;
 
+describe('names', () => {
+  it('have no garbled characters (UTF-8 saved as Windows-1252, e.g. "â†’" for "→")', () => {
+    const names = [
+      ...CITIES.map((c) => c.name),
+      ...PLACES.map((p) => p.name),
+      ...CORRIDORS.map((c) => c.name),
+      ...CORRIDORS.flatMap((c) => c.stops.map((s) => s.name)),
+    ];
+    expect(names.filter((n) => /[ÂÃâ][\u0080-⃿]/.test(n))).toEqual([]);
+  });
+});
+
 describe('baseline curves', () => {
   it('has 48 values in 0..1 for every profile', () => {
     for (const curves of Object.values(PROFILES)) {

@@ -23,7 +23,8 @@ export type { OptionView, SlotView } from '@bheed/api/types';
 
 // Same-origin /api on the website; the Android build sets the deployed URL explicitly.
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '');
-const TIMEOUT_MS = 10_000;
+// Generous: slow mobile data (and a cold function) can take well over 10 s.
+const TIMEOUT_MS = 20_000;
 
 /** A failed API call, with the server's machine-readable code when there is one. */
 export class ApiError extends Error {

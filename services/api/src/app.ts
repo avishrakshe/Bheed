@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod';
 import { fromZod, HttpError } from './errors';
 import type { Logger } from './log';
-import { forecastQuery, journeyBody, placesQuery, planBody, reportBody } from './schemas';
+import { forecastQuery, journeyBody, mapQuery, placesQuery, planBody, reportBody } from './schemas';
 import type { Service } from './service';
 
 export interface ApiRequest {
@@ -62,6 +62,10 @@ export function createApp(service: Service, log: Logger) {
       return { body: await service.forecastDay(id, date), cache: 'public, max-age=60' };
     },
     'GET /stats': async () => ({ body: await service.stats(), cache: 'public, max-age=30' }),
+    'GET /map': async (req) => {
+      const { cityId, hours } = parse(mapQuery, req.query);
+      return { body: await service.cityMap(cityId, hours), cache: 'public, max-age=60' };
+    },
     'POST /journey': post(journeyBody, service.journey),
     'POST /report': post(reportBody, service.report),
     'POST /plan': post(planBody, service.plan),

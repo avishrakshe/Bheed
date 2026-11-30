@@ -3,7 +3,9 @@ import { gridCell, haversineKm, nearest } from '../src/geo';
 import {
   composeJourney,
   departureSlots,
+  effortPenalty,
   lessCrowdedPct,
+  PERSONAL,
   planRoutes,
   tripTiming,
   typicalRoadMinutes,
@@ -113,6 +115,94 @@ describe('timing', () => {
     const live = tripTiming(road, 0.5, { minutes: 50, freeFlowMinutes: 40, source: 'live' });
     expect(live.source).toBe('live');
     expect(live.timing.totalMins).toBe(54);
+  });
+});
+
+describe('personal modes', () => {
+  const ALL = ['local', 'bus', 'road', 'walk', 'cycle', 'bike', 'car'] as const;
+  const corridors = () => [line(), line({ id: 'bus', mode: 'bus', speedKmh: 15 }), roadway()];
+  const NEAR: Place = { ...SOUTH_BEACH, id: 'near', lat: 19.17, lng: 72.84 };
+
+  it('only plans the modes asked for, door-to-door ones after transit', () => {
+    const plan = planRoutes(ORIGIN, NEAR, corridors(), ALL);
+    expect(plan.routes.map((r) => r.mode)).toEqual(['road', 'walk', 'cycle', 'bike', 'car']);
+    expect(planRoutes(ORIGIN, NEAR, corridors(), ['bike']).routes.map((r) => r.mode)).toEqual([
+      'bike',
+    ]);
+    // Walking 22 km is not offered; cycling still is.
+    const far = planRoutes(ORIGIN, SOUTH_BEACH, corridors(), ['walk', 'cycle', 'local']);
+    expect(far.routes.map((r) => r.mode)).toEqual(['local']);
+    expect(planRoutes(ORIGIN, NEAR, [line()], ['walk']).routes).toHaveLength(0);
+  });
+
+  it('times each mode by its own speed, wait and traffic', () => {
+    const plan = planRoutes(ORIGIN, NEAR, corridors(), ALL);
+    const route = (mode: string) => plan.routes.find((r) => r.mode === mode)!;
+    const walk = tripTiming(route('walk'), 1).timing;
+    expect(walk.waitMins).toBe(0);
+    expect(walk.totalMins).toBeCloseTo((route('walk').rideKm / 4.5) * 60);
+    // Walking and cycling ignore traffic; bikes feel some of it, cars all of it.
+    expect(tripTiming(route('cycle'), 1).timing.rideMins).toBe(
+      tripTiming(route('cycle'), 0).timing.rideMins,
+    );
+    const bikeDelay =
+      tripTiming(route('bike'), 1).timing.rideMins / tripTiming(route('bike'), 0).timing.rideMins;
+    const carDelay =
+      tripTiming(route('car'), 1).timing.rideMins / tripTiming(route('car'), 0).timing.rideMins;
+    expect(bikeDelay).toBeGreaterThan(1);
+    expect(carDelay).toBeGreaterThan(bikeDelay);
+    expect(tripTiming(route('car'), 0).timing.waitMins).toBe(8);
+  });
+
+  it('feels the street crowd on foot and the jam in a car', () => {
+    const result = composeJourney(
+      input({
+        destination: NEAR,
+        plan: planRoutes(ORIGIN, NEAR, corridors(), ALL),
+        occAt: () => 0.8,
+      }),
+    );
+    const at = (mode: string) => result.byMode.find((o) => o.mode === mode)!;
+    expect(at('walk').originLegCrowd).toBeCloseTo(0.4);
+    expect(at('car').originLegCrowd).toBeCloseTo(0.8);
+    expect(at('walk').reasons).not.toContain('office_out');
+    expect(at('car').reasons).toEqual(['office_out']);
+  });
+
+  it('warns about rain in the open and penalises it', () => {
+    const plan = planRoutes(ORIGIN, NEAR, corridors(), ['walk', 'car']);
+    const dry = composeJourney(input({ destination: NEAR, plan }));
+    const wet = composeJourney(
+      input({ destination: NEAR, plan, contextAt: () => ({ rainMmPerHour: 2, holiday: false }) }),
+    );
+    const walk = (r: typeof dry) => r.byMode.find((o) => o.mode === 'walk')!;
+    expect(walk(wet).reasons).toContain('rain_exposed');
+    expect(walk(wet).score - walk(dry).score).toBeCloseTo(0.25);
+    expect(wet.byMode.find((o) => o.mode === 'car')!.reasons).toContain('rain');
+  });
+
+  it('adds an effort penalty for long walks and rides only', () => {
+    expect(effortPenalty('walk', 20)).toBe(0);
+    expect(effortPenalty('walk', 50)).toBeCloseTo(0.1);
+    expect(effortPenalty('cycle', 500)).toBe(0.3);
+    expect(effortPenalty('car', 500)).toBe(0);
+    const plan = planRoutes(ORIGIN, { ...NEAR, lat: 19.16 }, corridors(), ['walk']);
+    const walk = composeJourney(input({ destination: { ...NEAR, lat: 19.16 }, plan })).byMode[0]!;
+    expect(walk.reasons).toContain('long_effort');
+    expect(PERSONAL.walk.maxKm).toBeLessThan(PERSONAL.cycle.maxKm);
+  });
+
+  it('uses a live road estimate for cars as well as cabs', () => {
+    const plan = planRoutes(ORIGIN, NEAR, corridors(), ['car']);
+    const result = composeJourney(
+      input({
+        destination: NEAR,
+        plan,
+        roadEstimate: () => ({ minutes: 40, freeFlowMinutes: 30, source: 'live' }),
+      }),
+    );
+    expect(result.byMode[0]?.trafficSource).toBe('live');
+    expect(result.byMode[0]?.timing.totalMins).toBe(48);
   });
 });
 

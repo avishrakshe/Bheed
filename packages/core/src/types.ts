@@ -1,10 +1,21 @@
 /** Shared domain types. Every time value is a 30-minute slot in India Standard Time. */
 
-export type Mode = 'local' | 'metro' | 'bus' | 'road';
+/** Modes that run along a corridor in the data: trains, metro, buses, and roads (cab / auto). */
+export type CorridorMode = 'local' | 'metro' | 'bus' | 'road';
 
-export const MODES: readonly Mode[] = ['local', 'metro', 'bus', 'road'];
+/** Your own way of getting there, door to door, over the city's roads. */
+export type PersonalMode = 'walk' | 'cycle' | 'bike' | 'car';
 
-export type PlaceKind = 'beach' | 'mall' | 'park' | 'market' | 'temple' | 'stadium' | 'station';
+export type Mode = CorridorMode | PersonalMode;
+
+export const CORRIDOR_MODES: readonly CorridorMode[] = ['local', 'metro', 'bus', 'road'];
+export const PERSONAL_MODES: readonly PersonalMode[] = ['walk', 'cycle', 'bike', 'car'];
+export const MODES: readonly Mode[] = [...CORRIDOR_MODES, ...PERSONAL_MODES];
+/** What a journey compares when the person has not chosen: public transport and cabs. */
+export const DEFAULT_MODES: readonly Mode[] = CORRIDOR_MODES;
+
+export type PlaceKind =
+  'beach' | 'mall' | 'park' | 'market' | 'temple' | 'stadium' | 'station' | 'monument' | 'museum';
 
 /** How weather and holidays move a target's crowd. */
 export type Exposure = 'transit' | 'outdoor' | 'indoor';
@@ -62,7 +73,7 @@ export interface Stop extends LatLng {
 }
 
 export interface Corridor extends ForecastTarget {
-  mode: Mode;
+  mode: CorridorMode;
   /** Stops in travel order. */
   stops: readonly Stop[];
   peakTags: readonly PeakTag[];
@@ -76,7 +87,8 @@ export interface City extends LatLng {
   id: string;
   name: string;
   state: string;
-  modes: readonly Mode[];
+  /** Corridor modes the city's data covers; walking, cycling, bikes and cars work everywhere. */
+  modes: readonly CorridorMode[];
   status: 'live' | 'starter' | 'coming_soon';
 }
 

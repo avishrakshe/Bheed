@@ -1,7 +1,7 @@
 import type { City } from '@bheed/core';
 
 /**
- * Mumbai ships fully. Delhi, Bengaluru and Pune are "starter" cities: road traffic, weather and
+ * Mumbai ships fully. Delhi, Bengaluru, Pune, Hyderabad and Chennai are "starter" cities: road traffic, weather and
  * typical patterns only. The rest are listed as coming soon.
  */
 export const CITIES: readonly City[] = [
@@ -56,8 +56,8 @@ export const CITIES: readonly City[] = [
     state: 'Tamil Nadu',
     lat: 13.0827,
     lng: 80.2707,
-    modes: [],
-    status: 'coming_soon',
+    modes: ['road'],
+    status: 'starter',
   },
   {
     id: 'kolkata',
@@ -74,8 +74,8 @@ export const CITIES: readonly City[] = [
     state: 'Telangana',
     lat: 17.385,
     lng: 78.4867,
-    modes: [],
-    status: 'coming_soon',
+    modes: ['road'],
+    status: 'starter',
   },
   {
     id: 'ahmedabad',

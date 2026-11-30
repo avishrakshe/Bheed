@@ -46,6 +46,7 @@ export const HOURS = {
   localTrains: { from: 8, to: 2 }, // 4:00 AM – 1:00 AM
   metro: { from: 11, to: 47 }, // 5:30 AM – 11:30 PM
   bus: { from: 10, to: 47 }, // 5:00 AM – 11:30 PM
+  museum: { from: 20, to: 36 }, // 10:00 AM – 6:00 PM
 } as const satisfies Record<string, SlotWindow>;
 
 const withHours = (c: Curves, open: SlotWindow): Curves => ({
@@ -199,6 +200,27 @@ export const PROFILES = {
       ],
     ),
     HOURS.temple,
+  ),
+  /** Monuments and landmarks: tourists through the day, locals at sunset, busiest on weekends. */
+  monument: curves(
+    [
+      { at: 11, width: 2.2, height: 0.32 },
+      { at: 18.5, width: 1.4, height: 0.48 },
+    ],
+    [
+      { at: 12, width: 2.8, height: 0.5 },
+      { at: 18.25, width: 1.4, height: 0.75 },
+    ],
+  ),
+  museum: withHours(
+    curves(
+      [{ at: 13, width: 2.2, height: 0.36 }],
+      [
+        { at: 12, width: 1.8, height: 0.58 },
+        { at: 15.5, width: 1.6, height: 0.55 },
+      ],
+    ),
+    HOURS.museum,
   ),
   /** Stadiums only fill on match days, which the baseline cannot know: kept low and flat. */
   stadium: curves([{ at: 19, width: 2, height: 0.22 }], [{ at: 18, width: 2.5, height: 0.3 }]),

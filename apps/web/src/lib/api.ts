@@ -3,17 +3,19 @@ import type {
   ErrorResponse,
   ForecastResponse,
   JourneyResponse,
+  MapResponse,
   PlacesResponse,
   PlanResponse,
   ReportResponse,
   Stats,
 } from '@bheed/api/types';
-import type { LatLng, ReportLevel } from '@bheed/core';
+import type { LatLng, Mode, ReportLevel } from '@bheed/core';
 
 export type {
   CitiesResponse,
   ForecastResponse,
   JourneyResponse,
+  MapResponse,
   PlacesResponse,
   Stats,
 } from '@bheed/api/types';
@@ -73,6 +75,8 @@ export const api = {
       `/forecast/?id=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`,
     ),
   stats: () => request<Stats>('/stats/'),
+  map: (cityId: string, hours = 12) =>
+    request<MapResponse>(`/map/?cityId=${encodeURIComponent(cityId)}&hours=${hours}`),
   journey: (body: {
     deviceId: string;
     cityId: string;
@@ -80,6 +84,7 @@ export const api = {
     destinationId: string;
     desired: string;
     flexMins: number;
+    modes?: Mode[];
   }) => post<JourneyResponse>('/journey/', body),
   report: (body: { deviceId: string; id: string; level: ReportLevel }) =>
     post<ReportResponse>('/report/', body),

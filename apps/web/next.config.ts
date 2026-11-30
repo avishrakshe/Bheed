@@ -29,12 +29,10 @@ const config: NextConfig = {
     ? {}
     : {
         async headers() {
+          // No Cache-Control for /_next/static: Next already marks its hashed production files
+          // immutable, and forcing it here also froze the unhashed dev chunks in the browser.
           return [
             { source: '/:path*', headers: securityHeaders },
-            {
-              source: '/_next/static/:path*',
-              headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
-            },
             { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
           ];
         },

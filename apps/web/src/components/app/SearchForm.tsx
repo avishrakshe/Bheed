@@ -4,6 +4,7 @@ import { haversineKm } from '@bheed/core';
 import { useMemo, useState, type FormEvent } from 'react';
 import type { CitiesResponse, PlacesResponse } from '@/lib/api';
 import { useI18n, type MessageKey } from '@/lib/i18n';
+import { availableModes, MODE_ICON, modeAvailable, TRAVEL_CHOICES } from '@/lib/modes';
 import { TIME_OPTIONS, type WhenMode } from '@/lib/when';
 import styles from './app.module.css';
 import type { SearchState, StopOption } from './types';
@@ -113,7 +114,8 @@ export function SearchForm({
   }
 
   const originReady = value.origin.kind === 'stop' || value.origin.point !== null;
-  const canSubmit = originReady && value.destinationId !== '' && !busy;
+  const chosenModes = availableModes(value.modes, city?.modes ?? []);
+  const canSubmit = originReady && value.destinationId !== '' && chosenModes.length > 0 && !busy;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -122,7 +124,10 @@ export function SearchForm({
 
   return (
     <form className={styles.form} onSubmit={submit} aria-describedby="search-help">
-      <h1 className={styles.screenTitle}>{t('search.title')}</h1>
+      <div className={styles.intro}>
+        <h1 className={styles.screenTitle}>{t('search.title')}</h1>
+        <p className={styles.subtitle}>{t('search.subtitle')}</p>
+      </div>
 
       <div className={styles.field}>
         <label htmlFor="city">{t('search.city')}</label>
@@ -225,6 +230,42 @@ export function SearchForm({
       </div>
 
       <fieldset className={styles.field}>
+        <legend>{t('search.travel')}</legend>
+        <p className={styles.hint}>{t('search.travelHint')}</p>
+        <div className={styles.travel}>
+          {TRAVEL_CHOICES.map((mode) => {
+            const available = modeAvailable(mode, city?.modes ?? []);
+            const on = available && value.modes.includes(mode);
+            return (
+              <button
+                key={mode}
+                type="button"
+                className={on ? styles.travelOn : undefined}
+                aria-pressed={on}
+                disabled={!available}
+                title={available ? undefined : t('search.travelUnavailable')}
+                onClick={() =>
+                  set({
+                    modes: on ? value.modes.filter((m) => m !== mode) : [...value.modes, mode],
+                  })
+                }
+              >
+                <span aria-hidden="true" className={styles.travelIcon}>
+                  {MODE_ICON[mode]}
+                </span>
+                {t(`mode.${mode}`)}
+              </button>
+            );
+          })}
+        </div>
+        {chosenModes.length === 0 ? (
+          <p className={styles.warn} role="status">
+            {t('search.travelNone')}
+          </p>
+        ) : null}
+      </fieldset>
+
+      <fieldset className={styles.field}>
         <legend>{t('search.when')}</legend>
         <div className={styles.segmented}>
           {WHEN.map((w) => (
@@ -278,7 +319,7 @@ export function SearchForm({
         />
         <div className={`${styles.scale} mono`} aria-hidden="true">
           {FLEX_STEPS.map((m) => (
-            <span key={m}>Â±{m}</span>
+            <span key={m}>±{m}</span>
           ))}
         </div>
       </div>

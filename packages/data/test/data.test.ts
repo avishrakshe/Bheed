@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { forecastOccupancy, CALM_CONTEXT, EMPTY_COUNTERS, inWindow, slotIndex } from '@bheed/core';
+import {
+  forecastOccupancy,
+  CALM_CONTEXT,
+  EMPTY_COUNTERS,
+  haversineKm,
+  inWindow,
+  slotIndex,
+} from '@bheed/core';
 import {
   CITIES,
   CORRIDORS,
@@ -52,14 +59,33 @@ describe('baseline curves', () => {
 });
 
 describe('catalogue', () => {
-  it('ships Mumbai live, three starter cities and more coming', () => {
+  it('ships Mumbai live, five starter cities and more coming', () => {
     expect(getCity('mumbai')?.status).toBe('live');
     expect(
       CITIES.filter((c) => c.status === 'starter')
         .map((c) => c.id)
         .sort(),
-    ).toEqual(['bengaluru', 'delhi', 'pune']);
+    ).toEqual(['bengaluru', 'chennai', 'delhi', 'hyderabad', 'pune']);
     expect(CITIES.some((c) => c.status === 'coming_soon')).toBe(true);
+  });
+
+  it('places every destination and stop inside its own city', () => {
+    for (const place of PLACES) {
+      expect(haversineKm(place, getCity(place.cityId)!), place.id).toBeLessThan(50);
+    }
+    for (const corridor of CORRIDORS) {
+      for (const stop of corridor.stops) {
+        expect(haversineKm(stop, getCity(corridor.cityId)!), stop.name).toBeLessThan(50);
+      }
+    }
+  });
+
+  it('has a good spread of places in Mumbai, including the new kinds', () => {
+    const mumbai = placesIn('mumbai');
+    expect(mumbai.length).toBeGreaterThanOrEqual(40);
+    expect(getPlace('gateway-of-india')?.kind).toBe('monument');
+    expect(getPlace('csmvs-museum')?.open).toBeDefined();
+    expect(getCorridor('metro3-south')?.stops.length).toBeGreaterThan(20);
   });
 
   it('has unique ids across places and corridors', () => {

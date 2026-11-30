@@ -11,3 +11,4 @@ apps/web/src/fonts
 apps/web/android
 release
 .vercel
+apps/web/public/maplibre

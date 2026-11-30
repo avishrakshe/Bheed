@@ -17,6 +17,7 @@ export default tseslint.config(
       '**/.aws-sam/**',
       '**/next-env.d.ts',
       'apps/web/android/**',
+      'apps/web/public/maplibre/**',
       'apps/web/.api-aside/**',
       'release/**',
     ],

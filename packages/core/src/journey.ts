@@ -9,15 +9,18 @@ import {
   slotsBetween,
   type SlotKey,
 } from './slots';
-import type {
-  Corridor,
-  LatLng,
-  Mode,
-  PeakTag,
-  Place,
-  SlotContext,
-  SlotWindow,
-  Stop,
+import {
+  DEFAULT_MODES,
+  PERSONAL_MODES,
+  type Corridor,
+  type LatLng,
+  type Mode,
+  type PeakTag,
+  type PersonalMode,
+  type Place,
+  type SlotContext,
+  type SlotWindow,
+  type Stop,
 } from './types';
 
 /** Farthest we send someone to reach a boarding stop, and from the last stop to the destination. */
@@ -35,7 +38,54 @@ const ROAD_FREE_FLOW_KMH = 32;
 const ROAD_SLOWDOWN = 1.6;
 /** Buses share the road but halt anyway, so traffic hurts them a little less than cars. */
 const BUS_SLOWDOWN = 0.9;
-const WAIT_MINS: Record<Mode, number> = { local: 5, metro: 4, bus: 8, road: 4 };
+/** Waiting for the vehicle, or getting going: unlocking a cycle, fetching a bike, parking a car. */
+const WAIT_MINS: Record<Mode, number> = {
+  local: 5,
+  metro: 4,
+  bus: 8,
+  road: 4,
+  walk: 0,
+  cycle: 2,
+  bike: 3,
+  car: 8,
+};
+
+interface PersonalProfile {
+  /** Free-flow speed, km/h. */
+  kmh: number;
+  /** Straight-line distance to route distance. */
+  detour: number;
+  /** Share of a car's traffic slowdown this mode suffers (bikes filter through jams). */
+  traffic: number;
+  /** Longest route offered, km. */
+  maxKm: number;
+  /** Out in the open: rain makes it worse. */
+  exposed: boolean;
+  /** Crowd you feel on the way, as a share of road congestion (busy pavements, bike lanes). */
+  streetCrowd: number;
+}
+
+export const PERSONAL: Record<PersonalMode, PersonalProfile> = {
+  walk: { kmh: 4.5, detour: 1.25, traffic: 0, maxKm: 6, exposed: true, streetCrowd: 0.5 },
+  cycle: { kmh: 14, detour: 1.3, traffic: 0, maxKm: 20, exposed: true, streetCrowd: 0.5 },
+  bike: { kmh: 30, detour: ROAD_DETOUR, traffic: 0.6, maxKm: 80, exposed: true, streetCrowd: 1 },
+  car: {
+    kmh: ROAD_FREE_FLOW_KMH,
+    detour: ROAD_DETOUR,
+    traffic: 1,
+    maxKm: 80,
+    exposed: false,
+    streetCrowd: 1,
+  },
+};
+
+const isPersonal = (mode: Mode): mode is PersonalMode =>
+  (PERSONAL_MODES as readonly Mode[]).includes(mode);
+/** Modes whose time is a drive through traffic, and which can use a live road estimate. */
+const isDrive = (mode: Mode): boolean => mode === 'road' || mode === 'car';
+/** Rain at or above this (mm/h) counts as "rain expected". */
+const RAIN_MM = 0.3;
+const RAIN_PENALTY = 0.25;
 
 /** Office peaks: 8–11 AM inbound, 5:30–8:30 PM outbound. */
 export const PEAK_WINDOWS: Record<PeakTag, SlotWindow> = {
@@ -43,7 +93,8 @@ export const PEAK_WINDOWS: Record<PeakTag, SlotWindow> = {
   office_out: { from: 35, to: 41 },
 };
 
-export type ReasonCode = PeakTag | 'rain' | 'holiday';
+/** `rain` fills trains and buses; `rain_exposed` means you will be out in it. */
+export type ReasonCode = PeakTag | 'rain' | 'rain_exposed' | 'holiday' | 'long_effort';
 
 export interface ModeRoute {
   mode: Mode;
@@ -93,7 +144,10 @@ export interface JourneyOption {
   destinationCrowd: number;
   /** Extra time from traffic as a share of free-flow time, 0..1. */
   trafficDelayRatio: number;
-  /** 0.5·origin leg crowd + 0.3·traffic delay + 0.2·destination crowd. Lower is better. */
+  /**
+   * 0.5·origin leg crowd + 0.3·traffic delay + 0.2·destination crowd, plus a rain penalty for
+   * open-air modes and an effort penalty for long walks and rides. Lower is better.
+   */
   score: number;
   /** Average of origin-leg and destination crowd: what the person actually feels. */
   crowdIndex: number;
@@ -156,12 +210,18 @@ function transitRoute(origin: LatLng, destination: LatLng, corridor: Corridor): 
   };
 }
 
-/** Pick the best corridor for each mode between two points. */
+/**
+ * Pick the best corridor for each wanted mode between two points. Door-to-door modes (cab and the
+ * personal ones) follow the road corridor nearest the trip for their congestion profile; walking
+ * and cycling are only offered within a sensible distance.
+ */
 export function planRoutes(
   origin: LatLng,
   destination: LatLng,
   corridors: readonly Corridor[],
+  modes: readonly Mode[] = DEFAULT_MODES,
 ): RoutePlan {
+  const wanted = new Set(modes);
   const roads = corridors.filter((c) => c.mode === 'road' && c.stops.length > 0);
   const midpoint = {
     lat: (origin.lat + destination.lat) / 2,
@@ -174,7 +234,7 @@ export function planRoutes(
 
   const best = new Map<Mode, ModeRoute>();
   for (const corridor of corridors) {
-    if (corridor.mode === 'road') continue;
+    if (corridor.mode === 'road' || !wanted.has(corridor.mode)) continue;
     const route = transitRoute(origin, destination, corridor);
     if (!route) continue;
     const current = best.get(route.mode);
@@ -185,8 +245,9 @@ export function planRoutes(
 
   const routes = [...best.values()];
   if (roadCorridor) {
-    routes.push({
-      mode: 'road',
+    const straightKm = haversineKm(origin, destination);
+    const doorToDoor = (mode: Mode, rideKm: number): ModeRoute => ({
+      mode,
       corridor: roadCorridor,
       board: null,
       alight: null,
@@ -194,8 +255,14 @@ export function planRoutes(
       alightStop: null,
       accessKm: 0,
       egressKm: 0,
-      rideKm: haversineKm(origin, destination) * ROAD_DETOUR,
+      rideKm,
     });
+    if (wanted.has('road')) routes.push(doorToDoor('road', straightKm * ROAD_DETOUR));
+    for (const mode of PERSONAL_MODES) {
+      const profile = PERSONAL[mode];
+      const km = straightKm * profile.detour;
+      if (wanted.has(mode) && km <= profile.maxKm) routes.push(doorToDoor(mode, km));
+    }
   }
   return { routes, roadCorridor };
 }
@@ -226,7 +293,7 @@ export function tripTiming(
   roadEstimate?: TrafficEstimate,
 ): { timing: TripTiming; source: TrafficEstimate['source'] } {
   const wait = WAIT_MINS[route.mode];
-  if (route.mode === 'road') {
+  if (isDrive(route.mode)) {
     const drive = roadEstimate ?? typicalRoadMinutes(route.rideKm, congestion);
     return {
       timing: {
@@ -238,6 +305,22 @@ export function tripTiming(
         freeFlowMins: wait + drive.freeFlowMinutes,
       },
       source: drive.source,
+    };
+  }
+  if (isPersonal(route.mode)) {
+    const profile = PERSONAL[route.mode];
+    const free = (route.rideKm / profile.kmh) * 60;
+    const ride = free * (1 + ROAD_SLOWDOWN * profile.traffic * clamp01(congestion));
+    return {
+      timing: {
+        accessMins: 0,
+        waitMins: wait,
+        rideMins: ride,
+        egressMins: 0,
+        totalMins: wait + ride,
+        freeFlowMins: wait + free,
+      },
+      source: 'typical',
     };
   }
   const access = legMinutes(route.accessKm, congestion);
@@ -258,13 +341,28 @@ export function tripTiming(
   };
 }
 
-function reasonsFor(route: ModeRoute, depart: SlotKey, context: SlotContext): ReasonCode[] {
+/** On foot or pedalling, every half hour beyond the first 20 minutes costs a little. */
+export function effortPenalty(mode: Mode, totalMins: number): number {
+  if (mode !== 'walk' && mode !== 'cycle') return 0;
+  return Math.min(0.3, 0.1 * Math.max(0, (totalMins - 20) / 30));
+}
+
+function reasonsFor(
+  route: ModeRoute,
+  depart: SlotKey,
+  context: SlotContext,
+  totalMins: number,
+): ReasonCode[] {
   const index = slotIndex(depart);
-  const reasons: ReasonCode[] = route.corridor.peakTags.filter((tag) =>
-    inWindow(index, PEAK_WINDOWS[tag]),
-  );
-  if (context.rainMmPerHour >= 0.3) reasons.push('rain');
+  const exposed = isPersonal(route.mode) && PERSONAL[route.mode].exposed;
+  // Office rushes matter on board and on the road, not on foot or on a cycle.
+  const reasons: ReasonCode[] =
+    route.mode === 'walk' || route.mode === 'cycle'
+      ? []
+      : route.corridor.peakTags.filter((tag) => inWindow(index, PEAK_WINDOWS[tag]));
+  if (context.rainMmPerHour >= RAIN_MM) reasons.push(exposed ? 'rain_exposed' : 'rain');
   if (context.holiday) reasons.push('holiday');
+  if (effortPenalty(route.mode, totalMins) > 0) reasons.push('long_effort');
   return reasons;
 }
 
@@ -272,14 +370,18 @@ function buildOption(input: JourneyInput, route: ModeRoute, depart: SlotKey): Jo
   const { destination, plan, occAt } = input;
   if (route.corridor.service && !inWindow(slotIndex(depart), route.corridor.service)) return null;
   const congestion = plan.roadCorridor ? occAt(plan.roadCorridor.id, depart) : 0;
-  const live = route.mode === 'road' ? input.roadEstimate?.(depart) : undefined;
+  const live = isDrive(route.mode) ? input.roadEstimate?.(depart) : undefined;
   const { timing, source } = tripTiming(route, congestion, live);
   const arrive = slotAfterMinutes(depart, timing.totalMins);
   if (destination.open && !inWindow(slotIndex(arrive), destination.open)) return null;
 
-  const originLegCrowd = occAt(route.corridor.id, depart);
+  const street = isPersonal(route.mode) ? PERSONAL[route.mode].streetCrowd : 1;
+  const originLegCrowd = street * occAt(route.corridor.id, depart);
   const destinationCrowd = occAt(destination.id, arrive);
   const trafficDelayRatio = clamp01((timing.totalMins - timing.freeFlowMins) / timing.freeFlowMins);
+  const context = input.contextAt(depart);
+  const reasons = reasonsFor(route, depart, context, timing.totalMins);
+  const rainPenalty = reasons.includes('rain_exposed') ? RAIN_PENALTY : 0;
   return {
     id: `${route.mode}@${depart}`,
     mode: route.mode,
@@ -293,9 +395,14 @@ function buildOption(input: JourneyInput, route: ModeRoute, depart: SlotKey): Jo
     originLegCrowd,
     destinationCrowd,
     trafficDelayRatio,
-    score: 0.5 * originLegCrowd + 0.3 * trafficDelayRatio + 0.2 * destinationCrowd,
+    score:
+      0.5 * originLegCrowd +
+      0.3 * trafficDelayRatio +
+      0.2 * destinationCrowd +
+      rainPenalty +
+      effortPenalty(route.mode, timing.totalMins),
     crowdIndex: (originLegCrowd + destinationCrowd) / 2,
-    reasons: reasonsFor(route, depart, input.contextAt(depart)),
+    reasons,
     trafficSource: source,
   };
 }

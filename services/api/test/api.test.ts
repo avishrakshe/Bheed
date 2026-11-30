@@ -117,7 +117,7 @@ describe('POST /journey', () => {
     expect(await code(juhuQuery(1, { origin: { lat: 28.6, lng: 77.2 } }))).toBe(
       'origin_out_of_city',
     );
-    expect(await code(juhuQuery(1, { cityId: 'chennai' }))).toBe('not_found');
+    expect(await code(juhuQuery(1, { cityId: 'nagpur' }))).toBe('not_found');
     expect(await code(juhuQuery(1, { destinationId: 'cubbon-park' }))).toBe('not_found');
     expect(await code(juhuQuery(1, { flexMins: 45 }))).toBe('invalid_input');
     expect(await code(juhuQuery(1, { deviceId: 'not-a-uuid' }))).toBe('invalid_input');
@@ -135,6 +135,76 @@ describe('POST /journey', () => {
     });
     expect(res.status).toBe(200);
     expect(res.json.modes.map((m: { mode: string }) => m.mode)).toEqual(['road']);
+  });
+
+  it('plans only the ways the person wants to travel', async () => {
+    const { post } = testApi();
+    const res = await post('/journey', juhuQuery(1, { modes: ['bike', 'car', 'cycle'] }));
+    expect(res.status).toBe(200);
+    expect(res.json.query.modes).toEqual(['bike', 'car', 'cycle']);
+    expect(res.json.modes.map((m: { mode: string }) => m.mode).sort()).toEqual([
+      'bike',
+      'car',
+      'cycle',
+    ]);
+    expect(res.json.distanceKm).toBeGreaterThan(2);
+    expect(res.json.weather).toEqual({ rainMmPerHour: 0, holiday: false });
+  });
+
+  it('offers nothing for a walk that is too long, and says how far it is', async () => {
+    const { post } = testApi();
+    const res = await post(
+      '/journey',
+      juhuQuery(1, { destinationId: 'gateway-of-india', modes: ['walk'] }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.json.modes).toEqual([]);
+    expect(res.json.suggestion).toBeNull();
+    expect(res.json.distanceKm).toBeGreaterThan(20);
+  });
+
+  it('rejects unknown travel modes', async () => {
+    const { post } = testApi();
+    const res = await post('/journey', juhuQuery(1, { modes: ['teleport'] }));
+    expect(res.json.error.code).toBe('invalid_input');
+  });
+});
+
+describe('GET /map', () => {
+  it('returns every place and line in the city with 12 hours of crowd and rain', async () => {
+    const { get } = testApi();
+    const res = await get('/map?cityId=mumbai');
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=60');
+    expect(res.json.slots).toHaveLength(24);
+    expect(res.json.slots[0]).toBe('2026-11-28T12:00');
+    expect(res.json.rain).toHaveLength(24);
+    expect(res.json.places.length).toBeGreaterThanOrEqual(40);
+    const juhu = res.json.places.find((p: { id: string }) => p.id === 'juhu-beach');
+    expect(juhu.occ).toHaveLength(24);
+    // Both directions of a line are drawn once.
+    const western = res.json.lines.filter((l: { name: string }) => l.name === 'Western line');
+    expect(western).toHaveLength(1);
+    expect(western[0].stops.length).toBeGreaterThan(5);
+  });
+
+  it('shows live reports on the map', async () => {
+    const { get, post } = testApi();
+    const before = (await get('/map?cityId=mumbai&hours=1')).json;
+    await post('/report', { deviceId: device(1), id: 'juhu-beach', level: 'packed' });
+    await post('/report', { deviceId: device(2), id: 'wr-north', level: 'packed' });
+    const after = (await get('/map?cityId=mumbai&hours=1')).json;
+    const juhu = (m: typeof before) => m.places.find((p: { id: string }) => p.id === 'juhu-beach');
+    expect(after.slots).toHaveLength(2);
+    expect(juhu(after).occ[0]).toBeGreaterThan(juhu(before).occ[0]);
+    expect(juhu(after).signals).toBe(1);
+    expect(after.lines.find((l: { name: string }) => l.name === 'Western line').signals).toBe(1);
+  });
+
+  it('validates the city and the hours', async () => {
+    const { get } = testApi();
+    expect((await get('/map?cityId=nagpur')).status).toBe(404);
+    expect((await get('/map?cityId=mumbai&hours=99')).status).toBe(400);
   });
 });
 

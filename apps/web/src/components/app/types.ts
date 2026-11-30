@@ -1,4 +1,4 @@
-import type { LatLng } from '@bheed/core';
+import type { LatLng, Mode } from '@bheed/core';
 import type { WhenMode } from '@/lib/when';
 
 export type Origin =
@@ -11,6 +11,8 @@ export interface SearchState {
   when: WhenMode;
   time: string;
   flexMins: number;
+  /** Ways the person is willing to travel. */
+  modes: Mode[];
 }
 
 export interface StopOption extends LatLng {

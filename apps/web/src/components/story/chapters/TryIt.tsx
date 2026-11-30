@@ -11,6 +11,7 @@ import { deviceId } from '@/lib/device';
 import { arrivalLabel, clockLabel, duration, pct, timeLabel } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { DICTIONARIES } from '@/lib/i18n';
+import { crowdLabelKey, levelLabelKey } from '@/lib/modes';
 import styles from '../story.module.css';
 
 const EN = DICTIONARIES.en;
@@ -151,8 +152,8 @@ export function TryIt() {
                 title={`Leave ${timeLabel(suggestion.depart)} · ${EN[`mode.${suggestion.mode}`]}`}
                 rows={[
                   {
-                    label: suggestion.mode === 'road' ? 'Traffic' : 'On board',
-                    value: EN[`level.${suggestion.originLevel}`],
+                    label: EN[crowdLabelKey(suggestion.mode)],
+                    value: EN[levelLabelKey(suggestion.mode, suggestion.originLevel)],
                   },
                   {
                     label: result.destination.name,

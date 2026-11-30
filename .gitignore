@@ -19,3 +19,5 @@ media/
 # Android: release signing config (the keystore itself lives outside the repo) and built APKs
 apps/web/android/keystore.properties
 release/
+# Copied from node_modules at build time (scripts/copy-map-worker.mjs)
+apps/web/public/maplibre/

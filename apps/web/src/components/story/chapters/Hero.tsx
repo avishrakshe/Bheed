@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SplitFlap } from '@/components/ui/SplitFlap';
+import { APK_URL } from '@/lib/links';
 import styles from '../story.module.css';
 
 export function Hero() {
@@ -27,10 +28,14 @@ export function Hero() {
           <Link href="/app/" className="btn btn-red">
             Plan a trip
           </Link>
+          <a href={APK_URL} className="btn" download>
+            ⬇ Android app
+          </a>
           <a href="#rush" className="btn">
             See the story ↓
           </a>
         </div>
+        <p className={styles.apkNote}>Free APK for Android 7+ · no login · 4 MB</p>
       </div>
       <div className={styles.boardCard}>
         <p className={styles.boardLabel}>Western Express Highway · Andheri</p>

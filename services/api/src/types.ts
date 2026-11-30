@@ -7,6 +7,7 @@ export type { Stats } from './store/types';
 export type CitiesResponse = ReturnType<Service['cities']>;
 export type PlacesResponse = ReturnType<Service['places']>;
 export type ForecastResponse = Awaited<ReturnType<Service['forecastDay']>>;
+export type MapResponse = Awaited<ReturnType<Service['cityMap']>>;
 export type JourneyResponse = Awaited<ReturnType<Service['journey']>>;
 export type ReportResponse = Awaited<ReturnType<Service['report']>>;
 export type PlanResponse = Awaited<ReturnType<Service['plan']>>;

@@ -29,6 +29,12 @@ export interface Claim {
 export interface Store {
   /** Counters for one target for each slot in [from, to] that has any. */
   slotCounters(targetId: string, from: SlotKey, to: SlotKey): Promise<Map<SlotKey, Counters>>;
+  /** `slotCounters` for many targets at once (the live map reads a whole city). */
+  slotCountersMany(
+    targetIds: readonly string[],
+    from: SlotKey,
+    to: SlotKey,
+  ): Promise<Map<string, Map<SlotKey, Counters>>>;
   addCounters(
     targetId: string,
     slot: SlotKey,

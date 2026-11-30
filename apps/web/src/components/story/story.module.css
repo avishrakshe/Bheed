@@ -152,6 +152,12 @@
   gap: 12px;
 }
 
+.apkNote {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
 .boardCard {
   justify-self: end;
   display: grid;

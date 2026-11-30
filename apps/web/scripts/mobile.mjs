@@ -51,6 +51,7 @@ function build() {
   if (existsSync(aside)) throw new Error(`${aside} exists: restore it to src/app/api first.`);
   renameSync(api, aside);
   try {
+    run('node', ['scripts/copy-map-worker.mjs']);
     run('pnpm', ['exec', 'next', 'build'], {
       env: {
         ...process.env,

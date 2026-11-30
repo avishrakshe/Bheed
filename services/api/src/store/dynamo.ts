@@ -86,6 +86,17 @@ export class DynamoStore implements Store {
     return result;
   }
 
+  async slotCountersMany(
+    targetIds: readonly string[],
+    from: SlotKey,
+    to: SlotKey,
+  ): Promise<Map<string, Map<SlotKey, Counters>>> {
+    const entries = await Promise.all(
+      targetIds.map(async (id) => [id, await this.slotCounters(id, from, to)] as const),
+    );
+    return new Map(entries);
+  }
+
   async addCounters(
     targetId: string,
     slot: SlotKey,

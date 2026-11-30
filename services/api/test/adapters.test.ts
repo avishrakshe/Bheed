@@ -44,7 +44,7 @@ describe('weather refresh', () => {
           ),
     ) as unknown as typeof fetch;
     const updated = await refreshWeather(store, silentLogger, () => NOON_SATURDAY, flaky);
-    expect(updated).toEqual(['bengaluru', 'mumbai', 'pune']);
+    expect(updated).toEqual(['bengaluru', 'chennai', 'hyderabad', 'mumbai', 'pune']);
     const mumbai = await store.getWeather('mumbai');
     expect(mumbai?.rainByHour['2026-11-28T18']).toBe(5);
     expect(mumbai?.holidays).toContain('2027-01-26');

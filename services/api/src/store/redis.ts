@@ -18,6 +18,7 @@ const MAX_RANGE_SLOTS = 7 * 48;
  * Upstash Redis (REST) store for serverless hosts such as Vercel. Same semantics as the DynamoDB
  * store; every `ttl` becomes an absolute EXPIREAT so Redis deletes records on time.
  *   bheed:P:<targetId>:<slot>   hash   seat/standing/packed/plans/views/assigned
+ *   bheed:SLOT:<slot>           set    target ids that have counters in that slot (read index)
  *   bheed:D:<deviceId>:<key>    string once-per-device marker, or rate-limit counter
  *   bheed:ROUTE:<hash>:<slot>   json   cached road estimate
  *   bheed:WEATHER:<cityId>      json   rain by hour + holidays
@@ -38,20 +39,45 @@ export class RedisStore implements Store {
     from: SlotKey,
     to: SlotKey,
   ): Promise<Map<SlotKey, Counters>> {
-    const result = new Map<SlotKey, Counters>();
+    const all = await this.slotCountersMany([targetId], from, to);
+    return all.get(targetId) ?? new Map();
+  }
+
+  /**
+   * Two pipelined round trips: the per-slot index says which targets have any counters, then
+   * only those hashes are read. Most (target, slot) pairs have none, so this saves commands.
+   */
+  async slotCountersMany(
+    targetIds: readonly string[],
+    from: SlotKey,
+    to: SlotKey,
+  ): Promise<Map<string, Map<SlotKey, Counters>>> {
+    const result = new Map<string, Map<SlotKey, Counters>>(
+      targetIds.map((id) => [id, new Map<SlotKey, Counters>()]),
+    );
     const count = slotsBetween(from, to);
-    if (count < 0) return result;
+    if (count < 0 || targetIds.length === 0) return result;
     const slots = Array.from({ length: Math.min(count, MAX_RANGE_SLOTS) + 1 }, (_, i) =>
       addSlots(from, i),
     );
-    const pipe = this.redis.pipeline();
-    for (const slot of slots) pipe.hgetall(this.k('P', targetId, slot));
-    const rows = await pipe.exec<(Record<string, unknown> | null)[]>();
+    const index = this.redis.pipeline();
+    for (const slot of slots) index.smembers(this.k('SLOT', slot));
+    const members = await index.exec<string[][]>();
+    const wanted = new Set(targetIds);
+    const pairs: [string, SlotKey][] = [];
+    members.forEach((ids, i) => {
+      for (const id of ids ?? []) if (wanted.has(id)) pairs.push([id, slots[i] as SlotKey]);
+    });
+    if (pairs.length === 0) return result;
+    const read = this.redis.pipeline();
+    for (const [id, slot] of pairs) read.hgetall(this.k('P', id, slot));
+    const rows = await read.exec<(Record<string, unknown> | null)[]>();
     rows.forEach((row, i) => {
       if (!row || Object.keys(row).length === 0) return;
       const counters = { ...EMPTY_COUNTERS };
       for (const field of COUNTER_FIELDS) counters[field] = Number(row[field] ?? 0);
-      result.set(slots[i] as SlotKey, counters);
+      const [id, slot] = pairs[i] as [string, SlotKey];
+      result.get(id)?.set(slot, counters);
     });
     return result;
   }
@@ -65,9 +91,12 @@ export class RedisStore implements Store {
     const fields = COUNTER_FIELDS.filter((f) => (delta[f] ?? 0) !== 0);
     if (fields.length === 0) return;
     const key = this.k('P', targetId, slot);
+    const index = this.k('SLOT', slot);
     const pipe = this.redis.pipeline();
     for (const field of fields) pipe.hincrby(key, field, delta[field] ?? 0);
     pipe.expireat(key, ttl);
+    pipe.sadd(index, targetId);
+    pipe.expireat(index, ttl);
     await pipe.exec();
   }
 

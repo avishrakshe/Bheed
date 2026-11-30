@@ -1,4 +1,4 @@
-import { isDateKey, isSlotKey, type REPORT_LEVELS } from '@bheed/core';
+import { isDateKey, isSlotKey, MODES, type Mode, type REPORT_LEVELS } from '@bheed/core';
 import { z } from 'zod';
 
 const id = z
@@ -25,6 +25,17 @@ export const journeyBody = z.object({
   destinationId: id,
   desired: slot,
   flexMins: z.number().int().min(30).max(120).multipleOf(30),
+  /** Ways the person is willing to travel; omitted means public transport and cabs. */
+  modes: z
+    .array(z.enum(MODES as readonly [Mode, ...Mode[]]))
+    .min(1)
+    .max(MODES.length)
+    .optional(),
+});
+
+export const mapQuery = z.object({
+  cityId: id,
+  hours: z.coerce.number().int().min(1).max(24).default(12),
 });
 
 export const reportBody = z.object({

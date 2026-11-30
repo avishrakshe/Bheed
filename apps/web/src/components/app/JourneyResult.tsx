@@ -9,30 +9,82 @@ import { api, ApiError, type JourneyResponse, type OptionView } from '@/lib/api'
 import { deviceId } from '@/lib/device';
 import { arrivalLabel, duration, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { crowdLabelKey, levelLabelKey, MODE_ICON } from '@/lib/modes';
 import styles from './app.module.css';
 import { DayTimeline } from './DayTimeline';
 
 type GoingState = 'idle' | 'saving' | 'done' | 'already' | 'error';
 
+/** One-glance answer: is this a good time, and what should I do about it? */
+function Verdict({ result }: { result: JourneyResponse }) {
+  const { t } = useI18n();
+  const { destination, suggestion, weather, lessCrowdedPct } = result;
+  const level = destination.atDesired?.level ?? destination.onArrival?.level;
+  if (!level) return null;
+  const place = destination.name;
+  let tone: 'quiet' | 'busy' | 'packed' = 'busy';
+  let title: string;
+  let body: string;
+  if (level === 'seats_likely') {
+    tone = 'quiet';
+    title = t('verdict.quiet.title');
+    body = t('verdict.quiet.body', { place });
+  } else if (level === 'standing_room') {
+    title = t('verdict.busy.title');
+    body = t('verdict.busy.body', { place });
+  } else {
+    tone = 'packed';
+    title = t('verdict.packed.title');
+    body =
+      suggestion && lessCrowdedPct !== null && lessCrowdedPct >= 5
+        ? t('verdict.packed.body', {
+            place,
+            time: timeLabel(suggestion.depart),
+            pct: lessCrowdedPct,
+          })
+        : t('verdict.packed.noAlt', { place });
+  }
+  return (
+    <section
+      className={`${styles.verdict} ${styles[`verdict_${tone}`]}`}
+      aria-labelledby="verdict-title"
+    >
+      <h2 id="verdict-title" className={styles.verdictTitle}>
+        {title}
+      </h2>
+      <p>{body}</p>
+      {weather.rainMmPerHour >= 0.3 ? (
+        <p className={styles.verdictNote}>🌧 {t('verdict.rain', { mm: weather.rainMmPerHour })}</p>
+      ) : null}
+      {weather.holiday ? <p className={styles.verdictNote}>🎉 {t('verdict.holiday')}</p> : null}
+    </section>
+  );
+}
+
 function ModeCard({ option }: { option: OptionView }) {
   const { t } = useI18n();
+  const onFoot = option.mode === 'walk' || option.mode === 'cycle';
   return (
     <li className={styles.modeCard}>
       <div className={styles.modeHead}>
-        <h3>{t(`mode.${option.mode}`)}</h3>
+        <h3>
+          <span aria-hidden="true">{MODE_ICON[option.mode]} </span>
+          {t(`mode.${option.mode}`)}
+        </h3>
         <span className="mono">{duration(option.totalMins)}</span>
       </div>
-      <p className={styles.modeLine}>{option.corridorName}</p>
+      {onFoot ? null : <p className={styles.modeLine}>{option.corridorName}</p>}
       {option.boardStop && option.alightStop ? (
         <p className={styles.modeLine}>
           {t('ticket.board', { from: option.boardStop, to: option.alightStop })}
         </p>
       ) : null}
       <div className={styles.modeChips}>
-        <span className={styles.modeChipLabel}>
-          {t(option.mode === 'road' ? 'option.traffic' : 'option.crowdOnBoard')}
-        </span>
-        <CrowdChip level={option.originLevel} label={t(`level.${option.originLevel}`)} />
+        <span className={styles.modeChipLabel}>{t(crowdLabelKey(option.mode))}</span>
+        <CrowdChip
+          level={option.originLevel}
+          label={t(levelLabelKey(option.mode, option.originLevel))}
+        />
         <span className={styles.modeChipLabel}>{t('option.crowdThere')}</span>
         <CrowdChip level={option.destinationLevel} label={pct(option.destinationCrowd)} />
       </div>
@@ -79,6 +131,8 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
         ← {t('result.back')}
       </button>
 
+      <Verdict result={result} />
+
       <section className={styles.destCard} aria-labelledby="dest-title">
         <p className={styles.eyebrow}>{t('result.whenYouArrive')}</p>
         <h1 id="dest-title" className={styles.destTitle}>
@@ -92,7 +146,12 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
               detail={pct(arrival.occ)}
             />
             <span className={styles.confidence}>{t(`confidence.${arrival.confidence}`)}</span>
-            <span className="mono">{timeLabel(arrival.slot)}</span>
+            <span className="mono">
+              {/* The real arrival time; arrival.slot is the half-hour slot it falls in. */}
+              {suggestion
+                ? arrivalLabel(suggestion.depart, suggestion.totalMins)
+                : timeLabel(arrival.slot)}
+            </span>
           </div>
         ) : null}
         {destination.badge ? (
@@ -115,13 +174,13 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
             title={
               <>
                 {t('ticket.leave', { time: timeLabel(suggestion.depart) })} ·{' '}
-                {t(`mode.${suggestion.mode}`)}
+                {MODE_ICON[suggestion.mode]} {t(`mode.${suggestion.mode}`)}
               </>
             }
             rows={[
               {
-                label: t(suggestion.mode === 'road' ? 'option.traffic' : 'option.crowdOnBoard'),
-                value: t(`level.${suggestion.originLevel}`),
+                label: t(crowdLabelKey(suggestion.mode)),
+                value: t(levelLabelKey(suggestion.mode, suggestion.originLevel)),
               },
               {
                 label: t('option.crowdThere'),
@@ -185,8 +244,13 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
                 {result.options.map((o) => (
                   <li key={o.id} className={o.id === suggestion.id ? styles.timePicked : undefined}>
                     <span className="mono">{timeLabel(o.depart)}</span>
-                    <span>{t(`mode.${o.mode}`)}</span>
-                    <CrowdChip level={o.originLevel} label={t(`level.${o.originLevel}`)} />
+                    <span>
+                      {MODE_ICON[o.mode]} {t(`mode.${o.mode}`)}
+                    </span>
+                    <CrowdChip
+                      level={o.originLevel}
+                      label={t(levelLabelKey(o.mode, o.originLevel))}
+                    />
                     <span className="mono">{duration(o.totalMins)}</span>
                   </li>
                 ))}
@@ -195,7 +259,11 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
           </AnimatePresence>
         </section>
       ) : (
-        <p className={styles.warn}>{t('result.none')}</p>
+        <p className={styles.warn}>
+          {modes.length === 0 && result.query.modes.every((m) => m === 'walk' || m === 'cycle')
+            ? t('result.tooFar', { km: result.distanceKm })
+            : t('result.none')}
+        </p>
       )}
 
       {modes.length > 0 ? (

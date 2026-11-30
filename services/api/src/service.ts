@@ -3,6 +3,7 @@ import {
   composeJourney,
   crowdLevel,
   daySlots,
+  DEFAULT_MODES,
   departureSlots,
   EMPTY_COUNTERS,
   epochSeconds,
@@ -17,6 +18,7 @@ import {
   slotInstant,
   slotKeyAt,
   slotsBetween,
+  type Corridor,
   type Counters,
   type ForecastTarget,
   type JourneyOption,
@@ -219,7 +221,8 @@ export function createService({ store, traffic, now }: ServiceDeps) {
     }
     const desired = ahead < 0 ? current : body.desired;
 
-    const plan = planRoutes(body.origin, destination, corridorsIn(city.id));
+    const modes = body.modes ?? DEFAULT_MODES;
+    const plan = planRoutes(body.origin, destination, corridorsIn(city.id), modes);
     const departures = departureSlots(desired, current, body.flexMins);
     const first = departures[0] as SlotKey;
     const span = slotsBetween(first, departures[departures.length - 1] as SlotKey) + 8; // + 4 h of travel
@@ -242,7 +245,10 @@ export function createService({ store, traffic, now }: ServiceDeps) {
       forecastOccupancy(targets.get(id) as ForecastTarget, slot, context(slot), EMPTY_COUNTERS).occ;
 
     const roadEstimates = new Map<SlotKey, TrafficEstimate>();
-    if (traffic.source === 'live' && plan.routes.some((r) => r.mode === 'road')) {
+    if (
+      traffic.source === 'live' &&
+      plan.routes.some((r) => r.mode === 'road' || r.mode === 'car')
+    ) {
       await Promise.all(
         departures.map(async (slot) => {
           const estimate = await traffic.estimate(body.origin, destination.id, destination, slot);
@@ -304,8 +310,21 @@ export function createService({ store, traffic, now }: ServiceDeps) {
         : null;
     };
     const atDesired = destinationAt(result.baseline?.arrive);
+    const desiredContext = context(desired);
     return {
-      query: { cityId: city.id, destinationId: destination.id, desired, flexMins: body.flexMins },
+      query: {
+        cityId: city.id,
+        destinationId: destination.id,
+        desired,
+        flexMins: body.flexMins,
+        modes: [...modes],
+      },
+      /** Straight-line distance, so the app can explain why walking was not offered. */
+      distanceKm: Math.round(haversineKm(body.origin, destination) * 10) / 10,
+      weather: {
+        rainMmPerHour: Math.round(desiredContext.rainMmPerHour * 10) / 10,
+        holiday: desiredContext.holiday,
+      },
       destination: {
         id: destination.id,
         name: destination.name,
@@ -367,6 +386,95 @@ export function createService({ store, traffic, now }: ServiceDeps) {
     return { slot: body.slot, forecast: slotView(forecasts[0] as SlotForecast, null) };
   }
 
+  /**
+   * The live crowd map: every place and line in a city with its forecast for the next `hours`,
+   * corrected by live reports and plans, plus rain per slot. Both directions of a line are drawn
+   * once, with the busier direction's crowd.
+   */
+  async function cityMap(cityId: string, hours: number) {
+    const city = getCity(cityId);
+    if (!city || city.status === 'coming_soon')
+      throw notFound(`Bheed is not live in "${cityId}" yet.`);
+    const first = currentSlot();
+    const slots = Array.from({ length: hours * 2 }, (_, i) => addSlots(first, i));
+    const lead = addSlots(first, -1);
+    const places = placesIn(city.id);
+    const corridors = corridorsIn(city.id);
+    const counters = await store.slotCountersMany(
+      [...places, ...corridors].map((t) => t.id),
+      lead,
+      slots[slots.length - 1] as SlotKey,
+    );
+    const context = await contextFor(city.id);
+    const occOf = (target: ForecastTarget): number[] =>
+      forecastSeries(
+        target,
+        [lead, ...slots],
+        context,
+        (slot) => counters.get(target.id)?.get(slot) ?? EMPTY_COUNTERS,
+      )
+        .slice(1)
+        .map((f) => round2(f.occ));
+    const signals = (id: string): number => {
+      let n = 0;
+      for (const c of counters.get(id)?.values() ?? [])
+        n += c.seat + c.standing + c.packed + c.plans;
+      return n;
+    };
+
+    const lines = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        mode: Corridor['mode'];
+        stops: { name: string; lat: number; lng: number }[];
+        occ: number[];
+        signals: number;
+      }
+    >();
+    for (const corridor of corridors) {
+      const key = `${corridor.mode}:${corridor.stops
+        .map((s) => s.name)
+        .sort()
+        .join('|')}`;
+      const occ = occOf(corridor);
+      const existing = lines.get(key);
+      if (existing) {
+        existing.occ = existing.occ.map((v, i) => Math.max(v, occ[i] ?? 0));
+        existing.signals += signals(corridor.id);
+        continue;
+      }
+      const [prefix, rest] = corridor.name.split(': ');
+      lines.set(key, {
+        id: corridor.id,
+        name: corridor.mode === 'bus' && rest ? `${prefix}: ${rest}` : (prefix ?? corridor.name),
+        mode: corridor.mode,
+        stops: corridor.stops.map(({ name, lat, lng }) => ({ name, lat, lng })),
+        occ,
+        signals: signals(corridor.id),
+      });
+    }
+
+    return {
+      cityId: city.id,
+      center: { lat: city.lat, lng: city.lng },
+      slots,
+      rain: slots.map((slot) => Math.round(context(slot).rainMmPerHour * 10) / 10),
+      places: places.map((p) => ({
+        id: p.id,
+        name: p.name,
+        kind: p.kind,
+        lat: p.lat,
+        lng: p.lng,
+        open: p.open ?? null,
+        occ: occOf(p),
+        signals: signals(p.id),
+      })),
+      lines: [...lines.values()],
+    };
+  }
+
   /** Rate limit per device per minute. */
   async function checkRate(deviceId: string, limit: number): Promise<void> {
     const minute = now().toISOString().slice(0, 16);
@@ -410,6 +518,7 @@ export function createService({ store, traffic, now }: ServiceDeps) {
       };
     },
     forecastDay,
+    cityMap,
     journey,
     report,
     plan: planTrip,

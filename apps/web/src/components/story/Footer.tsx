@@ -1,6 +1,6 @@
+import { APK_URL, REPO_URL } from '@/lib/links';
 import styles from './story.module.css';
 
-const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? 'https://github.com/avishrakshe/Bheed';
 const DEMO_URL = process.env.NEXT_PUBLIC_DEMO_URL ?? '';
 
 export function Footer() {
@@ -13,6 +13,9 @@ export function Footer() {
         <a href={REPO_URL}>Source on GitHub</a>
         {DEMO_URL ? <a href={DEMO_URL}>Watch the 3-minute demo</a> : null}
         <a href="/app/">Open the app</a>
+        <a href={APK_URL} download>
+          Download the Android app (APK)
+        </a>
       </nav>
       <p className={styles.footerNote}>
         Made in Mumbai by the Bheed team. No logins, no personal data; everything a device sends

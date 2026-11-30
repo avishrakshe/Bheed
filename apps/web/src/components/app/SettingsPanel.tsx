@@ -1,9 +1,12 @@
 'use client';
 
 import { LANGS, useI18n } from '@/lib/i18n';
+import { APK_URL } from '@/lib/links';
 import styles from './app.module.css';
 
-export function SettingsPanel() {
+const IS_MOBILE = process.env.NEXT_PUBLIC_BHEED_TARGET === 'mobile';
+
+export function SettingsPanel({ onShowIntro }: { onShowIntro: () => void }) {
   const { t, lang, setLang } = useI18n();
   return (
     <section className={styles.settings} aria-labelledby="settings-title">
@@ -27,11 +30,23 @@ export function SettingsPanel() {
           ))}
         </div>
       </fieldset>
+      <button type="button" className="btn" onClick={onShowIntro}>
+        {t('settings.howItWorks')}
+      </button>
       <div className={styles.privacy}>
         <h2 className={styles.sectionTitle}>{t('settings.privacyTitle')}</h2>
         <p>{t('settings.privacyBody')}</p>
       </div>
-      <p className={styles.hint}>{t('settings.install')}</p>
+      {/* Inside the Android app there is nothing to download or install. */}
+      {IS_MOBILE ? null : (
+        <>
+          <a href={APK_URL} className="btn btn-red" download>
+            {t('settings.getApk')}
+          </a>
+          <p className={styles.hint}>{t('settings.getApkHint')}</p>
+          <p className={styles.hint}>{t('settings.install')}</p>
+        </>
+      )}
     </section>
   );
 }

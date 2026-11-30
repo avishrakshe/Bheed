@@ -47,6 +47,7 @@ CI (GitHub Actions) runs typecheck, lint, format check, tests with coverage, the
 - Website and PWA: <https://bheed-seven.vercel.app> (planner at [/app/](https://bheed-seven.vercel.app/app/))
 - API: `https://bheed-seven.vercel.app/api` (`/cities/`, `/places/`, `/forecast/`, `/map/`, `/stats/`, `POST /journey/`, `/report/`, `/plan/`)
 - Android app: [download the latest APK](https://github.com/avishrakshe/Bheed/releases/latest/download/bheed.apk) (also linked from the site), or see all [GitHub releases](https://github.com/avishrakshe/Bheed/releases); build and debugging guide in [docs/ANDROID.md](docs/ANDROID.md)
+- Demo video (2:55): <https://youtu.be/PKUdo_GJIs8>
 - Submission (idea brief, build summary, demo video): [docs/SUBMISSION.md](docs/SUBMISSION.md)
 
 ## Deploy (Vercel)

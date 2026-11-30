@@ -35,4 +35,4 @@ Daily commuters get seats and their time back. Festival crowds (Ganpati, Durga P
 
 Next.js 15 and React 19 (scroll-story site + PWA), Capacitor 8 (Android), a TypeScript forecast/recommender core with 100% test coverage, Vercel Functions in Mumbai (bom1), Upstash Redis with TTLs, Open-Meteo weather, MapLibre with OpenFreeMap tiles. An AWS serverless deployment (API Gateway, Lambda, DynamoDB, EventBridge, Amazon Location) is included as an alternative.
 
-**Live:** <https://bheed-seven.vercel.app> · **App:** <https://bheed-seven.vercel.app/app/> · **Android APK:** <https://github.com/avishrakshe/Bheed/releases/latest/download/bheed.apk> · **Code:** <https://github.com/avishrakshe/Bheed>
+**Live:** <https://bheed-seven.vercel.app> · **App:** <https://bheed-seven.vercel.app/app/> · **Android APK:** <https://github.com/avishrakshe/Bheed/releases/latest/download/bheed.apk> · **Code:** <https://github.com/avishrakshe/Bheed> · **Demo video:** <https://youtu.be/PKUdo_GJIs8>

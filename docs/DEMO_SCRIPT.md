@@ -1,5 +1,7 @@
 # Demo video (2:55)
 
+**Watch:** <https://youtu.be/PKUdo_GJIs8>
+
 **File:** `media/bheed-demo-full.mp4` (git-ignored, so it is shared separately).
 
 - **Format:** 1920×1080, 16:9 for YouTube, 30 fps, 2:55, under the 3-minute limit.

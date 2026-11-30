@@ -1,47 +1,19 @@
-# Demo script (3 minutes)
+# Demo video (2:33)
 
-Setup: the live site open on a laptop, the app open on two phones (two different browsers count as two devices). Record to `media/` (git-ignored).
+The submitted video is `media/bheed-demo.mp4` (1920×1080, 30 fps; git-ignored, so it is shared separately). The phone scenes are the Android app (v1.0.2) running on a real phone (OnePlus CPH2599, Android 16). They were captured from the app's WebView over wireless adb, so the phone's status bar and notifications are not in the frame. The story scenes are the live site, <https://bheed-seven.vercel.app>. The narration is an offline text-to-speech voice, with captions burned in.
 
-## 0:00–0:20 · Hook
+| Time | Scene                      | On screen                                                                               | Narration                                                                                                                                                                                                                                                                                                                                                 |
+| ---- | -------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00 | Title                      | "Everyone had the same idea."                                                           | Bheed. Everyone had the same idea. Be the one who didn't.                                                                                                                                                                                                                                                                                                 |
+| 0:07 | The problem                | Story site: hero, the 6 PM rush, the weekend paradox, "every app has one slice"         | Every evening in Mumbai, lakhs of people make the same choice at the same moment. You only find out the train, the road or the beach is packed when you're already in it. And crowd forecasts break themselves: tell everyone five o'clock will be quiet, and five o'clock becomes the rush. Every app today shows everyone the same answer.              |
+| 0:30 | Plan (phone)               | From Andheri to Juhu Beach, travel modes, today at 18:00, ±60 min                       | Bheed fixes both. This is the Android app, on a real phone. Pick where you're starting, where you're going, and how you like to travel: local train, metro, bus, cab, your own car, bike, cycle, or on foot. Then say when, and how flexible you are.                                                                                                     |
+| 0:52 | Result (phone)             | Verdict, destination on arrival, personal suggestion, every mode compared, "I'm going"  | In one screen: a verdict, how crowded the destination will be when you arrive, and a personal suggestion. Leave at this time, by this mode, with seats likely. Every way there is compared, with crowd on board, traffic, and the reasons, like the evening office rush. Tap I'm going, and your plan feeds the forecast for the next person.             |
+| 1:16 | Crowd map (phone)          | Live map, Play the day, quietest places                                                 | The live crowd map shows the whole city, now and for the next twelve hours. Press play to watch the day unfold. Find the quietest places, and plan a trip straight from the map.                                                                                                                                                                          |
+| 1:30 | Report + languages (phone) | One-tap report, switch to हिंदी                                                          | Riders report the crowd with one tap. There's no login, and nothing personal is kept. Every record expires within seventy two hours. And it speaks English, Hindi and Marathi.                                                                                                                                                                            |
+| 1:44 | The proof                  | Story site, chapter 5: 150 people, normal app peaks at 95–96%, Bheed spreads them (79%) | The key idea is anti-herd advice. Bheed gives different people different suggestions, in proportion to the room each time has left, and feeds every suggestion back into the forecast. In our simulation of a hundred and fifty people heading to Juhu at six, a same-answer app creates a ninety six percent peak. Bheed brings it down to seventy nine. |
+| 2:08 | How it's built             | Stack card                                                                              | Under the hood: a fully tested TypeScript forecasting core, Vercel functions in Mumbai with Upstash Redis, live weather, a Next.js web app, and a Capacitor Android app you can download from the site today.                                                                                                                                             |
+| 2:23 | Close                      | Links: site, Android app, code                                                          | Why should everyone care? Because everyone is the crowd. Try Bheed today.                                                                                                                                                                                                                                                                                 |
 
-Footage or photo of a packed 6 PM Mumbai local. Then the site's hero: the toy-town street, the red BEST bus, the train on the bridge, the clock at 5:30 PM.
+## Re-recording with your own voice
 
-> "Everyone had the same idea. Every evening, lakhs of Mumbaikars make the same choice at the same moment, and we all find out together."
-
-## 0:20–0:45 · The two problems and the gap
-
-Scroll chapter 1: the clock runs to 6:30, the road turns red, the bus fills.
-
-> "Problem one: you only find out it's packed when you're in it."
-
-Scroll chapter 2: two Juhu beaches.
-
-> "Problem two, the weekend paradox: if everyone expects a crowd, everyone stays home. If everyone expects it empty, everyone goes. A prediction everyone trusts makes itself wrong."
-
-Scroll chapter 3: four tickets.
-
-> "Maps, Yatri, Chalo, crowd apps: each solves one slice, and all of them show everyone the same answer."
-
-## 0:45–2:00 · Live on a phone
-
-1. Phone A: open `/app/`, pick **From: Andheri**, **To: Juhu Beach**, **Today at 6:00 PM**, flexibility ±60 min, tap **Find my journey**.
-2. Show the destination card (crowd on arrival, confidence), the yellow ticket ("Leave 5:30 · Local · Seats likely · ~xx% less crowded") and the mode cards with the "office return rush" reasons.
-3. Phone B: same query. **Point out that the suggestion is different**, and say why: "Bheed spreads us out on purpose."
-4. Phone A: tap **I'm going ✓**. Open the day timeline and tap the 6:30 bar.
-5. Switch to **Report**, pick the Western line, tap **Packed**: "Thanks: you just helped everyone behind you." Pull up the forecast for that line and show it moved.
-
-## 2:00–2:30 · The anti-herd proof
-
-Scroll the site to chapter 5: 150 people walk to the gates. Toggle **Normal app**: everyone piles into the "quiet" 5:00 PM gate, meter 96%. Toggle **Bheed**: they spread across five gates, meter 79%.
-
-> "This is a real simulation, `pnpm simulate`, not an animation we made up. It builds on Helbing's and Krall's work: personal, not identical, recommendations stop the overreaction."
-
-## 2:30–2:50 · Architecture and India
-
-Chapter 8's railway map: Amplify, API Gateway, Lambda, DynamoDB with TTL, EventBridge, Amazon Location, CloudWatch, a $1 budget. Then chapter 7's pins: Mumbai live; Delhi, Bengaluru, Pune starter; more coming; English, हिंदी, मराठी.
-
-## 2:50–3:00 · Close
-
-> "Why should everyone care? Because everyone is the crowd."
-
-End on the bus driving off with **Plan your next trip →**.
+To replace the synthetic voice, record each narration line above as its own audio clip and lay it over the video at the times shown. The captions already match the text. To record a live demo yourself instead, follow the same order: plan a trip on the phone, show the result and the map, report a crowd, switch the language, then scroll the site to chapter 5 and let the 150 people walk to the gates.

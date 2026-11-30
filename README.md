@@ -30,7 +30,7 @@
 
 Ask _"Juhu Beach, today at 6 PM, from Andheri"_ and Bheed answers in one screen:
 
-|                            |                                                                                                                                                                                                                                |
+| Feature                    | What you get                                                                                                                                                                                                                   |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Verdict**                | Good time to go, busy but manageable, or packed, with how much quieter another time is.                                                                                                                                        |
 | **Destination on arrival** | Crowd level and confidence, plus a _weekend-paradox_ badge when a day is busier or quieter than people expect.                                                                                                                 |
@@ -45,24 +45,7 @@ No login, and nothing personal is kept. It works in **English, हिंदी a
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph Signals
-    A[Seeded baseline<br/>per place & line,<br/>every half hour]
-    B[Weather & holidays]
-    C[Rider reports]
-    D["“I'm going” plans,<br/>suggestions, views"]
-  end
-  A --> F[Forecast]
-  B --> F
-  C --> F
-  D --> F
-  F --> J["Journey composer<br/>every mode × departure"]
-  J --> P[Suggestion pool<br/>near-best, not packed]
-  P --> S["Anti-herd pick<br/>weighted by room² × closeness"]
-  S --> U((Your<br/>suggestion))
-  S -. fed back as demand .-> D
-```
+<p align="center"><img src="docs/images/how-it-works.png" alt="How Bheed works: signals feed a forecast; every mode and departure is scored; a pool of near-best, not-packed options is formed; an anti-herd weighted draw picks your suggestion, which is fed back into the forecast" width="100%"></p>
 
 1. **Forecast.** Every place and transport corridor has a modelled crowd curve for each half hour of a weekday and a weekend. Weather and holidays adjust it (rain fills trains and empties beaches). Rider reports are blended in with weight _n/(n+3)_, and plans, handed-out suggestions and views add demand.
 2. **Score.** Every _(mode × departure time)_ option gets a score: `0.5 × crowd on board + 0.3 × traffic delay + 0.2 × crowd on arrival`, plus effort and rain penalties for walking and cycling.
@@ -73,7 +56,7 @@ flowchart LR
 
 `pnpm simulate` sends 150 people to Juhu Beach for 6 PM on a Saturday:
 
-|                                             | Peak crowd |
+| Scenario                                    | Peak crowd |
 | ------------------------------------------- | ---------- |
 | A "same answer for everyone" app            | **96%**    |
 | Bheed (anti-herd suggestions with feedback) | **79%**    |
@@ -82,30 +65,7 @@ No new trains or roads are needed; it's just better timing.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph Clients
-    W["Web app & PWA<br/>Next.js 15 · React 19"]
-    ST["Story site<br/>React Three Fiber"]
-    AN["Android app<br/>Capacitor 8"]
-  end
-  subgraph Vercel["Vercel · Mumbai (bom1)"]
-    API["/api route handler<br/>zod validation · rate limits"]
-    CORE["@bheed/core<br/>forecast · composer · recommender"]
-    DATA["@bheed/data<br/>cities · places · corridors · curves"]
-  end
-  R[(Upstash Redis<br/>TTL 72 h)]
-  OM[Open-Meteo<br/>weather]
-  T[OpenFreeMap tiles]
-  W --> API
-  ST --> API
-  AN --> API
-  API --> CORE --> DATA
-  API <--> R
-  API --> OM
-  W --> T
-  AN --> T
-```
+<p align="center"><img src="docs/images/architecture.png" alt="Architecture: web app, story site and Android app call one API route handler on Vercel in Mumbai, which runs the @bheed/core forecast and recommender over @bheed/data, with Upstash Redis for storage and Open-Meteo for weather" width="100%"></p>
 
 One TypeScript core serves every surface. The API is a single router that runs as a Next.js route handler on Vercel, as AWS Lambda, or locally. The Android app ships the planner as a static export and calls the same API.
 

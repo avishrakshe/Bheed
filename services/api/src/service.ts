@@ -18,6 +18,7 @@ import {
   slotInstant,
   slotKeyAt,
   slotsBetween,
+  suggestionPool,
   type Corridor,
   type Counters,
   type ForecastTarget,
@@ -297,7 +298,9 @@ export function createService({ store, traffic, now }: ServiceDeps) {
           store.addStats({ journeys: 1 }),
         ]);
       } else {
-        suggestion = result.options.find((o) => o.id === claim.value) ?? suggestion;
+        // The earlier pick, unless it has since become one we would no longer suggest
+        // (packed, or well behind the best option): then this person gets the fresh pick.
+        suggestion = suggestionPool(result.options).find((o) => o.id === claim.value) ?? suggestion;
       }
     }
 

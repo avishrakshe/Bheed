@@ -7,6 +7,7 @@ import {
   lessCrowdedPct,
   PERSONAL,
   planRoutes,
+  SUGGEST_MARGIN,
   tripTiming,
   typicalRoadMinutes,
   type JourneyInput,
@@ -268,6 +269,28 @@ describe('journey composer', () => {
       ),
     );
     expect(picks.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('never suggests a packed option when a roomier one is close', () => {
+    // Bus just past the packed line, so its score stays within SUGGEST_MARGIN of the train's.
+    const occAt = (id: string) => (id === 'bus' ? 0.62 : 0.5);
+    const seeds = Array.from({ length: 60 }, (_, i) => `d${i}|x`);
+    const picks = seeds.map((seed) => composeJourney(input({ occAt, seed })).suggestion!);
+    expect(composeJourney(input({ occAt })).byMode.map((o) => o.mode)).toContain('bus');
+    expect(picks.map((p) => p.mode)).not.toContain('bus');
+    // Still anti-herd: people are spread across the roomy options' departure times.
+    expect(new Set(picks.map((p) => p.id)).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('keeps suggestions near the best option, and still suggests when everything is packed', () => {
+    const quietTrain = (id: string) => (id === 'line' ? 0.1 : 0.95);
+    const picks = Array.from(
+      { length: 40 },
+      (_, i) => composeJourney(input({ occAt: quietTrain, seed: `d${i}|y` })).suggestion!,
+    );
+    const best = composeJourney(input({ occAt: quietTrain })).options[0]!;
+    expect(picks.every((p) => p.score <= best.score + SUGGEST_MARGIN)).toBe(true);
+    expect(composeJourney(input({ occAt: () => 0.95 })).suggestion).not.toBeNull();
   });
 
   it('respects service hours and opening hours', () => {

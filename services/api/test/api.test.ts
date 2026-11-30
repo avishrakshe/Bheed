@@ -85,6 +85,27 @@ describe('POST /journey', () => {
     expect((await api.get('/stats')).json.journeys).toBe(11);
   });
 
+  it('replaces an earlier pick that is now packed with a fresh one', async () => {
+    // Monday evening rush, every mode: some options are packed on board.
+    const api = testApi({ now: new Date('2026-11-30T06:30:00Z') });
+    const query = (n: number) =>
+      juhuQuery(n, {
+        desired: '2026-11-30T18:00',
+        modes: ['local', 'metro', 'bus', 'road', 'car', 'bike', 'cycle', 'walk'],
+      });
+    const look = await api.post('/journey', query(1));
+    const packed = look.json.modes.find((o: { originLevel: string }) =>
+      ['packed', 'avoid'].includes(o.originLevel),
+    );
+    expect(packed).toBeDefined();
+    expect(look.json.suggestion.originLevel).not.toMatch(/packed|avoid/);
+    // As if this device had been given that option before the rule existed.
+    await api.store.claim(device(2), 'A#juhu-beach#2026-11-30T18:00', packed.id, 2e9);
+    const again = await api.post('/journey', query(2));
+    expect(again.json.suggestion.id).not.toBe(packed.id);
+    expect(again.json.suggestion.originLevel).not.toMatch(/packed|avoid/);
+  });
+
   it('feeds suggestions back into the forecast', async () => {
     const api = testApi();
     const before = (await api.get('/forecast?id=juhu-beach&date=2026-11-28')).json.slots;

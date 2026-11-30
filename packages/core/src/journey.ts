@@ -438,6 +438,24 @@ function closestPerMode(options: readonly JourneyOption[], desired: SlotKey): Jo
   return [...byMode.values()].sort((a, b) => a.score - b.score);
 }
 
+/** Suggestions stay within this score of the best option. */
+export const SUGGEST_MARGIN = 0.15;
+/** On-board crowd from which an option counts as packed (see crowdLevel). */
+const PACKED_ON_BOARD = 0.6;
+
+/**
+ * The options the anti-herd sampler may suggest: close to the best one, and not packed on board
+ * when anything roomier is close. Spreading people out must never mean sending them somewhere
+ * clearly worse, such as a packed bus when a train with seats leaves at the same time.
+ */
+export function suggestionPool(ranked: readonly JourneyOption[]): JourneyOption[] {
+  const best = ranked[0];
+  if (!best) return [];
+  const near = ranked.filter((option) => option.score <= best.score + SUGGEST_MARGIN);
+  const roomy = near.filter((option) => option.originLegCrowd < PACKED_ON_BOARD);
+  return roomy.length > 0 ? roomy : near;
+}
+
 /**
  * Rank every (mode × departure) pair, then pick one with the anti-herd sampler so people asking
  * the same question are spread across modes and times instead of all being sent to the same one.
@@ -450,7 +468,7 @@ export function composeJourney(input: JourneyInput): JourneyResult {
     .sort((a, b) => a.score - b.score || a.timing.totalMins - b.timing.totalMins);
 
   const picked = recommend(
-    options.map((option) => ({
+    suggestionPool(options).map((option) => ({
       value: option,
       occ: option.score,
       offsetMins: offsetMins(input.desired, option.depart),

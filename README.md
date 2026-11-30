@@ -1,84 +1,233 @@
+<div align="center">
+
 # भीड़ Bheed
 
-_Everyone had the same idea. Be the one who didn't._
+### Everyone had the same idea. Be the one who didn't.
 
-Bheed is crowd-aware journey planning for Indian cities, starting with Mumbai. Ask for "Juhu Beach, Saturday 6 PM" and you get one journey answer: how crowded the beach will be when you arrive, every way to get there (local train, metro, BEST bus, road) with its crowd, traffic and total time, and **a personal suggestion** such as _"Leave 5:30 by local: seats likely, ~30% less crowded."_ Different people get different suggestions, spread in proportion to the room each time slot has left, so the advice doesn't create the very crowd it warns about. In a simulation of 150 people who all want Juhu at 6 PM, a "same answer for everyone" app produces a **96%** peak; Bheed's anti-herd suggestions bring it down to **79%**.
+**Crowd-aware journey planning for Indian cities, with advice that doesn't create the crowd it warns about.**
 
-![Architecture](docs/ARCHITECTURE.png)
+[![Live](https://img.shields.io/badge/live-bheed--seven.vercel.app-c8281e)](https://bheed-seven.vercel.app)
+[![Android](https://img.shields.io/github/v/release/avishrakshe/Bheed?label=android&color=3e7b5a)](https://github.com/avishrakshe/Bheed/releases/latest)
+[![CI](https://github.com/avishrakshe/Bheed/actions/workflows/ci.yml/badge.svg)](https://github.com/avishrakshe/Bheed/actions/workflows/ci.yml)
+[![Demo video](https://img.shields.io/badge/demo-YouTube-red?logo=youtube)](https://youtu.be/PKUdo_GJIs8)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1c1b18)](LICENSE)
 
-## What's in the repo
+[**Open the app**](https://bheed-seven.vercel.app/app/) · [Story site](https://bheed-seven.vercel.app) · [Android APK](https://github.com/avishrakshe/Bheed/releases/latest/download/bheed.apk) · [Demo video](https://youtu.be/PKUdo_GJIs8) · [Docs](#documentation)
+
+[![Watch the 2:55 demo on YouTube](docs/images/demo-thumbnail.jpg)](https://youtu.be/PKUdo_GJIs8)
+
+</div>
+
+---
+
+## The problem
+
+- **You find out it's packed only when you're in it.** About 93 lakh people ride Mumbai's suburban trains every day. Beaches, temples, malls and stations share the same rush hours, and nobody sees them coming.
+- **Crowd forecasts break themselves.** If everyone is told "5 PM will be quiet", 5 PM becomes the rush. This is the El Farol Bar problem (Arthur, 1994). Research on traffic and decision dynamics (Helbing et al.; Krall et al., 2021) shows that giving everyone the same information causes the congestion it predicts, and that personalised advice reduces it.
+- **Every tool covers one slice.** Maps cover roads, train apps cover trains, bus apps cover buses, and crowd apps cover places. None combines them into one answer, and all of them give every user the same answer.
+
+## What Bheed does
+
+Ask _"Juhu Beach, today at 6 PM, from Andheri"_ and Bheed answers in one screen:
+
+|                            |                                                                                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Verdict**                | Good time to go, busy but manageable, or packed, with how much quieter another time is.                                                                                                                                        |
+| **Destination on arrival** | Crowd level and confidence, plus a _weekend-paradox_ badge when a day is busier or quieter than people expect.                                                                                                                 |
+| **Every way to get there** | Local train, metro, BEST bus and cab, plus your own car, bike, cycle or walking: crowd on board (or traffic, or street crowd), delay, door-to-door time, and the reasons (e.g. _office return rush 5:30–8:30_, _rain likely_). |
+| **A personal suggestion**  | e.g. _Leave 7:00 PM by cycle, reach 7:20_. Someone else asking the same question may be told 5:30, **on purpose**.                                                                                                             |
+| **Live crowd map**         | The city coloured by crowd, now and for the next 12 hours, with _Play the day_, busiest and quietest places, and _Plan a trip here_.                                                                                           |
+| **One-tap reports**        | _Got a seat / standing / packed_ feeds the forecast for everyone behind you.                                                                                                                                                   |
+
+No login, and nothing personal is kept. It works in **English, हिंदी and मराठी**, on the web (installable PWA) and as an **Android app**.
+
+<p align="center"><img src="docs/images/app-screens.png" alt="Bheed on Android: planning a trip, the journey answer, the live crowd map, and the app in Hindi" width="100%"></p>
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Signals
+    A[Seeded baseline<br/>per place & line,<br/>every half hour]
+    B[Weather & holidays]
+    C[Rider reports]
+    D["“I'm going” plans,<br/>suggestions, views"]
+  end
+  A --> F[Forecast]
+  B --> F
+  C --> F
+  D --> F
+  F --> J["Journey composer<br/>every mode × departure"]
+  J --> P[Suggestion pool<br/>near-best, not packed]
+  P --> S["Anti-herd pick<br/>weighted by room² × closeness"]
+  S --> U((Your<br/>suggestion))
+  S -. fed back as demand .-> D
+```
+
+1. **Forecast.** Every place and transport corridor has a modelled crowd curve for each half hour of a weekday and a weekend. Weather and holidays adjust it (rain fills trains and empties beaches). Rider reports are blended in with weight _n/(n+3)_, and plans, handed-out suggestions and views add demand.
+2. **Score.** Every _(mode × departure time)_ option gets a score: `0.5 × crowd on board + 0.3 × traffic delay + 0.2 × crowd on arrival`, plus effort and rain penalties for walking and cycling.
+3. **Pick, never argmax.** Options close to the best (within 0.15) that aren't packed on board form a pool. One is drawn with probability ∝ _room² × closeness_, seeded by an anonymous device id. The same person keeps the same advice; different people are spread out.
+4. **Feed back.** Each fresh suggestion is counted as demand, so the next person is steered towards the room that's left.
+
+### Does it work?
+
+`pnpm simulate` sends 150 people to Juhu Beach for 6 PM on a Saturday:
+
+|                                             | Peak crowd |
+| ------------------------------------------- | ---------- |
+| A "same answer for everyone" app            | **96%**    |
+| Bheed (anti-herd suggestions with feedback) | **79%**    |
+
+No new trains or roads are needed; it's just better timing.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    W["Web app & PWA<br/>Next.js 15 · React 19"]
+    ST["Story site<br/>React Three Fiber"]
+    AN["Android app<br/>Capacitor 8"]
+  end
+  subgraph Vercel["Vercel · Mumbai (bom1)"]
+    API["/api route handler<br/>zod validation · rate limits"]
+    CORE["@bheed/core<br/>forecast · composer · recommender"]
+    DATA["@bheed/data<br/>cities · places · corridors · curves"]
+  end
+  R[(Upstash Redis<br/>TTL 72 h)]
+  OM[Open-Meteo<br/>weather]
+  T[OpenFreeMap tiles]
+  W --> API
+  ST --> API
+  AN --> API
+  API --> CORE --> DATA
+  API <--> R
+  API --> OM
+  W --> T
+  AN --> T
+```
+
+One TypeScript core serves every surface. The API is a single router that runs as a Next.js route handler on Vercel, as AWS Lambda, or locally. The Android app ships the planner as a static export and calls the same API.
+
+| Layer                    | Technology                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Web app, PWA, story site | Next.js 15, React 19, CSS Modules, Framer Motion, GSAP + Lenis, React Three Fiber                     |
+| Android                  | Capacitor 8 (static export of the planner), signed release APKs                                       |
+| Map                      | MapLibre GL with OpenFreeMap vector tiles (OpenStreetMap data)                                        |
+| API                      | TypeScript router, zod, structured JSON logs; Vercel Functions in Mumbai                              |
+| Data                     | Upstash Redis (reports, plans, counters with TTLs); in-memory and DynamoDB stores share one interface |
+| Context                  | Open-Meteo rain forecasts; Indian public holidays                                                     |
+| Quality                  | Vitest (144 tests, 100% coverage on the core), strict TypeScript, ESLint, Prettier, GitHub Actions CI |
+
+## Repository layout
 
 ```
-apps/web/            Next.js 15: the scroll story (/), the PWA (/app) and the API route (/api) on Vercel
-apps/web/android/    Capacitor Android app (the /app planner as a static export)
-services/api/        Lambda handlers: HTTP API + scheduled weather refresh (TypeScript, esbuild)
-packages/core/       Pure forecast, anti-herd recommender and journey composer (100% unit-tested)
-packages/data/       Cities, places, corridors and seeded baseline curves
-infra/template.yaml  AWS SAM: API Gateway, Lambda, DynamoDB, EventBridge Scheduler, CloudWatch, Budgets
-scripts/simulate.ts  Herd vs anti-herd simulation (feeds the site's proof chapter)
-docs/                Product overview, architecture, idea brief, demo script, build summary
+apps/web/              Next.js app: story site (/), planner PWA (/app), API route (/api)
+apps/web/android/      Capacitor Android project
+packages/core/         Forecast, journey composer, anti-herd recommender (pure TS, 100% covered)
+packages/data/         Cities, places, transport corridors, seeded crowd curves, holidays
+services/api/          API router, stores (Redis / DynamoDB / memory), traffic, Lambda handlers
+scripts/simulate.ts    Herd vs anti-herd simulation (feeds the site's proof chapter)
+infra/template.yaml    AWS SAM stack (alternative deployment)
+docs/                  Idea brief, build summary, architecture, product overview, Android, demo script
 ```
 
-## Run it locally
+## Getting started
 
-Requires Node 22+ and pnpm 11.
+**Requirements:** Node.js 22+ and pnpm 11.
 
 ```bash
+git clone https://github.com/avishrakshe/Bheed.git
+cd Bheed
 pnpm install
-cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_API_URL=http://localhost:8787
-pnpm dev                                       # API on :8787 (in-memory store), site on :3000
+cp apps/web/.env.example apps/web/.env.local
+pnpm dev
 ```
 
-Open <http://localhost:3000> for the story and <http://localhost:3000/app/> for the app. The local API uses the same router as the Lambda, on an in-memory store with the same TTL semantics as DynamoDB, and pulls real rain forecasts from Open-Meteo at startup.
+- Story site: <http://localhost:3000>
+- Planner: <http://localhost:3000/app/>
+- API: <http://localhost:8787>, an in-memory store with the same TTL behaviour, and real Open-Meteo rain forecasts
 
-## Test
+| Variable                                       | Purpose                                                                                                                   |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                          | API base URL for local development (`http://localhost:8787`). Leave unset on Vercel, where the site calls its own `/api`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN`         | Upstash Redis credentials (server only). Without them the API uses an in-memory store.                                    |
+| `NEXT_PUBLIC_REPO_URL`, `NEXT_PUBLIC_DEMO_URL` | Links shown in the site footer.                                                                                           |
+
+## Testing and quality
 
 ```bash
-pnpm test            # all unit + API end-to-end tests (Vitest)
-pnpm test:coverage   # enforces 100% coverage on packages/core
-pnpm typecheck && pnpm lint && pnpm format:check
-pnpm simulate        # prints the herd vs anti-herd peaks and writes apps/web/src/data/simulation.json
+pnpm test             # unit + end-to-end API tests (Vitest)
+pnpm test:coverage    # enforces 100% coverage on packages/core
+pnpm typecheck        # strict TypeScript across the workspace
+pnpm lint             # ESLint (typescript-eslint strict, React Hooks, jsx-a11y)
+pnpm format:check     # Prettier
+pnpm simulate         # herd vs anti-herd peaks; writes apps/web/src/data/simulation.json
 ```
 
-CI (GitHub Actions) runs typecheck, lint, format check, tests with coverage, the simulation and both builds on every push.
+CI runs all of these, plus both builds, on every push.
 
-## Live
+## Deployment
 
-- Website and PWA: <https://bheed-seven.vercel.app> (planner at [/app/](https://bheed-seven.vercel.app/app/))
-- API: `https://bheed-seven.vercel.app/api` (`/cities/`, `/places/`, `/forecast/`, `/map/`, `/stats/`, `POST /journey/`, `/report/`, `/plan/`)
-- Android app: [download the latest APK](https://github.com/avishrakshe/Bheed/releases/latest/download/bheed.apk) (also linked from the site), or see all [GitHub releases](https://github.com/avishrakshe/Bheed/releases); build and debugging guide in [docs/ANDROID.md](docs/ANDROID.md)
-- Demo video (2:55): <https://youtu.be/PKUdo_GJIs8>
-- Submission (idea brief, build summary, demo video): [docs/SUBMISSION.md](docs/SUBMISSION.md)
-
-## Deploy (Vercel)
-
-One Vercel project (`bheed`, root directory `apps/web`) serves the pages and the API. The same router as the Lambda runs in a Next.js route handler (`apps/web/src/app/api/[...path]/route.ts`), with functions pinned to Mumbai (`bom1`). Data lives in Upstash Redis (Mumbai, free plan, Vercel Marketplace), which is connected through the `KV_REST_API_URL` / `KV_REST_API_TOKEN` environment variables. Without them the API falls back to an in-memory store. Weather refreshes in the background at most every 30 minutes, triggered by traffic.
+**Web and API (Vercel).** One project (`bheed`, root directory `apps/web`) serves the pages and the API. Functions are pinned to Mumbai (`bom1`). Connect Upstash Redis from the Vercel Marketplace to provide the `KV_REST_API_*` variables.
 
 ```bash
-vercel deploy --prod     # from the repo root
+vercel deploy --prod
 ```
 
-## Deploy (AWS, alternative)
-
-The original AWS stack still works. The backend runs in `ap-south-1` (Mumbai). You need the AWS CLI and the SAM CLI, with credentials for your account.
+**Android.** This needs JDK 21 and the Android SDK; see [docs/ANDROID.md](docs/ANDROID.md) for signing, wireless debugging and troubleshooting.
 
 ```bash
-pnpm --filter @bheed/api build                 # bundles dist/api and dist/refresh with esbuild (no Docker)
+cd apps/web
+pnpm mobile:apk   # static export + cap sync + debug & release APKs into <repo>/release
+pnpm mobile:run   # build and install the debug APK on connected devices
+```
+
+> Don't deploy to Vercel while a mobile build is running: the static export temporarily moves the API route aside.
+
+<details>
+<summary><b>AWS (alternative deployment)</b></summary>
+
+The backend also deploys to `ap-south-1` with the AWS SAM CLI (API Gateway, Lambda, DynamoDB with TTL, EventBridge Scheduler, CloudWatch, Budgets):
+
+```bash
+pnpm --filter @bheed/api build
 cd infra
 sam deploy --guided --region ap-south-1 \
   --parameter-overrides AlertEmail=you@example.com AllowedOrigins=https://main.<appid>.amplifyapp.com,http://localhost:3000
 ```
 
-The stack outputs `ApiUrl`. Then in the AWS Amplify console connect this GitHub repository (Amplify picks up `amplify.yml`), set `NEXT_PUBLIC_API_URL` to `ApiUrl`, and deploy. To use traffic-aware road times from Amazon Location Service instead of the typical-traffic model, redeploy with `TrafficProvider=amazon`; the UI labels which one is in use. Confirm the SNS email subscription so the budget and 5xx alarms reach you.
+Connect the repository in AWS Amplify (`amplify.yml` is included) and set `NEXT_PUBLIC_API_URL` to the stack's `ApiUrl`. To use traffic-aware road times from Amazon Location Service, redeploy with `TrafficProvider=amazon`.
 
-## How it works, in one paragraph
-
-Every place and transport corridor has a seeded baseline crowd curve for each half hour of a weekday and a weekend (modelled, labelled as such). Weather (Open-Meteo) and holidays nudge it: rain fills trains and empties beaches. Live signals correct it: rider reports (seat / standing / packed) are blended in with weight n/(n+3) and smoothed over two slots; "I'm going" plans, suggestions handed out and people checking add demand. The journey composer scores every (mode × departure time) option as 0.5 × crowd on board + 0.3 × traffic delay + 0.2 × crowd on arrival, and the anti-herd recommender then picks one by weighted sampling (room² × closeness), seeded by a hash of your anonymous device id, never by argmax. Each fresh suggestion is fed back into the forecast. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRODUCT_OVERVIEW.md](docs/PRODUCT_OVERVIEW.md).
+</details>
 
 ## Privacy
 
-No logins and no personal data. The browser keeps a random device UUID; every record stored against it (report, plan and suggestion markers) expires within 72 hours via DynamoDB TTL, and aggregate counters expire a day after their slot.
+- **No accounts and no personal data.** The browser keeps a random device UUID, never linked to a person.
+- **Everything expires.** Every record stored against a device (reports, plans, suggestion markers) expires within **72 hours**. Aggregate counters expire a day after their time slot.
+- **Location is used, not kept.** Your starting point is sent with a journey request to plan the route, and isn't stored. The optional live-traffic mode caches routes by a coarse ~1 km grid cell only.
 
-## Licence
+## Documentation
+
+| Document                                     | Contents                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| [Idea brief](docs/IDEA_BRIEF.md)             | The problem, the solution, why it can work, impact                  |
+| [Build summary](docs/BUILD_SUMMARY.md)       | How it was built, phase by phase, and the real-phone debugging pass |
+| [Product overview](docs/PRODUCT_OVERVIEW.md) | Who it's for, what's different, research behind it, honest limits   |
+| [Architecture](docs/ARCHITECTURE.md)         | Forecast model, recommender, API and data in depth                  |
+| [Android](docs/ANDROID.md)                   | Building, signing, installing and debugging the app                 |
+| [Demo script](docs/DEMO_SCRIPT.md)           | The demo video, scene by scene                                      |
+| [Submission](docs/SUBMISSION.md)             | Deliverables at a glance                                            |
+
+## Roadmap
+
+- Pilot with a group of daily riders to seed real reports on key lines
+- Live train positions where open data allows
+- Festival modes (e.g. Ganpati visarjan routes) built with organisers
+- Deeper coverage for Delhi, Bengaluru, Pune, Chennai and Hyderabad, then the cities marked _coming soon_
+
+## License
 
 [MIT](LICENSE). Fonts are self-hosted under their own licences; see [apps/web/src/fonts/README.md](apps/web/src/fonts/README.md).
+
+<div align="center"><sub><b>Because everyone is the crowd.</b></sub></div>

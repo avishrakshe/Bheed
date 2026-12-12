@@ -12,3 +12,4 @@ apps/web/android
 release
 .vercel
 apps/web/public/maplibre
+packages/data/src/gujarat.generated.json

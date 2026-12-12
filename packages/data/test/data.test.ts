@@ -150,7 +150,9 @@ describe('catalogue', () => {
   });
 
   it('runs the Ahmedabad Metro and Vadodara city buses', () => {
-    expect(new Set(corridorsIn('ahmedabad').map((c) => c.mode))).toEqual(new Set(['metro', 'road']));
+    expect(new Set(corridorsIn('ahmedabad').map((c) => c.mode))).toEqual(
+      new Set(['metro', 'road']),
+    );
     expect(new Set(corridorsIn('vadodara').map((c) => c.mode))).toEqual(new Set(['bus', 'road']));
     expect(getCorridor('amd-blue-west')?.stops.length).toBeGreaterThan(10);
   });

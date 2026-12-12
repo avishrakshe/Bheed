@@ -1304,8 +1304,13 @@
 .footerShade {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, #12100e 0%, rgba(18, 16, 14, 0.2) 30%, rgba(18, 16, 14, 0.15) 60%, rgba(18, 16, 14, 0.92) 100%);
+  background: linear-gradient(
+    180deg,
+    #12100e 0%,
+    rgba(18, 16, 14, 0.2) 30%,
+    rgba(18, 16, 14, 0.15) 60%,
+    rgba(18, 16, 14, 0.92) 100%
+  );
 }
 
 .footerInner {

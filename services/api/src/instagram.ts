@@ -65,7 +65,11 @@ export function instagramReels({
 
   async function call<T>(path: string, params: Record<string, string>): Promise<T> {
     const url = new URL(`${graph}${path}`);
-    url.search = new URLSearchParams({ ...params, user_id: userId, access_token: token }).toString();
+    url.search = new URLSearchParams({
+      ...params,
+      user_id: userId,
+      access_token: token,
+    }).toString();
     const response = await fetchImpl(url, { signal: AbortSignal.timeout(8000) });
     const body = (await response.json().catch(() => null)) as T & { error?: { message?: string } };
     if (!response.ok) throw new Error(body?.error?.message ?? `Graph API ${response.status}`);
@@ -76,8 +80,7 @@ export function instagramReels({
     const search = await call<{ data?: { id: string }[] }>('/ig_hashtag_search', { q: tag });
     const hashtagId = search.data?.[0]?.id;
     if (!hashtagId) return [];
-    const fields =
-      'id,media_type,media_url,permalink,caption,timestamp,like_count,comments_count';
+    const fields = 'id,media_type,media_url,permalink,caption,timestamp,like_count,comments_count';
     const [top, recent] = await Promise.all(
       ['top_media', 'recent_media'].map((edge) =>
         call<{ data?: GraphMedia[] }>(`/${hashtagId}/${edge}`, { fields, limit: '50' }).catch(
@@ -136,5 +139,10 @@ export function reelsFromEnv(
   const token = env.IG_ACCESS_TOKEN?.trim();
   const userId = env.IG_USER_ID?.trim();
   if (!token || !userId) return noReels;
-  return instagramReels({ token, userId, version: env.IG_GRAPH_VERSION?.trim() || undefined, ...deps });
+  return instagramReels({
+    token,
+    userId,
+    version: env.IG_GRAPH_VERSION?.trim() || undefined,
+    ...deps,
+  });
 }

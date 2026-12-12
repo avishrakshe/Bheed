@@ -8,13 +8,7 @@ import { ErrorState, Loading } from '@/components/ui/States';
 import { api, type Photo } from '@/lib/api';
 import { clockLabel, LEVEL_COLOR, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import {
-  directionsUrl,
-  instagramTagUrl,
-  KIND_ICON,
-  sharePlace,
-  useSaved,
-} from '@/lib/places';
+import { directionsUrl, instagramTagUrl, KIND_ICON, sharePlace, useSaved } from '@/lib/places';
 import { useAsync } from '@/lib/useAsync';
 import styles from './app.module.css';
 import { DayTimeline } from './DayTimeline';
@@ -46,10 +40,13 @@ function Lightbox({ photo, onClose }: { photo: Photo; onClose: () => void }) {
         transition={spring}
       />
       <div className={styles.lightboxBar}>
-        <span>
-          {t('place.photoCredit', { author: photo.author, license: photo.license })}
-        </span>
-        <button type="button" className={styles.roundBtn} onClick={onClose} aria-label={t('place.close')}>
+        <span>{t('place.photoCredit', { author: photo.author, license: photo.license })}</span>
+        <button
+          type="button"
+          className={styles.roundBtn}
+          onClick={onClose}
+          aria-label={t('place.close')}
+        >
           ✕
         </button>
       </div>
@@ -70,7 +67,10 @@ export function PlaceDetail({
   const { state, retry } = useAsync(() => api.place(id), [id]);
   const today = slotDate(slotKeyAt(new Date()));
   const forecast = useAsync(
-    () => (state.status === 'success' && state.data.forecast ? api.forecast(id, today) : Promise.resolve(null)),
+    () =>
+      state.status === 'success' && state.data.forecast
+        ? api.forecast(id, today)
+        : Promise.resolve(null),
     [id, today, state.status],
   );
   const { isSaved, toggle } = useSaved();
@@ -94,7 +94,8 @@ export function PlaceDetail({
   const photos = place?.photos ?? [];
 
   const now = slotKeyAt(new Date());
-  const slots = forecast.state.status === 'success' && forecast.state.data ? forecast.state.data.slots : [];
+  const slots =
+    forecast.state.status === 'success' && forecast.state.data ? forecast.state.data.slots : [];
   const current = slots.find((s) => s.slot === now);
   const quietest = slots
     .filter((s) => s.slot >= now && s.occ > 0.02)
@@ -123,7 +124,12 @@ export function PlaceDetail({
               }}
             >
               {photos.map((p, i) => (
-                <button key={p.title} type="button" onClick={() => setZoom(p)} aria-label={t('place.viewFull')}>
+                <button
+                  key={p.title}
+                  type="button"
+                  onClick={() => setZoom(p)}
+                  aria-label={t('place.viewFull')}
+                >
                   <img
                     src={p.large}
                     alt={i === 0 ? (place?.name ?? '') : ''}
@@ -141,7 +147,12 @@ export function PlaceDetail({
           )}
           <div className={styles.galleryShade} />
           <div className={styles.galleryTop}>
-            <button type="button" className={styles.roundBtn} onClick={onClose} aria-label={t('place.close')}>
+            <button
+              type="button"
+              className={styles.roundBtn}
+              onClick={onClose}
+              aria-label={t('place.close')}
+            >
               ←
             </button>
             {place ? (
@@ -182,14 +193,21 @@ export function PlaceDetail({
           ) : null}
           {photos[index] ? (
             <span className={styles.credit}>
-              {t('place.photoCredit', { author: photos[index].author, license: photos[index].license })}
+              {t('place.photoCredit', {
+                author: photos[index].author,
+                license: photos[index].license,
+              })}
             </span>
           ) : null}
         </div>
 
         <div className={styles.detailBody}>
           {state.status === 'error' ? (
-            <ErrorState message={state.error.message} retryLabel={t('state.retry')} onRetry={retry} />
+            <ErrorState
+              message={state.error.message}
+              retryLabel={t('state.retry')}
+              onRetry={retry}
+            />
           ) : !place ? (
             <Loading label={t('state.loading')} lines={5} />
           ) : (
@@ -200,7 +218,9 @@ export function PlaceDetail({
                     {KIND_ICON[place.kind]} {t(`kind.${place.kind}`)}
                   </span>
                   {place.hidden ? (
-                    <span className={`${styles.tag} ${styles.tagGem}`}>💎 {t('place.hiddenGem')}</span>
+                    <span className={`${styles.tag} ${styles.tagGem}`}>
+                      💎 {t('place.hiddenGem')}
+                    </span>
                   ) : null}
                   {place.cityName ? <span className={styles.tag}>📍 {place.cityName}</span> : null}
                 </div>
@@ -219,7 +239,10 @@ export function PlaceDetail({
                     <span className={styles.eyebrow}>{t('place.now')}</span>
                     {current && current.occ > 0.02 ? (
                       <strong>
-                        <i className={styles.dot} style={{ background: LEVEL_COLOR[current.level] }} />
+                        <i
+                          className={styles.dot}
+                          style={{ background: LEVEL_COLOR[current.level] }}
+                        />
                         {t(`street.${current.level}`)}
                       </strong>
                     ) : (
@@ -251,7 +274,11 @@ export function PlaceDetail({
 
               <motion.div className={styles.actionRow} {...reveal}>
                 {place.forecast ? (
-                  <button type="button" className="btn btn-primary" onClick={() => onPlan(place.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => onPlan(place.id)}
+                  >
                     {t('place.plan')}
                   </button>
                 ) : (
@@ -292,12 +319,21 @@ export function PlaceDetail({
                   <p className={more ? undefined : styles.clamp}>{place.summary}</p>
                   <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                     {!more && place.summary.length > 260 ? (
-                      <button type="button" className={styles.linkBtn} onClick={() => setMore(true)}>
+                      <button
+                        type="button"
+                        className={styles.linkBtn}
+                        onClick={() => setMore(true)}
+                      >
                         …
                       </button>
                     ) : null}
                     {place.wikipedia ? (
-                      <a className={styles.linkBtn} href={place.wikipedia} target="_blank" rel="noreferrer">
+                      <a
+                        className={styles.linkBtn}
+                        href={place.wikipedia}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         {t('place.wikipedia')} ↗
                       </a>
                     ) : null}
@@ -345,7 +381,9 @@ export function PlaceDetail({
           )}
         </div>
       </div>
-      <AnimatePresence>{zoom ? <Lightbox photo={zoom} onClose={() => setZoom(null)} /> : null}</AnimatePresence>
+      <AnimatePresence>
+        {zoom ? <Lightbox photo={zoom} onClose={() => setZoom(null)} /> : null}
+      </AnimatePresence>
     </motion.div>
   );
 }

@@ -30,16 +30,16 @@
 
 Ask _"Juhu Beach, today at 6 PM, from Andheri"_ and Bheed answers in one screen:
 
-| Feature                    | What you get                                                                                                                                                                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Verdict**                | Good time to go, busy but manageable, or packed, with how much quieter another time is.                                                                                                                                        |
-| **Destination on arrival** | Crowd level and confidence, plus a _weekend-paradox_ badge when a day is busier or quieter than people expect.                                                                                                                 |
-| **Every way to get there** | Local train, metro, BEST bus and cab, plus your own car, bike, cycle or walking: crowd on board (or traffic, or street crowd), delay, door-to-door time, and the reasons (e.g. _office return rush 5:30–8:30_, _rain likely_). |
-| **A personal suggestion**  | e.g. _Leave 7:00 PM by cycle, reach 7:20_. Someone else asking the same question may be told 5:30, **on purpose**.                                                                                                             |
-| **Live crowd map**         | The city coloured by crowd, now and for the next 12 hours, with _Play the day_, busiest and quietest places, and _Plan a trip here_.                                                                                           |
-| **One-tap reports**        | _Got a seat / standing / packed_ feeds the forecast for everyone behind you.                                                                                                                                                   |
+| Feature                    | What you get                                                                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Verdict**                | Good time to go, busy but manageable, or packed, with how much quieter another time is.                                                                                                                                          |
+| **Destination on arrival** | Crowd level and confidence, plus a _weekend-paradox_ badge when a day is busier or quieter than people expect.                                                                                                                   |
+| **Every way to get there** | Local train, metro, BEST bus and cab, plus your own car, bike, cycle or walking: crowd on board (or traffic, or street crowd), delay, door-to-door time, and the reasons (e.g. _office return rush 5:30–8:30_, _rain likely_).   |
+| **A personal suggestion**  | e.g. _Leave 7:00 PM by cycle, reach 7:20_. Someone else asking the same question may be told 5:30, **on purpose**.                                                                                                               |
+| **Live crowd map**         | The city coloured by crowd, now and for the next 12 hours, with _Play the day_, busiest and quietest places, and _Plan a trip here_.                                                                                             |
+| **One-tap reports**        | _Got a seat / standing / packed_ feeds the forecast for everyone behind you.                                                                                                                                                     |
 | **Explore Gujarat**        | 13 Gujarat cities, from Vadodara and Ahmedabad to Kutch, Somnath and Saputara: heritage sites, stepwells, forts, palaces, temples, lakes and museums with big photos, history, opening hours, and how crowded each is right now. |
-| **Hidden spots**           | A full-screen reels feed of hidden gems most maps miss (caves, stepwells, ruins, wild places), with Instagram reels for hashtags like _#hiddengemsofgujarat_ once an Instagram Business account is connected.             |
+| **Hidden spots**           | A full-screen reels feed of hidden gems most maps miss (caves, stepwells, ruins, wild places), with Instagram reels for hashtags like _#hiddengemsofgujarat_ once an Instagram Business account is connected.                    |
 
 No login, and nothing personal is kept. It works in **English, ગુજરાતી, हिंदी and मराठी**, on the web (installable PWA) and as an **Android app**.
 
@@ -112,11 +112,11 @@ pnpm dev
 - Planner: <http://localhost:3000/app/>
 - API: <http://localhost:8787>, an in-memory store with the same TTL behaviour, and real Open-Meteo rain forecasts
 
-| Variable                                       | Purpose                                                                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`                          | API base URL for local development (`http://localhost:8787`). Leave unset on Vercel, where the site calls its own `/api`. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN`         | Upstash Redis credentials (server only). Without them the API uses an in-memory store.                                    |
-| `NEXT_PUBLIC_REPO_URL`, `NEXT_PUBLIC_DEMO_URL` | Links shown in the site footer.                                                                                           |
+| Variable                                       | Purpose                                                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                          | API base URL for local development (`http://localhost:8787`). Leave unset on Vercel, where the site calls its own `/api`.                               |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN`         | Upstash Redis credentials (server only). Without them the API uses an in-memory store.                                                                  |
+| `NEXT_PUBLIC_REPO_URL`, `NEXT_PUBLIC_DEMO_URL` | Links shown in the site footer.                                                                                                                         |
 | `IG_ACCESS_TOKEN`, `IG_USER_ID`                | Instagram Graph API token and Business/Creator account id for live hashtag reels (server only). Without them the Hidden tab links to Instagram instead. |
 
 ## Testing and quality

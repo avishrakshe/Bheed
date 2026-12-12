@@ -36,7 +36,13 @@ const DEFAULT_CITY = 'vadodara';
 /** The app is Gujarat-first: other states stay in the data but are not offered here. */
 const STATE = 'Gujarat';
 
-const ICON = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+const ICON = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
 
 const TABS: { id: Tab; key: MessageKey; icon: React.ReactNode }[] = [
   {
@@ -313,7 +319,11 @@ function AppShell() {
       if (!placesData) return <Loading label={t('state.loading')} />;
       return (
         <div className={styles.screen}>
-          <button type="button" className={`btn btn-quiet ${styles.back}`} onClick={() => setReporting(false)}>
+          <button
+            type="button"
+            className={`btn btn-quiet ${styles.back}`}
+            onClick={() => setReporting(false)}
+          >
             ← {t('more.title')}
           </button>
           <ReportPanel places={placesData} preferredId={journey.result?.suggestion?.corridorId} />
@@ -453,7 +463,9 @@ function AppShell() {
           <PlaceDetail key={detail} id={detail} onClose={() => setDetail(null)} onPlan={planTo} />
         ) : null}
       </AnimatePresence>
-      <AnimatePresence>{intro ? <Onboarding key="intro" onDone={() => setIntro(false)} /> : null}</AnimatePresence>
+      <AnimatePresence>
+        {intro ? <Onboarding key="intro" onDone={() => setIntro(false)} /> : null}
+      </AnimatePresence>
     </div>
   );
 }

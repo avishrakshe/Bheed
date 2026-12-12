@@ -109,7 +109,8 @@ Resources:
         # /hidden, /reels, /map, /forecast, /stats, /journey, /report, /plan), with or without a
         # trailing slash, and answers 404 for anything else.
         Get: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: GET } }
-        Post: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: POST } }
+        Post:
+          { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: POST } }
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -209,8 +210,18 @@ Resources:
             - EventType: viewer-request
               FunctionARN: !GetAtt WebIndexFunction.FunctionMetadata.FunctionARN
         CustomErrorResponses:
-          - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
-          - { ErrorCode: 404, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
+          - {
+              ErrorCode: 403,
+              ResponseCode: 404,
+              ResponsePagePath: /404.html,
+              ErrorCachingMinTTL: 60,
+            }
+          - {
+              ErrorCode: 404,
+              ResponseCode: 404,
+              ResponsePagePath: /404.html,
+              ErrorCachingMinTTL: 60,
+            }
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy

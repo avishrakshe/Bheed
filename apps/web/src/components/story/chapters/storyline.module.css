@@ -5,8 +5,7 @@
   padding: 120px max(20px, calc((100vw - 1240px) / 2)) 110px;
   background:
     radial-gradient(circle at 12% 6%, rgba(242, 183, 5, 0.12), transparent 40%),
-    radial-gradient(circle at 88% 60%, rgba(200, 40, 30, 0.08), transparent 45%),
-    var(--paper);
+    radial-gradient(circle at 88% 60%, rgba(200, 40, 30, 0.08), transparent 45%), var(--paper);
   border-top: 3px double var(--ink);
 }
 
@@ -43,9 +42,6 @@
   max-width: 46ch;
   color: var(--ink-soft);
 }
-
-
-
 
 .grid {
   display: grid;
@@ -127,7 +123,6 @@
   transform: scale(1.25);
 }
 
-
 .sceneTime {
   font-family: var(--mono);
   font-size: 0.86rem;
@@ -183,11 +178,6 @@
   justify-content: center;
   gap: 12px;
 }
-
-
-
-
-
 
 /* ---------- The phone ---------- */
 .phone {
@@ -582,7 +572,12 @@
   top: 4px;
   bottom: 4px;
   width: 7px;
-  background: repeating-linear-gradient(to bottom, transparent 0 4px, #ead9b8 4px 9px, transparent 9px 13px);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 4px,
+    #ead9b8 4px 9px,
+    transparent 9px 13px
+  );
 }
 
 .film::before {
@@ -668,7 +663,12 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(163, 39, 28, 0.85), rgba(212, 146, 42, 0.35) 55%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(163, 39, 28, 0.85),
+    rgba(212, 146, 42, 0.35) 55%,
+    transparent 70%
+  );
 }
 
 .mapSpot small {

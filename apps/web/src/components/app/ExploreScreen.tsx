@@ -127,7 +127,10 @@ export function ExploreScreen({
     () =>
       (places?.places ?? [])
         .filter((p) => p.kind !== 'station')
-        .sort((a, b) => b.popularity - a.popularity || Number(Boolean(b.photo)) - Number(Boolean(a.photo))),
+        .sort(
+          (a, b) =>
+            b.popularity - a.popularity || Number(Boolean(b.photo)) - Number(Boolean(a.photo)),
+        ),
     [places],
   );
 
@@ -156,7 +159,11 @@ export function ExploreScreen({
   const ticker = all.filter((p) => now.get(p.id)?.open).slice(0, 8);
 
   const locale = LOCALE[lang];
-  const dateLine = today.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateLine = today.toLocaleDateString(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
   const stampDate = today
     .toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
     .toUpperCase();
@@ -204,7 +211,12 @@ export function ExploreScreen({
       <div className={styles.searchBox}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
           <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <path d="M20 20 L16.5 16.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M20 20 L16.5 16.5"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
         </svg>
         <input
           type="search"
@@ -241,9 +253,7 @@ export function ExploreScreen({
           <span className={styles.heroPhoto}>
             <PlacePhoto src={featured.photo?.large} alt="" kind={featured.kind} eager />
           </span>
-          <span className={styles.postcardLabel}>
-            {t('explore.postcard', { city: cityName })}
-          </span>
+          <span className={styles.postcardLabel}>{t('explore.postcard', { city: cityName })}</span>
           <Postmark city={cityName} date={stampDate} />
           <span className={styles.heroText}>
             <span className={styles.heroMeta}>
@@ -252,7 +262,9 @@ export function ExploreScreen({
                 <span className={styles.glass}>
                   <i
                     className={styles.dot}
-                    style={{ background: LEVEL_COLOR[now.get(featured.id)?.level ?? 'seats_likely'] }}
+                    style={{
+                      background: LEVEL_COLOR[now.get(featured.id)?.level ?? 'seats_likely'],
+                    }}
                   />
                   {t(`street.${now.get(featured.id)?.level ?? 'seats_likely'}`)}
                 </span>
@@ -265,7 +277,11 @@ export function ExploreScreen({
 
       {quiet.length > 0 && !browsing ? (
         <div>
-          <SectionHead no={++section} title={`🕰️ ${t('explore.quietNow')}`} hint={t('explore.quietHint')} />
+          <SectionHead
+            no={++section}
+            title={`🕰️ ${t('explore.quietNow')}`}
+            hint={t('explore.quietHint')}
+          />
           <div className={`${styles.carousel} ${styles.carouselWide}`}>
             {quiet.map((p, i) => (
               <motion.button
@@ -286,7 +302,8 @@ export function ExploreScreen({
                       className={styles.dot}
                       style={{ background: LEVEL_COLOR[now.get(p.id)?.level ?? 'seats_likely'] }}
                     />
-                    {t(`street.${now.get(p.id)?.level ?? 'seats_likely'}`)} · {pct(now.get(p.id)?.occ ?? 0)}
+                    {t(`street.${now.get(p.id)?.level ?? 'seats_likely'}`)} ·{' '}
+                    {pct(now.get(p.id)?.occ ?? 0)}
                   </span>
                 </span>
               </motion.button>
@@ -328,7 +345,11 @@ export function ExploreScreen({
 
       {gems.length > 0 && !browsing ? (
         <div>
-          <SectionHead no={++section} title={`🗝️ ${t('explore.gems')}`} hint={t('explore.gemsHint')} />
+          <SectionHead
+            no={++section}
+            title={`🗝️ ${t('explore.gems')}`}
+            hint={t('explore.gemsHint')}
+          />
           <div className={`${styles.carousel} ${styles.carouselWide}`}>
             {gems.map((p) => (
               <motion.button
@@ -340,7 +361,9 @@ export function ExploreScreen({
               >
                 <span className={`${styles.cardPhoto} ${styles.cardFramed}`}>
                   <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
-                  <span className={`${styles.cardBadge} ${styles.glass}`}>💎 {t('place.hiddenGem')}</span>
+                  <span className={`${styles.cardBadge} ${styles.glass}`}>
+                    💎 {t('place.hiddenGem')}
+                  </span>
                   <span className={styles.cardOver}>
                     <strong>{name(p)}</strong>
                     <span>{t(`kind.${p.kind}`)}</span>

@@ -22,7 +22,13 @@ const DESTINATIONS = [
   { id: 'siddhivinayak', name: 'Siddhivinayak Temple' },
 ];
 
-const ORIGINS = [
+interface Origin {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+const ORIGINS: [Origin, ...Origin[]] = [
   { name: 'Andheri', lat: 19.1197, lng: 72.8464 },
   { name: 'Dadar', lat: 19.0183, lng: 72.8436 },
   { name: 'Churchgate', lat: 18.9353, lng: 72.827 },
@@ -89,7 +95,7 @@ export function Planner() {
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    const from = ORIGINS.find((o) => o.name === origin) ?? ORIGINS[0]!;
+    const from = ORIGINS.find((o) => o.name === origin) ?? ORIGINS[0];
     const now = slotKeyAt(new Date());
     const wanted = `${slotDate(now)}T${time}`;
     setState({ status: 'loading' });
@@ -104,7 +110,10 @@ export function Planner() {
       });
       setState({ status: 'done', result });
     } catch (error) {
-      setState({ status: 'error', message: error instanceof Error ? error.message : 'Something went wrong.' });
+      setState({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Something went wrong.',
+      });
     }
   }
 
@@ -143,10 +152,17 @@ export function Planner() {
           <Choice
             label="Leaving today around"
             value={time}
-            options={TIMES.map((t) => ({ value: t, label: clockLabel(Number(t.slice(0, 2)) * 60) }))}
+            options={TIMES.map((t) => ({
+              value: t,
+              label: clockLabel(Number(t.slice(0, 2)) * 60),
+            }))}
             onChange={setTime}
           />
-          <button type="submit" className={`${styles.btn} ${styles.btnRed}`} disabled={state.status === 'loading'}>
+          <button
+            type="submit"
+            className={`${styles.btn} ${styles.btnRed}`}
+            disabled={state.status === 'loading'}
+          >
             {state.status === 'loading' ? 'Finding your hour…' : 'Get my suggestion →'}
           </button>
         </form>
@@ -166,10 +182,19 @@ export function Planner() {
               </motion.div>
             ) : null}
             {state.status === 'error' ? (
-              <motion.div key="error" className={styles.plannerEmpty} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div
+                key="error"
+                className={styles.plannerEmpty}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
                 <b>That didn’t work.</b>
                 <span>{state.message}</span>
-                <button type="button" className={`${styles.btn} ${styles.btnGhost}`} onClick={() => submit()}>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnGhost}`}
+                  onClick={() => submit()}
+                >
                   Try again
                 </button>
               </motion.div>
@@ -204,7 +229,9 @@ export function Planner() {
                   </div>
                 </dl>
                 {result.lessCrowdedPct && result.lessCrowdedPct >= 5 ? (
-                  <p className={styles.answerWin}>~{result.lessCrowdedPct}% less crowded than your time</p>
+                  <p className={styles.answerWin}>
+                    ~{result.lessCrowdedPct}% less crowded than your time
+                  </p>
                 ) : null}
                 {result.destination.atDesired ? (
                   <p className={styles.answerNote}>
@@ -219,7 +246,12 @@ export function Planner() {
               </motion.div>
             ) : null}
             {result && !s ? (
-              <motion.div key="none" className={styles.plannerEmpty} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <motion.div
+                key="none"
+                className={styles.plannerEmpty}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
                 <b>{EN['result.none']}</b>
               </motion.div>
             ) : null}

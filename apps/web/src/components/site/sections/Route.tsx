@@ -1,6 +1,5 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
 import { motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PHOTOS, sized, type PhotoKey } from '../photos';
@@ -17,7 +16,7 @@ interface Stop {
   photo: PhotoKey;
 }
 
-const STOPS: Stop[] = [
+const STOPS: [Stop, ...Stop[]] = [
   {
     label: 'Andheri',
     title: 'Mumbai local',
@@ -60,16 +59,40 @@ const STOPS: Stop[] = [
   },
 ];
 type Pt = [number, number];
-const WIDE = { w: 1440, h: 900, pts: [[300, 700], [600, 520], [860, 760], [1110, 560], [1360, 420]] as Pt[] };
-const TALL = { w: 900, h: 1100, pts: [[170, 120], [700, 320], [210, 560], [690, 780], [330, 990]] as Pt[] };
+type Pts = [Pt, ...Pt[]];
+const WIDE = {
+  w: 1440,
+  h: 900,
+  pts: [
+    [300, 700],
+    [600, 520],
+    [860, 760],
+    [1110, 560],
+    [1360, 420],
+  ] as Pts,
+};
+const TALL = {
+  w: 900,
+  h: 1100,
+  pts: [
+    [170, 120],
+    [700, 320],
+    [210, 560],
+    [690, 780],
+    [330, 990],
+  ] as Pts,
+};
 
 /** A smooth curve through the points (Catmull-Rom as cubic Béziers). */
 function curve(pts: Pt[]): string {
-  let d = `M${pts[0]![0]},${pts[0]![1]}`;
+  const [first] = pts;
+  if (!first) return '';
+  let d = `M${first[0]},${first[1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i]!;
-    const p1 = pts[i]!;
-    const p2 = pts[i + 1]!;
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    if (!p1 || !p2) continue;
+    const p0 = pts[i - 1] ?? p1;
     const p3 = pts[i + 2] ?? p2;
     const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
     const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
@@ -81,7 +104,12 @@ function curve(pts: Pt[]): string {
 /** Contour lines for the background, like an old survey map. Deterministic, so SSR matches. */
 function contours(w: number, h: number): string[] {
   const centres: [number, number, number][] = [
-    [0.18, 0.3, 1.1], [0.55, 0.62, 2.3], [0.86, 0.22, 3.7], [0.32, 0.9, 4.1], [0.95, 0.85, 5.3], [0.62, 0.1, 6.2],
+    [0.18, 0.3, 1.1],
+    [0.55, 0.62, 2.3],
+    [0.86, 0.22, 3.7],
+    [0.32, 0.9, 4.1],
+    [0.95, 0.85, 5.3],
+    [0.62, 0.1, 6.2],
   ];
   const out: string[] = [];
   for (const [cx, cy, seed] of centres) {
@@ -90,7 +118,8 @@ function contours(w: number, h: number): string[] {
       let d = '';
       for (let a = 0; a <= 64; a++) {
         const th = (a / 64) * Math.PI * 2;
-        const rr = r * (1 + 0.22 * Math.sin(3 * th + seed + k * 0.3) + 0.1 * Math.sin(5 * th + seed * 2));
+        const rr =
+          r * (1 + 0.22 * Math.sin(3 * th + seed + k * 0.3) + 0.1 * Math.sin(5 * th + seed * 2));
         const x = cx * w + rr * Math.cos(th) * 1.3;
         const y = cy * h + rr * Math.sin(th);
         d += `${a ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
@@ -136,7 +165,7 @@ export function Route() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const drawn = useTransform(scrollYProgress, [0.08, 0.9], [0, 1], { clamp: true });
   const chartW = useTransform(drawn, (v) => v * CHART_W);
-  const [head, setHead] = useState<Pt>(layout.pts[0]!);
+  const [head, setHead] = useState<Pt>(layout.pts[0]);
   const [fractions, setFractions] = useState<number[]>(STOPS.map((_, i) => i / (STOPS.length - 1)));
   const [active, setActive] = useState(0);
 
@@ -179,8 +208,8 @@ export function Route() {
     setActive((prev) => (prev === a ? prev : a));
   });
 
-  const stop = STOPS[active] ?? STOPS[0]!;
-  const at = layout.pts[active] ?? layout.pts[0]!;
+  const stop = STOPS[active] ?? STOPS[0];
+  const at = layout.pts[active] ?? layout.pts[0];
   const cardLeft = (at[0] / layout.w) * 100;
   const cardTop = (at[1] / layout.h) * 100;
   const flip = at[0] / layout.w > 0.55;
@@ -214,7 +243,12 @@ export function Route() {
   return (
     <section ref={ref} id="route" className={styles.route} aria-labelledby="route-title">
       <div className={styles.routeSticky}>
-        <svg className={styles.topo} viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg
+          className={styles.topo}
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
           {topo.map((p, i) => (
             <path key={i} d={p} />
           ))}
@@ -234,21 +268,35 @@ export function Route() {
           className={`${styles.routeBox} ${tall ? styles.routeBoxTall : ''}`}
           style={{ aspectRatio: `${layout.w} / ${layout.h}` }}
         >
-          <svg viewBox={`0 0 ${layout.w} ${layout.h}`} className={styles.routeSvg} aria-hidden="true">
+          <svg
+            viewBox={`0 0 ${layout.w} ${layout.h}`}
+            className={styles.routeSvg}
+            aria-hidden="true"
+          >
             <path d={d} className={styles.routeBase} />
-            <motion.path ref={pathRef} d={d} className={styles.routeLine} style={{ pathLength: drawn }} />
-            {layout.pts.map(([x, y], i) => (
-              <g key={STOPS[i]!.label} className={i <= active ? styles.stopOn : styles.stop}>
-                <circle cx={x} cy={y} r={i === active ? 15 : 11} />
-                <text
-                  x={x > layout.w * 0.6 ? x - 24 : x + 24}
-                  y={y + 6}
-                  textAnchor={x > layout.w * 0.6 ? 'end' : 'start'}
-                >
-                  {STOPS[i]!.label}
-                </text>
-              </g>
-            ))}
+            <motion.path
+              ref={pathRef}
+              d={d}
+              className={styles.routeLine}
+              style={{ pathLength: drawn }}
+            />
+            {STOPS.map((s, i) => {
+              const p = layout.pts[i];
+              if (!p) return null;
+              const [x, y] = p;
+              return (
+                <g key={s.label} className={i <= active ? styles.stopOn : styles.stop}>
+                  <circle cx={x} cy={y} r={i === active ? 15 : 11} />
+                  <text
+                    x={x > layout.w * 0.6 ? x - 24 : x + 24}
+                    y={y + 6}
+                    textAnchor={x > layout.w * 0.6 ? 'end' : 'start'}
+                  >
+                    {s.label}
+                  </text>
+                </g>
+              );
+            })}
             <circle cx={head[0]} cy={head[1]} r={7} className={styles.routeHeadDot} />
           </svg>
           {tall ? null : routeCard}

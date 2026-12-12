@@ -1,6 +1,5 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
@@ -77,8 +76,8 @@ export function Features() {
             Six ways out of the crowd.
           </h2>
           <p className={styles.lede}>
-            One app for the trip and the place at the end of it, on the web and on Android, in English,
-            हिन्दी, मराठी and ગુજરાતી.
+            One app for the trip and the place at the end of it, on the web and on Android, in
+            English, हिन्दी, मराठी and ગુજરાતી.
           </p>
         </div>
         <Link href="/app/" className={`${styles.btn} ${styles.btnRed}`}>

@@ -24,7 +24,7 @@ interface Destination {
   best: string;
 }
 
-const DESTINATIONS: Destination[] = [
+const DESTINATIONS: [Destination, ...Destination[]] = [
   {
     photo: 'mumbaiNight',
     name: 'Mumbai',
@@ -100,7 +100,11 @@ function Layer({ i, t, d }: { i: number; t: MotionValue<number>; d: Destination 
   // The name leaves quickly and the next one lands late, so two names never overlap.
   const titleOpacity = useTransform(
     t,
-    first ? [i + HOLD, i + HOLD + 0.15] : last ? [i - 0.2, i] : [i - 0.2, i, i + HOLD, i + HOLD + 0.15],
+    first
+      ? [i + HOLD, i + HOLD + 0.15]
+      : last
+        ? [i - 0.2, i]
+        : [i - 0.2, i, i + HOLD, i + HOLD + 0.15],
     first ? [1, 0] : last ? [0, 1] : [0, 1, 1, 0],
   );
   const titleY = useTransform(t, [i - 0.2, i, i + HOLD, i + HOLD + 0.15], [70, 0, 0, -90]);
@@ -144,7 +148,7 @@ export function Fly() {
     setActive((a) => (a === next ? a : next));
   });
   const hint = useTransform(scrollYProgress, [0, 0.05], [1, 0]);
-  const d = DESTINATIONS[active] ?? DESTINATIONS[0]!;
+  const d = DESTINATIONS[active] ?? DESTINATIONS[0];
 
   function jump(i: number) {
     const el = ref.current;

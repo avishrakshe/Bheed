@@ -79,11 +79,22 @@ function StackCard({
   const n = CARDS.length;
   // Cards that have been covered shrink back a little, so the pile reads as a stack.
   const scale = useTransform(progress, [i / n, 1], [1, 1 - (n - 1 - i) * 0.035]);
-  const shade = useTransform(progress, [i / n, Math.min(1, (i + 1) / n)], [0, i === n - 1 ? 0 : 0.35]);
+  const shade = useTransform(
+    progress,
+    [i / n, Math.min(1, (i + 1) / n)],
+    [0, i === n - 1 ? 0 : 0.35],
+  );
   return (
     <div className={styles.stackSlot}>
-      <motion.article className={styles.stackCard} style={{ scale, top: `calc(96px + ${i * 14}px)` }}>
-        <img src={sized(PHOTOS[card.photo].src, 1920)} alt={PHOTOS[card.photo].alt} loading="lazy" />
+      <motion.article
+        className={styles.stackCard}
+        style={{ scale, top: `calc(96px + ${i * 14}px)` }}
+      >
+        <img
+          src={sized(PHOTOS[card.photo].src, 1920)}
+          alt={PHOTOS[card.photo].alt}
+          loading="lazy"
+        />
         <motion.span className={styles.stackShade} style={{ opacity: shade }} aria-hidden="true" />
         <div className={styles.stackText}>
           <h3>{card.title}</h3>
@@ -104,7 +115,11 @@ export function Stack() {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   return (
-    <section id="places" className={`${styles.section} ${styles.light}`} aria-labelledby="stack-title">
+    <section
+      id="places"
+      className={`${styles.section} ${styles.light}`}
+      aria-labelledby="stack-title"
+    >
       <div className={styles.head}>
         <div>
           <h2 id="stack-title" className={styles.title}>

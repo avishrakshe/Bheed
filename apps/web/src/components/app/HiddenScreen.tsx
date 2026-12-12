@@ -133,26 +133,26 @@ function ReelSlide({
             {t('reels.loading')}
           </div>
         ) : null}
-          {mounted ? (
-            <iframe
-              src={reelEmbedUrl(reel.code)}
-              title={t('reels.frameTitle', { creator: reel.creator })}
-              width={EMBED_W}
-              height={Math.round(EMBED_HEAD + EMBED_W * EMBED_RATIO + 240)}
-              scrolling="no"
-              allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; web-share"
-              allowFullScreen
-              loading="lazy"
-              onLoad={() => setLoaded(true)}
-              style={{
-                opacity: loaded ? 1 : 0,
-                left: size.left,
-                top: size.top,
-                transform: `scale(${size.scale})`,
-                transformOrigin: '0 0',
-              }}
-            />
-          ) : null}
+        {mounted ? (
+          <iframe
+            src={reelEmbedUrl(reel.code)}
+            title={t('reels.frameTitle', { creator: reel.creator })}
+            width={EMBED_W}
+            height={Math.round(EMBED_HEAD + EMBED_W * EMBED_RATIO + 240)}
+            scrolling="no"
+            allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; web-share"
+            allowFullScreen
+            loading="lazy"
+            onLoad={() => setLoaded(true)}
+            style={{
+              opacity: loaded ? 1 : 0,
+              left: size.left,
+              top: size.top,
+              transform: `scale(${size.scale})`,
+              transformOrigin: '0 0',
+            }}
+          />
+        ) : null}
       </div>
 
       <div className={styles.reelCaption}>
@@ -161,7 +161,11 @@ function ReelSlide({
           {reel.creator ? (
             <>
               {' · '}
-              <a href={`https://www.instagram.com/${reel.creator}/`} target="_blank" rel="noreferrer">
+              <a
+                href={`https://www.instagram.com/${reel.creator}/`}
+                target="_blank"
+                rel="noreferrer"
+              >
                 @{reel.creator}
               </a>
             </>

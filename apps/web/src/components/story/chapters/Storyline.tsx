@@ -84,7 +84,9 @@ const LEVEL = {
   packed: { label: 'Packed', color: '#a3271c' },
 } as const;
 
-const SUNDAY = [0.12, 0.16, 0.22, 0.3, 0.36, 0.34, 0.3, 0.32, 0.4, 0.55, 0.72, 0.9, 0.97, 0.85, 0.6, 0.4];
+const SUNDAY = [
+  0.12, 0.16, 0.22, 0.3, 0.36, 0.34, 0.3, 0.32, 0.4, 0.55, 0.72, 0.9, 0.97, 0.85, 0.6, 0.4,
+];
 const HERD_SPREAD = [34, 42, 40, 38, 30];
 
 /* ---------- The app, drawn as phone screens ---------- */
@@ -127,7 +129,11 @@ function Bars({ values, peak }: { values: number[]; peak?: number }) {
       {values.map((v, i) => (
         <i
           key={i}
-          style={{ height: `${v * 100}%`, background: v > 0.75 ? '#a3271c' : v > 0.5 ? '#c8642c' : v > 0.3 ? '#d4922a' : '#4c7a3b' }}
+          style={{
+            height: `${v * 100}%`,
+            background:
+              v > 0.75 ? '#a3271c' : v > 0.5 ? '#c8642c' : v > 0.3 ? '#d4922a' : '#4c7a3b',
+          }}
           className={i === peak ? styles.barPeak : undefined}
         />
       ))}
@@ -356,7 +362,11 @@ export function Storyline() {
 
         <ol ref={list} className={styles.scenes}>
           {SCENES.map((s, n) => (
-            <li key={s.tag} data-i={n} className={`${styles.scene} ${n === active ? styles.sceneOn : ''}`}>
+            <li
+              key={s.tag}
+              data-i={n}
+              className={`${styles.scene} ${n === active ? styles.sceneOn : ''}`}
+            >
               <p className={styles.sceneTime}>
                 <span aria-hidden="true">{s.glyph}</span> {s.time} <b>· {s.tag}</b>
               </p>

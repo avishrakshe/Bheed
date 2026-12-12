@@ -48,7 +48,8 @@ function run(cmd, list, opts = {}) {
     env: { ...process.env, ...opts.env },
     encoding: 'utf8',
   });
-  if (result.status !== 0 && !opts.allowFail) throw new Error(`${cmd} exited with ${result.status}`);
+  if (result.status !== 0 && !opts.allowFail)
+    throw new Error(`${cmd} exited with ${result.status}`);
   return { ok: result.status === 0, out: (result.stdout ?? '').trim() };
 }
 const aws = (list, opts) => run(AWS, [...list, '--region', REGION], opts);

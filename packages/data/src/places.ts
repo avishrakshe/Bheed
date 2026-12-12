@@ -364,12 +364,12 @@ const SEEDS: Record<string, readonly PlaceSeed[]> = {
 };
 
 const ALL_SEEDS: Record<string, readonly PlaceSeed[]> = Object.fromEntries(
-  [
-    ...new Set([...Object.keys(SEEDS), ...Object.keys(MORE), ...Object.keys(GUJARAT_SEEDS)]),
-  ].map((cityId) => [
-    cityId,
-    [...(SEEDS[cityId] ?? []), ...rows(MORE[cityId] ?? []), ...(GUJARAT_SEEDS[cityId] ?? [])],
-  ]),
+  [...new Set([...Object.keys(SEEDS), ...Object.keys(MORE), ...Object.keys(GUJARAT_SEEDS)])].map(
+    (cityId) => [
+      cityId,
+      [...(SEEDS[cityId] ?? []), ...rows(MORE[cityId] ?? []), ...(GUJARAT_SEEDS[cityId] ?? [])],
+    ],
+  ),
 );
 
 export const PLACES: readonly Place[] = Object.entries(ALL_SEEDS).flatMap(([cityId, seeds]) =>

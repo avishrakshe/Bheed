@@ -46,9 +46,9 @@ describe('Instagram reels', () => {
     const ok = await get('/reels?tag=hiddengemsofgujarat');
     expect(ok.json).toEqual({ tag: 'hiddengemsofgujarat', configured: false, reels: [] });
     expect((await get('/reels?tag=somethingelse')).status).toBe(400);
-    expect(reelsFromEnv({}, { store: new MemoryStore(), log: silentLogger, now: () => NOON_SATURDAY })).toBe(
-      noReels,
-    );
+    expect(
+      reelsFromEnv({}, { store: new MemoryStore(), log: silentLogger, now: () => NOON_SATURDAY }),
+    ).toBe(noReels);
   });
 
   it('searches the hashtag, merges top and recent media, and caches for six hours', async () => {
@@ -64,11 +64,30 @@ describe('Instagram reels', () => {
         JSON.stringify({
           data: top
             ? [
-                { id: 'a', media_type: 'IMAGE', media_url: 'https://x/a.jpg', permalink: 'https://ig/a', like_count: 50 },
-                { id: 'b', media_type: 'VIDEO', media_url: 'https://x/b.mp4', permalink: 'https://ig/b', like_count: 5 },
+                {
+                  id: 'a',
+                  media_type: 'IMAGE',
+                  media_url: 'https://x/a.jpg',
+                  permalink: 'https://ig/a',
+                  like_count: 50,
+                },
+                {
+                  id: 'b',
+                  media_type: 'VIDEO',
+                  media_url: 'https://x/b.mp4',
+                  permalink: 'https://ig/b',
+                  like_count: 5,
+                },
                 { id: 'c', media_type: 'CAROUSEL_ALBUM', permalink: 'https://ig/c' },
               ]
-            : [{ id: 'a', media_type: 'IMAGE', media_url: 'https://x/a.jpg', permalink: 'https://ig/a' }],
+            : [
+                {
+                  id: 'a',
+                  media_type: 'IMAGE',
+                  media_url: 'https://x/a.jpg',
+                  permalink: 'https://ig/a',
+                },
+              ],
         }),
       );
     }) as unknown as typeof fetch;
@@ -87,7 +106,9 @@ describe('Instagram reels', () => {
       silentLogger,
     );
     const call = () =>
-      app({ method: 'GET', path: '/reels', query: { tag: 'kutch' }, body: null }).then((r) => r.body as any);
+      app({ method: 'GET', path: '/reels', query: { tag: 'kutch' }, body: null }).then(
+        (r) => r.body as any,
+      );
 
     const first = await call();
     expect(first.configured).toBe(true);
@@ -104,7 +125,8 @@ describe('Instagram reels', () => {
 
   it('returns no reels rather than failing when Instagram errors', async () => {
     const fetchImpl = vi.fn(
-      async () => new Response(JSON.stringify({ error: { message: 'Invalid token' } }), { status: 400 }),
+      async () =>
+        new Response(JSON.stringify({ error: { message: 'Invalid token' } }), { status: 400 }),
     ) as unknown as typeof fetch;
     const reels = instagramReels({
       token: 't',

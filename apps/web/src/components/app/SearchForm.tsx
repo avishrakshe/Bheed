@@ -99,73 +99,81 @@ export function SearchForm({
       </div>
 
       <div className={styles.formCard}>
-      <div className={styles.field}>
-        <label htmlFor="from">{t('search.from')}</label>
-        <select
-          id="from"
-          value={value.origin.kind === 'stop' ? value.origin.name : '__current'}
-          onChange={(e) => {
-            if (e.target.value === '__current') {
-              set({ origin: { kind: 'current', point: null } });
-              void locateMe();
-              return;
-            }
-            const stop = stops.find((s) => s.name === e.target.value);
-            if (stop)
-              set({
-                origin: { kind: 'stop', name: stop.name, point: { lat: stop.lat, lng: stop.lng } },
-              });
-          }}
-        >
-          <option value="__current">{t('search.fromCurrent')}</option>
-          <optgroup label={t('search.fromPick')}>
-            {stops.map((s) => (
-              <option key={s.name} value={s.name}>
-                {s.name}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-        {value.origin.kind === 'current' && value.origin.point === null ? (
-          <button
-            type="button"
-            className={`btn ${styles.inlineBtn}`}
-            onClick={locateMe}
-            disabled={locating}
+        <div className={styles.field}>
+          <label htmlFor="from">{t('search.from')}</label>
+          <select
+            id="from"
+            value={value.origin.kind === 'stop' ? value.origin.name : '__current'}
+            onChange={(e) => {
+              if (e.target.value === '__current') {
+                set({ origin: { kind: 'current', point: null } });
+                void locateMe();
+                return;
+              }
+              const stop = stops.find((s) => s.name === e.target.value);
+              if (stop)
+                set({
+                  origin: {
+                    kind: 'stop',
+                    name: stop.name,
+                    point: { lat: stop.lat, lng: stop.lng },
+                  },
+                });
+            }}
           >
-            📍 {locating ? t('search.locating') : t('search.locateMe')}
-          </button>
-        ) : null}
-        {geoMessage ? (
-          <p className={styles.warn} role="status">
-            {geoMessage}
-          </p>
-        ) : null}
-      </div>
+            <option value="__current">{t('search.fromCurrent')}</option>
+            <optgroup label={t('search.fromPick')}>
+              {stops.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          {value.origin.kind === 'current' && value.origin.point === null ? (
+            <button
+              type="button"
+              className={`btn ${styles.inlineBtn}`}
+              onClick={locateMe}
+              disabled={locating}
+            >
+              📍 {locating ? t('search.locating') : t('search.locateMe')}
+            </button>
+          ) : null}
+          {geoMessage ? (
+            <p className={styles.warn} role="status">
+              {geoMessage}
+            </p>
+          ) : null}
+        </div>
 
-      <div className={styles.field}>
-        <label htmlFor="to">{t('search.to')}</label>
-        <select
-          id="to"
-          value={value.destinationId}
-          onChange={(e) => set({ destinationId: e.target.value })}
-          required
-        >
-          <option value="" disabled>
-            {t('search.toPlaceholder')}
-          </option>
-          {places.places.filter((p) => p.kind !== 'station').map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
+        <div className={styles.field}>
+          <label htmlFor="to">{t('search.to')}</label>
+          <select
+            id="to"
+            value={value.destinationId}
+            onChange={(e) => set({ destinationId: e.target.value })}
+            required
+          >
+            <option value="" disabled>
+              {t('search.toPlaceholder')}
             </option>
-          ))}
-        </select>
-      </div>
+            {places.places
+              .filter((p) => p.kind !== 'station')
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+        </div>
       </div>
 
       <fieldset className={`${styles.field} ${styles.formCard}`}>
         <legend className="visually-hidden">{t('search.travel')}</legend>
-        <p className={styles.sectionTitle} aria-hidden="true">{t('search.travel')}</p>
+        <p className={styles.sectionTitle} aria-hidden="true">
+          {t('search.travel')}
+        </p>
         <p className={styles.hint}>{t('search.travelHint')}</p>
         <div className={styles.travel}>
           {/* Only what this city has: no greyed-out choices to read past. */}
@@ -202,64 +210,64 @@ export function SearchForm({
       </fieldset>
 
       <div className={styles.formCard}>
-      <fieldset className={styles.field}>
-        <legend>{t('search.when')}</legend>
-        <div className={styles.segmented}>
-          {WHEN.map((w) => (
-            <label key={w.id} className={value.when === w.id ? styles.segOn : undefined}>
-              <input
-                type="radio"
-                name="when"
-                value={w.id}
-                checked={value.when === w.id}
-                onChange={() => set({ when: w.id })}
-              />
-              {t(w.key)}
-            </label>
-          ))}
-        </div>
-        {value.when !== 'now' ? (
-          <div className={styles.row}>
-            <label htmlFor="time" className={styles.inlineLabel}>
-              {t('when.time')}
-            </label>
-            <select
-              id="time"
-              value={value.time}
-              onChange={(e) => set({ time: e.target.value })}
-              className="mono"
-            >
-              {TIME_OPTIONS.map((time) => (
-                <option key={time} value={time}>
-                  {time}
-                </option>
-              ))}
-            </select>
+        <fieldset className={styles.field}>
+          <legend>{t('search.when')}</legend>
+          <div className={styles.segmented}>
+            {WHEN.map((w) => (
+              <label key={w.id} className={value.when === w.id ? styles.segOn : undefined}>
+                <input
+                  type="radio"
+                  name="when"
+                  value={w.id}
+                  checked={value.when === w.id}
+                  onChange={() => set({ when: w.id })}
+                />
+                {t(w.key)}
+              </label>
+            ))}
           </div>
-        ) : null}
-      </fieldset>
+          {value.when !== 'now' ? (
+            <div className={styles.row}>
+              <label htmlFor="time" className={styles.inlineLabel}>
+                {t('when.time')}
+              </label>
+              <select
+                id="time"
+                value={value.time}
+                onChange={(e) => set({ time: e.target.value })}
+                className="mono"
+              >
+                {TIME_OPTIONS.map((time) => (
+                  <option key={time} value={time}>
+                    {time}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </fieldset>
 
-      <div className={styles.field}>
-        <label htmlFor="flex">
-          {t('search.flex')}{' '}
-          <span className="mono">{t('search.flexValue', { mins: value.flexMins })}</span>
-        </label>
-        <input
-          id="flex"
-          type="range"
-          min={0}
-          max={FLEX_STEPS.length - 1}
-          step={1}
-          value={FLEX_STEPS.indexOf(value.flexMins)}
-          aria-valuetext={t('search.flexValue', { mins: value.flexMins })}
-          onChange={(e) => set({ flexMins: FLEX_STEPS[Number(e.target.value)] ?? 60 })}
-        />
-        <div className={`${styles.scale} mono`} aria-hidden="true">
-          {FLEX_STEPS.map((m) => (
-            <span key={m}>±{m}</span>
-          ))}
+        <div className={styles.field}>
+          <label htmlFor="flex">
+            {t('search.flex')}{' '}
+            <span className="mono">{t('search.flexValue', { mins: value.flexMins })}</span>
+          </label>
+          <input
+            id="flex"
+            type="range"
+            min={0}
+            max={FLEX_STEPS.length - 1}
+            step={1}
+            value={FLEX_STEPS.indexOf(value.flexMins)}
+            aria-valuetext={t('search.flexValue', { mins: value.flexMins })}
+            onChange={(e) => set({ flexMins: FLEX_STEPS[Number(e.target.value)] ?? 60 })}
+          />
+          <div className={`${styles.scale} mono`} aria-hidden="true">
+            {FLEX_STEPS.map((m) => (
+              <span key={m}>±{m}</span>
+            ))}
+          </div>
         </div>
-      </div>
       </div>
 
       <p id="search-help" className="visually-hidden">

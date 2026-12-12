@@ -287,7 +287,10 @@ export function CrowdMap({
           cooperativeGestures: true,
         });
         map = created;
-        created.addControl(new lib.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
+        created.addControl(
+          new lib.NavigationControl({ showCompass: true, visualizePitch: true }),
+          'top-right',
+        );
         // Also after a style switch, which drops our sources and layers.
         created.on('style.load', () => {
           addLayers(created);
@@ -350,7 +353,8 @@ export function CrowdMap({
     (map.getSource('places') as GeoJSONSource | undefined)?.setData(geo.places);
     for (const [key, ids] of Object.entries(LAYER_IDS) as [LayerKey, string[]][]) {
       for (const id of ids) {
-        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers[key] ? 'visible' : 'none');
+        if (map.getLayer(id))
+          map.setLayoutProperty(id, 'visibility', layers[key] ? 'visible' : 'none');
       }
     }
   }, [data, index, ready, styleTick, layers]);
@@ -447,7 +451,12 @@ export function CrowdMap({
             >
               ◫
             </button>
-            <button type="button" className={styles.mapTool} onClick={locate} aria-label={t('map.locate')}>
+            <button
+              type="button"
+              className={styles.mapTool}
+              onClick={locate}
+              aria-label={t('map.locate')}
+            >
               ◎
             </button>
           </div>
@@ -541,7 +550,11 @@ export function CrowdMap({
                   <span className={styles.modeChipLabel}>{timeText}</span>
                 </div>
                 <div className={styles.mapCardActions}>
-                  <button type="button" className="btn btn-primary" onClick={() => onPlan(chosen.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => onPlan(chosen.id)}
+                  >
                     {t('map.planHere')}
                   </button>
                   <button type="button" className="btn" onClick={() => onOpen(chosen.id)}>

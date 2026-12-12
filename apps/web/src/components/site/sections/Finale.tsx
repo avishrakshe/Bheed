@@ -1,6 +1,5 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
 import { motion, useScroll, useTransform } from 'framer-motion';
 import Link from 'next/link';
 import { useRef } from 'react';
@@ -17,7 +16,10 @@ export function Finale() {
 
   return (
     <>
-      <section className={`${styles.section} ${styles.dark} ${styles.cta}`} aria-labelledby="cta-title">
+      <section
+        className={`${styles.section} ${styles.dark} ${styles.cta}`}
+        aria-labelledby="cta-title"
+      >
         <motion.h2
           id="cta-title"
           className={styles.ctaTitle}
@@ -29,8 +31,8 @@ export function Finale() {
           Go before the crowd.
         </motion.h2>
         <p className={styles.ctaLede}>
-          Pick a place, tell Bheed when you’re free, and get the hour that still has room. Free, on the
-          web and on Android.
+          Pick a place, tell Bheed when you’re free, and get the hour that still has room. Free, on
+          the web and on Android.
         </p>
         <div className={styles.ctaButtons}>
           <Link href="/app/" className={`${styles.btn} ${styles.btnRed}`}>

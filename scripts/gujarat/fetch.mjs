@@ -113,7 +113,10 @@ async function extracts(titles) {
       `&explaintext=1&exsentences=2&exlimit=20&redirects=1&titles=${encodeURIComponent(batch.join('|'))}`;
     const json = await getJson(url);
     const redirect = new Map(
-      [...(json.query.normalized ?? []), ...(json.query.redirects ?? [])].map((r) => [r.to, r.from]),
+      [...(json.query.normalized ?? []), ...(json.query.redirects ?? [])].map((r) => [
+        r.to,
+        r.from,
+      ]),
     );
     for (const page of Object.values(json.query.pages ?? {})) {
       if (!page.extract) continue;
@@ -171,7 +174,9 @@ function photoOf(page) {
 async function photos(entry) {
   const found = [];
   if (entry.image) {
-    const json = await getJson(`${COMMONS}${II}&titles=${encodeURIComponent(`File:${entry.image}`)}`);
+    const json = await getJson(
+      `${COMMONS}${II}&titles=${encodeURIComponent(`File:${entry.image}`)}`,
+    );
     for (const page of Object.values(json.query?.pages ?? {})) {
       const p = photoOf(page);
       if (p) found.push({ ...p, rank: 10 });
@@ -247,7 +252,9 @@ async function main() {
       popularity: entry.links,
       description: entry.desc ?? null,
       summary: entry.article ? (intro.get(entry.article) ?? null) : null,
-      wikipedia: entry.article ? `https://en.wikipedia.org/wiki/${encodeURIComponent(entry.article.replace(/ /g, '_'))}` : null,
+      wikipedia: entry.article
+        ? `https://en.wikipedia.org/wiki/${encodeURIComponent(entry.article.replace(/ /g, '_'))}`
+        : null,
       photos: pics,
     });
   }

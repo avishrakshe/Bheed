@@ -1,7 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import { useRef } from 'react';
 import styles from '../site.module.css';
 
 const FACTS = [
@@ -37,9 +35,27 @@ const FACTS = [
   },
 ];
 
-/** Why it works, as a row of cards you can drag or scroll sideways. */
+function Card({ f, hidden }: { f: (typeof FACTS)[number]; hidden?: boolean }) {
+  return (
+    <article className={styles.fact} aria-hidden={hidden || undefined}>
+      <span className={styles.factMark} aria-hidden="true">
+        “
+      </span>
+      <p>{f.quote}</p>
+      <footer>
+        <b>{f.who}</b>
+        <span>{f.what}</span>
+      </footer>
+    </article>
+  );
+}
+
+/**
+ * Why it works, as a row of cards that keeps sliding sideways. The cards are drawn twice
+ * and the strip moves by exactly one set, so the loop has no seam. It pauses on hover or
+ * focus, and holds still (scrollable by hand) for people who ask for reduced motion.
+ */
 export function Facts() {
-  const track = useRef<HTMLDivElement>(null);
   return (
     <section className={`${styles.section} ${styles.dark} ${styles.factsSection}`} aria-labelledby="facts-title">
       <div className={styles.head}>
@@ -53,21 +69,15 @@ export function Facts() {
           </p>
         </div>
       </div>
-      <div ref={track} className={styles.factsViewport}>
-        <motion.div className={styles.facts} drag="x" dragConstraints={track} dragElastic={0.08}>
+      <div className={styles.factsViewport}>
+        <div className={styles.facts}>
           {FACTS.map((f) => (
-            <article key={f.who} className={styles.fact}>
-              <span className={styles.factMark} aria-hidden="true">
-                “
-              </span>
-              <p>{f.quote}</p>
-              <footer>
-                <b>{f.who}</b>
-                <span>{f.what}</span>
-              </footer>
-            </article>
+            <Card key={f.who} f={f} />
           ))}
-        </motion.div>
+          {FACTS.map((f) => (
+            <Card key={`${f.who}-again`} f={f} hidden />
+          ))}
+        </div>
       </div>
     </section>
   );

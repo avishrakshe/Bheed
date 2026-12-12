@@ -1197,18 +1197,29 @@
 }
 
 .factsViewport {
-  padding-inline: var(--pad);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 
+/* Two copies of the cards; moving by one copy (half the strip plus half a gap) loops cleanly. */
 .facts {
+  --facts-gap: 22px;
   display: flex;
-  gap: 22px;
+  gap: var(--facts-gap);
   width: max-content;
-  cursor: grab;
+  animation: factsSlide 48s linear infinite;
 }
 
-.facts:active {
-  cursor: grabbing;
+.factsViewport:hover .facts,
+.facts:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes factsSlide {
+  to {
+    transform: translateX(calc(-50% - var(--facts-gap) / 2));
+  }
 }
 
 .fact {
@@ -1585,5 +1596,20 @@
 @media (prefers-reduced-motion: reduce) {
   .flyHint span::after {
     animation: none;
+  }
+
+  .factsViewport {
+    overflow-x: auto;
+    padding-inline: var(--pad);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .facts {
+    animation: none;
+  }
+
+  .facts > [aria-hidden='true'] {
+    display: none;
   }
 }

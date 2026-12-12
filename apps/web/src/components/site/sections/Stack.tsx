@@ -59,8 +59,8 @@ const CARDS: Card[] = [
   },
   {
     photo: 'somnath',
-    title: 'Triveni Sangam',
-    body: 'Where three rivers meet the sea beside the Somnath temple. The evening aarti draws the crowd; early morning, it’s mostly gulls.',
+    title: 'Somnath temple',
+    body: 'The first of the twelve jyotirlingas, on the shore of the Arabian Sea. The evening aarti draws the crowd; at sunrise you have the sea wall almost to yourself.',
     kind: 'Somnath, Gujarat',
     peak: 'Packed at evening aarti',
     best: 'Best at sunrise',

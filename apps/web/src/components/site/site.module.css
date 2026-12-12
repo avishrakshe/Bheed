@@ -225,13 +225,17 @@
   color: var(--white);
 }
 
-/* The photo covers the whole screen; a clip-path cuts it to the wide card, then opens it out. */
+/* The wide card: the photos fill it, and at the end its edges run out to the screen's. */
 .loaderCard {
   position: absolute;
-  inset: 0;
   overflow: hidden;
   background: #0b0a09;
-  will-change: clip-path;
+}
+
+.loaderPhotos {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
 }
 
 .loaderCard img {

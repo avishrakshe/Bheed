@@ -35,7 +35,7 @@ const CARDS: Card[] = [
   },
   {
     photo: 'champaner',
-    note: 'A carved pillar, Jami Masjid, Champaner',
+    note: 'The Jami Masjid, Champaner',
     when: 'Bheed’s pick: weekday morning',
     x: 38,
     y: 26,

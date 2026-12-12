@@ -15,7 +15,43 @@ export const MODES: readonly Mode[] = [...CORRIDOR_MODES, ...PERSONAL_MODES];
 export const DEFAULT_MODES: readonly Mode[] = CORRIDOR_MODES;
 
 export type PlaceKind =
-  'beach' | 'mall' | 'park' | 'market' | 'temple' | 'stadium' | 'station' | 'monument' | 'museum';
+  | 'beach'
+  | 'mall'
+  | 'park'
+  | 'market'
+  | 'temple'
+  | 'stadium'
+  | 'station'
+  | 'monument'
+  | 'museum'
+  // Heritage Gujarat: forts and palaces, stepwells (vav), lakes, hills and forests, mosques and
+  // tombs, and archaeological sites (caves, ruins, Harappan cities).
+  | 'palace'
+  | 'fort'
+  | 'stepwell'
+  | 'lake'
+  | 'nature'
+  | 'mosque'
+  | 'heritage';
+
+export const PLACE_KINDS: readonly PlaceKind[] = [
+  'beach',
+  'mall',
+  'park',
+  'market',
+  'temple',
+  'stadium',
+  'station',
+  'monument',
+  'museum',
+  'palace',
+  'fort',
+  'stepwell',
+  'lake',
+  'nature',
+  'mosque',
+  'heritage',
+];
 
 /** How weather and holidays move a target's crowd. */
 export type Exposure = 'transit' | 'outdoor' | 'indoor';

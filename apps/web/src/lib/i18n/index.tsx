@@ -10,19 +10,22 @@ import {
   type ReactNode,
 } from 'react';
 import en from './en.json';
+import gu from './gu.json';
 import hi from './hi.json';
 import mr from './mr.json';
 
-export type Lang = 'en' | 'hi' | 'mr';
+export type Lang = 'en' | 'gu' | 'hi' | 'mr';
 export type MessageKey = keyof typeof en;
 
-export const LANGS: { id: Lang; label: string }[] = [
-  { id: 'en', label: 'English' },
-  { id: 'hi', label: 'हिंदी' },
-  { id: 'mr', label: 'मराठी' },
+export const LANGS: { id: Lang; label: string; script: 'latin' | 'gu' | 'deva' }[] = [
+  { id: 'en', label: 'English', script: 'latin' },
+  { id: 'gu', label: 'ગુજરાતી', script: 'gu' },
+  { id: 'hi', label: 'हिंदी', script: 'deva' },
+  { id: 'mr', label: 'मराठी', script: 'deva' },
 ];
 
-export const DICTIONARIES: Record<Lang, Record<MessageKey, string>> = { en, hi, mr };
+/** English and Gujarati are complete; Hindi and Marathi fall back to English for newer strings. */
+export const DICTIONARIES: Record<Lang, Partial<Record<MessageKey, string>>> = { en, gu, hi, mr };
 
 const STORAGE_KEY = 'bheed.lang';
 
@@ -46,7 +49,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'hi' || saved === 'mr' || saved === 'en') setLangState(saved);
+    if (saved === 'hi' || saved === 'mr' || saved === 'en' || saved === 'gu') setLangState(saved);
   }, []);
 
   useEffect(() => {

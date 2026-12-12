@@ -133,6 +133,14 @@ export class RedisStore implements Store {
     await this.redis.set(this.k('WEATHER', cityId), record, { exat: ttl });
   }
 
+  async getCache<T>(key: string): Promise<T | null> {
+    return this.redis.get<T>(this.k('CACHE', key));
+  }
+
+  async putCache<T>(key: string, value: T, ttl: number): Promise<void> {
+    await this.redis.set(this.k('CACHE', key), value, { exat: ttl });
+  }
+
   async getStats(): Promise<Stats> {
     const row = await this.redis.hgetall<Record<string, unknown>>(this.k('STATS'));
     return {

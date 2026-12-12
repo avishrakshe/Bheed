@@ -30,9 +30,21 @@ import {
   type SlotKey,
   type TrafficEstimate,
 } from '@bheed/core';
-import { CITIES, corridorsIn, getCity, getPlace, getTarget, placesIn } from '@bheed/data';
+import {
+  CITIES,
+  corridorsIn,
+  getCity,
+  getMedia,
+  getPlace,
+  getTarget,
+  HIDDEN_HASHTAGS,
+  HIDDEN_SPOTS,
+  placesIn,
+  type Photo,
+} from '@bheed/data';
 import { contextLookup } from './context';
 import { badRequest, HttpError, notFound } from './errors';
+import { noReels, type ReelSource } from './instagram';
 import type { JourneyBody, PlanBody, ReportBody } from './schemas';
 import type { Stats, Store } from './store/types';
 import type { RoadTraffic } from './traffic';
@@ -48,6 +60,8 @@ export interface ServiceDeps {
   store: Store;
   traffic: RoadTraffic;
   now: () => Date;
+  /** Instagram reels for the Hidden spots feed; off unless configured. */
+  reels?: ReelSource;
 }
 
 export interface SlotView {
@@ -105,7 +119,22 @@ function toOptionView(option: JourneyOption): OptionView {
   };
 }
 
-export function createService({ store, traffic, now }: ServiceDeps) {
+/** First photo of a place, small enough for lists and map cards. */
+function cover(id: string): Pick<Photo, 'small' | 'large' | 'author' | 'license'> | null {
+  const photo = getMedia(id)?.photos[0];
+  return photo
+    ? { small: photo.small, large: photo.large, author: photo.author, license: photo.license }
+    : null;
+}
+
+/** Hashtag form of a name: "Rani ki Vav" -> "ranikivav". */
+const hashtag = (name: string): string =>
+  (name.split(',')[0] ?? name)
+    .replace(/\(.*?\)/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+export function createService({ store, traffic, now, reels = noReels }: ServiceDeps) {
   const currentSlot = (): SlotKey => slotKeyAt(now());
   const nowEpoch = (): number => epochSeconds(now());
   /** Counters live until a day after their slot, and never more than 72 h after being written. */
@@ -473,9 +502,68 @@ export function createService({ store, traffic, now }: ServiceDeps) {
         open: p.open ?? null,
         occ: occOf(p),
         signals: signals(p.id),
+        hidden: getMedia(p.id)?.hidden ?? false,
+        photo: cover(p.id),
       })),
       lines: [...lines.values()],
     };
+  }
+
+  /** Everything about one place: photos with credits, history, where it is, opening hours. */
+  function placeDetail(id: string) {
+    const place = getPlace(id);
+    const media = getMedia(id);
+    if (!place && !media) throw notFound(`No place called "${id}".`);
+    const cityId = place?.cityId ?? media?.cityId ?? null;
+    return {
+      id,
+      name: place?.name ?? (media as NonNullable<typeof media>).name,
+      nameGu: media?.nameGu ?? null,
+      kind: place?.kind ?? (media as NonNullable<typeof media>).kind,
+      cityId,
+      cityName: cityId ? (getCity(cityId)?.name ?? null) : null,
+      lat: place?.lat ?? (media as NonNullable<typeof media>).lat,
+      lng: place?.lng ?? (media as NonNullable<typeof media>).lng,
+      open: place?.open ?? null,
+      /** Only places inside a city have a crowd forecast and can be planned to. */
+      forecast: Boolean(place),
+      hidden: media?.hidden ?? false,
+      description: media?.description ?? null,
+      summary: media?.summary ?? null,
+      wikipedia: media?.wikipedia ?? null,
+      tags: [hashtag(place?.name ?? media?.name ?? id), 'gujarattourism'],
+      photos: media?.photos ?? [],
+    };
+  }
+
+  /** Hidden gems for the reels feed: a city's first, then the rest of Gujarat. */
+  function hiddenSpots(cityId: string | undefined) {
+    const spots = HIDDEN_SPOTS.map((s) => ({
+      id: s.id,
+      name: s.name,
+      nameGu: s.nameGu,
+      kind: s.kind,
+      cityId: s.cityId,
+      cityName: s.cityId ? (getCity(s.cityId)?.name ?? null) : null,
+      lat: s.lat,
+      lng: s.lng,
+      forecast: s.cityId !== null && getPlace(s.id) !== undefined,
+      description: s.description,
+      summary: s.summary,
+      wikipedia: s.wikipedia,
+      tags: [hashtag(s.name), 'hiddengemsofgujarat'],
+      photos: s.photos.slice(0, 4),
+    }));
+    const here = cityId ? spots.filter((s) => s.cityId === cityId) : [];
+    const rest = spots.filter((s) => !cityId || s.cityId !== cityId);
+    return { cityId: cityId ?? null, spots: [...here, ...rest], hashtags: HIDDEN_HASHTAGS };
+  }
+
+  async function instagram(tag: string) {
+    if (!HIDDEN_HASHTAGS.includes(tag)) {
+      throw badRequest('unknown_tag', `Reels are available for: ${HIDDEN_HASHTAGS.join(', ')}.`);
+    }
+    return { tag, configured: reels.configured, reels: await reels.reels(tag) };
   }
 
   /** Rate limit per device per minute. */
@@ -506,10 +594,14 @@ export function createService({ store, traffic, now }: ServiceDeps) {
         places: placesIn(cityId).map(({ id, name, kind, lat, lng, open }) => ({
           id,
           name,
+          nameGu: getMedia(id)?.nameGu ?? null,
           kind,
           lat,
           lng,
           open: open ?? null,
+          hidden: getMedia(id)?.hidden ?? false,
+          popularity: getMedia(id)?.popularity ?? 0,
+          photo: cover(id),
         })),
         corridors: corridorsIn(cityId).map(({ id, name, mode, stops, peakTags }) => ({
           id,
@@ -522,6 +614,9 @@ export function createService({ store, traffic, now }: ServiceDeps) {
     },
     forecastDay,
     cityMap,
+    placeDetail,
+    hiddenSpots,
+    instagram,
     journey,
     report,
     plan: planTrip,

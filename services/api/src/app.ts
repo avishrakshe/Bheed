@@ -1,7 +1,17 @@
 import type { ZodType } from 'zod';
 import { fromZod, HttpError } from './errors';
 import type { Logger } from './log';
-import { forecastQuery, journeyBody, mapQuery, placesQuery, planBody, reportBody } from './schemas';
+import {
+  forecastQuery,
+  hiddenQuery,
+  journeyBody,
+  mapQuery,
+  placeQuery,
+  placesQuery,
+  planBody,
+  reelsQuery,
+  reportBody,
+} from './schemas';
 import type { Service } from './service';
 
 export interface ApiRequest {
@@ -66,6 +76,18 @@ export function createApp(service: Service, log: Logger) {
       const { cityId, hours } = parse(mapQuery, req.query);
       return { body: await service.cityMap(cityId, hours), cache: 'public, max-age=60' };
     },
+    'GET /place': async (req) => ({
+      body: service.placeDetail(parse(placeQuery, req.query).id),
+      cache: 'public, max-age=3600',
+    }),
+    'GET /hidden': async (req) => ({
+      body: service.hiddenSpots(parse(hiddenQuery, req.query).cityId),
+      cache: 'public, max-age=3600',
+    }),
+    'GET /reels': async (req) => ({
+      body: await service.instagram(parse(reelsQuery, req.query).tag),
+      cache: 'public, max-age=900',
+    }),
     'POST /journey': post(journeyBody, service.journey),
     'POST /report': post(reportBody, service.report),
     'POST /plan': post(planBody, service.plan),

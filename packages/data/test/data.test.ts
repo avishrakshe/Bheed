@@ -17,7 +17,10 @@ import {
   getCity,
   getCorridor,
   getPlace,
+  getMedia,
   getTarget,
+  GUJARAT,
+  HIDDEN_SPOTS,
   holidaysFor,
   placesIn,
   PROFILES,
@@ -71,14 +74,16 @@ describe('baseline curves', () => {
 });
 
 describe('catalogue', () => {
-  it('ships Mumbai live, five starter cities and more coming', () => {
+  it('ships Vadodara, Ahmedabad and Mumbai live, and starter cities across Gujarat', () => {
     expect(getCity('mumbai')?.status).toBe('live');
-    expect(
-      CITIES.filter((c) => c.status === 'starter')
-        .map((c) => c.id)
-        .sort(),
-    ).toEqual(['bengaluru', 'chennai', 'delhi', 'hyderabad', 'pune']);
-    expect(CITIES.some((c) => c.status === 'coming_soon')).toBe(true);
+    expect(getCity('vadodara')?.status).toBe('live');
+    expect(getCity('ahmedabad')?.status).toBe('live');
+    const starters = CITIES.filter((c) => c.status === 'starter').map((c) => c.id);
+    for (const id of ['surat', 'rajkot', 'bhuj', 'somnath', 'dwarka', 'patan', 'saputara']) {
+      expect(starters, id).toContain(id);
+    }
+    expect(starters).toContain('pune');
+    expect(CITIES.filter((c) => c.state === 'Gujarat').length).toBeGreaterThanOrEqual(13);
   });
 
   it('places every destination and stop inside its own city', () => {
@@ -120,6 +125,34 @@ describe('catalogue', () => {
       expect(placesIn(city.id).length).toBeGreaterThan(0);
       expect(corridorsIn(city.id).some((c) => c.mode === 'road')).toBe(true);
     }
+  });
+
+  it('has Gujarat heritage with photos and credits, and hidden gems', () => {
+    const vadodara = placesIn('vadodara');
+    expect(vadodara.length).toBeGreaterThanOrEqual(25);
+    expect(placesIn('ahmedabad').length).toBeGreaterThanOrEqual(25);
+    const withPhotos = GUJARAT.filter((p) => p.photos.length > 0);
+    expect(withPhotos.length / GUJARAT.length).toBeGreaterThan(0.8);
+    for (const place of withPhotos) {
+      for (const photo of place.photos) {
+        expect(photo.author, photo.title).not.toBe('');
+        expect(photo.license, photo.title).not.toBe('');
+        expect(photo.full).toMatch(/^https:\/\/(upload|thumb)\.wikimedia\.org\//);
+        expect(photo.w).toBeGreaterThanOrEqual(1600);
+      }
+    }
+    expect(HIDDEN_SPOTS.length).toBeGreaterThanOrEqual(15);
+    // Every Gujarat place with a city is plannable, with the photo record behind it.
+    for (const place of GUJARAT.filter((p) => p.cityId)) {
+      expect(getPlace(place.id)?.cityId, place.id).toBe(place.cityId);
+      expect(getMedia(place.id)).toBe(place);
+    }
+  });
+
+  it('runs the Ahmedabad Metro and Vadodara city buses', () => {
+    expect(new Set(corridorsIn('ahmedabad').map((c) => c.mode))).toEqual(new Set(['metro', 'road']));
+    expect(new Set(corridorsIn('vadodara').map((c) => c.mode))).toEqual(new Set(['bus', 'road']));
+    expect(getCorridor('amd-blue-west')?.stops.length).toBeGreaterThan(10);
   });
 
   it('covers all four modes in Mumbai', () => {

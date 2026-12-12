@@ -1,10 +1,17 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { BheedApp } from '@/components/app/BheedApp';
 
 export const metadata: Metadata = {
-  title: 'Plan a trip · Bheed',
+  title: 'Explore Gujarat · Bheed',
   description:
-    'Crowd on arrival, every way to get there, and a personal suggestion that keeps the crowd spread out.',
+    'Gujarat’s heritage, temples and hidden gems with big photos, and how crowded each will be before you go.',
+};
+
+export const viewport: Viewport = {
+  themeColor: '#f6f5f2',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function AppPage() {

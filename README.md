@@ -38,8 +38,12 @@ Ask _"Juhu Beach, today at 6 PM, from Andheri"_ and Bheed answers in one screen:
 | **A personal suggestion**  | e.g. _Leave 7:00 PM by cycle, reach 7:20_. Someone else asking the same question may be told 5:30, **on purpose**.                                                                                                             |
 | **Live crowd map**         | The city coloured by crowd, now and for the next 12 hours, with _Play the day_, busiest and quietest places, and _Plan a trip here_.                                                                                           |
 | **One-tap reports**        | _Got a seat / standing / packed_ feeds the forecast for everyone behind you.                                                                                                                                                   |
+| **Explore Gujarat**        | 13 Gujarat cities, from Vadodara and Ahmedabad to Kutch, Somnath and Saputara: heritage sites, stepwells, forts, palaces, temples, lakes and museums with big photos, history, opening hours, and how crowded each is right now. |
+| **Hidden spots**           | A full-screen reels feed of hidden gems most maps miss (caves, stepwells, ruins, wild places), with Instagram reels for hashtags like _#hiddengemsofgujarat_ once an Instagram Business account is connected.             |
 
-No login, and nothing personal is kept. It works in **English, हिंदी and मराठी**, on the web (installable PWA) and as an **Android app**.
+No login, and nothing personal is kept. It works in **English, ગુજરાતી, हिंदी and मराठी**, on the web (installable PWA) and as an **Android app**.
+
+Place data comes from Wikidata and Wikipedia, and every photo is a freely licensed Wikimedia Commons file (up to 3840 px), shown with its author and licence. `node scripts/gujarat/fetch.mjs` rebuilds them.
 
 <p align="center"><img src="docs/images/app-screens.png" alt="Bheed on Android: planning a trip, the journey answer, the live crowd map, and the app in Hindi" width="100%"></p>
 
@@ -113,6 +117,7 @@ pnpm dev
 | `NEXT_PUBLIC_API_URL`                          | API base URL for local development (`http://localhost:8787`). Leave unset on Vercel, where the site calls its own `/api`. |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN`         | Upstash Redis credentials (server only). Without them the API uses an in-memory store.                                    |
 | `NEXT_PUBLIC_REPO_URL`, `NEXT_PUBLIC_DEMO_URL` | Links shown in the site footer.                                                                                           |
+| `IG_ACCESS_TOKEN`, `IG_USER_ID`                | Instagram Graph API token and Business/Creator account id for live hashtag reels (server only). Without them the Hidden tab links to Instagram instead. |
 
 ## Testing and quality
 

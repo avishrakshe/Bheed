@@ -107,6 +107,14 @@ export class MemoryStore implements Store {
     this.set(`META|WEATHER#${cityId}`, record, ttl);
   }
 
+  async getCache<T>(key: string): Promise<T | null> {
+    return this.live<T>(`CACHE#${key}`);
+  }
+
+  async putCache<T>(key: string, value: T, ttl: number): Promise<void> {
+    this.set(`CACHE#${key}`, value, ttl);
+  }
+
   async getStats(): Promise<Stats> {
     return { ...this.stats };
   }

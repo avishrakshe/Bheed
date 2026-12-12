@@ -528,4 +528,307 @@ export const CORRIDORS: readonly Corridor[] = [
     s('Qutub Minar', 28.524, 77.186),
     s('Vasant Kunj', 28.52, 77.158),
   ]),
+  ...GUJARAT_CORRIDORS(),
 ];
+
+/**
+ * Gujarat. Ahmedabad Metro stops and their order are from OpenStreetMap (route relations 8312433,
+ * 8312443, 18391195). Vadodara's city buses are modelled as three corridors from the Central Bus
+ * Station along the main roads they run on; roads are congestion profiles with reference points.
+ */
+function GUJARAT_CORRIDORS(): Corridor[] {
+  const metro = (seed: Omit<LineSeed, 'cityId' | 'mode' | 'appCapacity'>): Corridor[] =>
+    line({ cityId: 'ahmedabad', mode: 'metro', appCapacity: 380, ...seed }).map((c) => ({
+      ...c,
+      service: HOURS.ahmedabadMetro,
+    }));
+  const bus = (seed: Omit<LineSeed, 'cityId' | 'mode' | 'appCapacity'>): Corridor[] =>
+    line({ cityId: 'vadodara', mode: 'bus', appCapacity: 160, ...seed });
+  const STATION = s('Vadodara Central Bus Station', 22.3135, 73.1814);
+  return [
+    ...metro({
+      stops: [
+        s('Vastral Gam', 22.99721, 72.66749),
+        s('Nirant Cross Roads', 22.99998, 72.65855),
+        s('Vastral', 23.00354, 72.64772),
+        s('Rabari Colony', 23.00545, 72.63563),
+        s('Amraiwadi', 23.00789, 72.6284),
+        s('Apparel Park', 23.0107, 72.61824),
+        s('Kankaria East', 23.01546, 72.60706),
+        s('Kalupur Railway Station', 23.0247, 72.60321),
+        s('Gheekanta', 23.0288, 72.5868),
+        s('Shahpur', 23.03925, 72.58103),
+        s('Old High Court', 23.0376, 72.56706),
+        s('Stadium', 23.03989, 72.56164),
+        s('Commerce Six Roads', 23.04072, 72.55309),
+        s('Gujarat University', 23.04489, 72.54353),
+        s('Gurukul Road', 23.04593, 72.53488),
+        s('Doordarshan Kendra', 23.04818, 72.52451),
+        s('Thaltej', 23.04978, 72.51601),
+        s('Thaltej Gam', 23.05023, 72.50701),
+      ],
+      forward: {
+        id: 'amd-blue-west',
+        name: 'Metro Blue Line: Vastral Gam → Thaltej Gam',
+        curves: PROFILES.metroInbound,
+        peakTags: ['office_in'],
+      },
+      reverse: {
+        id: 'amd-blue-east',
+        name: 'Metro Blue Line: Thaltej Gam → Vastral Gam',
+        curves: PROFILES.metroOutbound,
+        peakTags: ['office_out'],
+      },
+    }),
+    ...metro({
+      stops: [
+        s('APMC', 22.9978, 72.5371),
+        s('Jivraj Park', 23.00553, 72.53347),
+        s('Rajiv Nagar', 23.00977, 72.53676),
+        s('Shreyas', 23.01365, 72.54924),
+        s('Paldi', 23.01855, 72.56233),
+        s('Gandhigram', 23.02718, 72.56882),
+        s('Old High Court', 23.0376, 72.56706),
+        s('Usmanpura', 23.04591, 72.56493),
+        s('Vijay Nagar', 23.05643, 72.56225),
+        s('Vadaj', 23.0677, 72.56589),
+        s('Ranip', 23.06772, 72.57415),
+        s('AEC', 23.07512, 72.59327),
+        s('Sabarmati', 23.08562, 72.59218),
+        s('Motera Stadium', 23.09679, 72.59667),
+      ],
+      forward: {
+        id: 'amd-red-north',
+        name: 'Metro Red Line: APMC → Motera Stadium',
+        curves: PROFILES.metroInbound,
+        peakTags: ['office_in'],
+      },
+      reverse: {
+        id: 'amd-red-south',
+        name: 'Metro Red Line: Motera Stadium → APMC',
+        curves: PROFILES.metroOutbound,
+        peakTags: ['office_out'],
+      },
+    }),
+    ...metro({
+      stops: [
+        s('Motera Stadium', 23.09679, 72.59667),
+        s('Koteshwar Road', 23.10312, 72.60211),
+        s('Vishwakarma College', 23.11421, 72.60838),
+        s('Tapovan Circle', 23.12014, 72.61578),
+        s('Narmada Canal', 23.12515, 72.62209),
+        s('Koba Circle', 23.13226, 72.63103),
+        s('Juna Koba', 23.142, 72.63858),
+        s('Koba Gam', 23.14762, 72.64388),
+        s('GNLU', 23.15448, 72.64745),
+        s('Raysan', 23.16639, 72.64831),
+        s('Randesan', 23.17908, 72.64726),
+        s('Dholakuva Circle', 23.18593, 72.64331),
+        s('Infocity', 23.19226, 72.63969),
+        s('Sector-1', 23.20491, 72.64312),
+        s('Sector-10A', 23.21149, 72.6502),
+        s('Sachivalaya', 23.21507, 72.65873),
+        s('Akshardham', 23.22368, 72.66417),
+        s('Juna Sachivalaya', 23.22891, 72.65941),
+        s('Sector-16', 23.23387, 72.65016),
+        s('Sector-24', 23.2385, 72.64147),
+        s('Mahatma Mandir', 23.23393, 72.63389),
+      ],
+      forward: {
+        id: 'amd-yellow-north',
+        name: 'Metro Yellow Line: Motera Stadium → Mahatma Mandir',
+        curves: PROFILES.metroOutbound,
+        peakTags: ['office_out'],
+      },
+      reverse: {
+        id: 'amd-yellow-south',
+        name: 'Metro Yellow Line: Mahatma Mandir → Motera Stadium',
+        curves: PROFILES.metroInbound,
+        peakTags: ['office_in'],
+      },
+    }),
+    ...bus({
+      stops: [
+        STATION,
+        s('Kala Ghoda', 22.3082, 73.1862),
+        s('Raopura', 22.3006, 73.1995),
+        s('Nyay Mandir', 22.2995, 73.2061),
+        s('Mandvi', 22.3002, 73.2107),
+        s('Panigate', 22.3008, 73.2188),
+        s('Waghodia Road', 22.3012, 73.2421),
+      ],
+      forward: {
+        id: 'vdr-bus-east',
+        name: 'City bus: Central Bus Station → Mandvi → Waghodia Road',
+        curves: PROFILES.busReturn,
+        peakTags: ['office_out'],
+      },
+      reverse: {
+        id: 'vdr-bus-east-return',
+        name: 'City bus: Waghodia Road → Mandvi → Central Bus Station',
+        curves: PROFILES.busLeisure,
+        peakTags: ['office_in'],
+      },
+    }),
+    ...bus({
+      stops: [
+        STATION,
+        s('Alkapuri', 22.3105, 73.17),
+        s('Akota', 22.2951, 73.1686),
+        s('Dandia Bazar', 22.2964, 73.1905),
+        s('Manjalpur', 22.269, 73.195),
+        s('Makarpura', 22.2412, 73.1949),
+      ],
+      forward: {
+        id: 'vdr-bus-south',
+        name: 'City bus: Central Bus Station → Akota → Makarpura',
+        curves: PROFILES.busReturn,
+        peakTags: ['office_out'],
+      },
+      reverse: {
+        id: 'vdr-bus-south-return',
+        name: 'City bus: Makarpura → Akota → Central Bus Station',
+        curves: PROFILES.busLeisure,
+        peakTags: ['office_in'],
+      },
+    }),
+    ...bus({
+      stops: [
+        STATION,
+        s('Fatehgunj', 22.324, 73.187),
+        s('Sama', 22.339, 73.195),
+        s('Harni', 22.34, 73.217),
+      ],
+      forward: {
+        id: 'vdr-bus-north',
+        name: 'City bus: Central Bus Station → Fatehgunj → Harni',
+        curves: PROFILES.busReturn,
+        peakTags: ['office_out'],
+      },
+      reverse: {
+        id: 'vdr-bus-north-return',
+        name: 'City bus: Harni → Fatehgunj → Central Bus Station',
+        curves: PROFILES.busLeisure,
+        peakTags: ['office_in'],
+      },
+    }),
+    road('vadodara', 'road-vdr-central', 'RC Dutt Road & the old city', [
+      s('Alkapuri', 22.3105, 73.17),
+      s('Kala Ghoda', 22.3082, 73.1862),
+      s('Mandvi', 22.3002, 73.2107),
+    ]),
+    road('vadodara', 'road-vdr-west', 'Old Padra Road & Gotri', [
+      s('Akota', 22.2951, 73.1686),
+      s('Gotri', 22.312, 73.137),
+    ]),
+    road('vadodara', 'road-vdr-east', 'Waghodia & Ajwa Road', [
+      s('Mandvi', 22.3002, 73.2107),
+      s('Waghodia Road', 22.3012, 73.2421),
+      s('Ajwa Road', 22.322, 73.262),
+    ]),
+    road('vadodara', 'road-vdr-halol', 'Halol Highway to Pavagadh', [
+      s('Golden Chokdi', 22.331, 73.249),
+      s('Halol', 22.503, 73.47),
+      s('Champaner', 22.486, 73.537),
+    ]),
+    road('ahmedabad', 'road-amd-ashram', 'Ashram Road & Ellis Bridge', [
+      s('Income Tax', 23.039, 72.566),
+      s('Ellis Bridge', 23.0222, 72.5753),
+      s('Paldi', 23.0185, 72.5623),
+    ]),
+    road('ahmedabad', 'road-amd-sg', 'SG Highway', [
+      s('Thaltej', 23.0498, 72.516),
+      s('Iscon Cross Roads', 23.0258, 72.507),
+      s('Sarkhej', 22.992, 72.5046),
+    ]),
+    road('ahmedabad', 'road-amd-old-city', 'Relief Road & the walled city', [
+      s('Lal Darwaja', 23.0236, 72.5811),
+      s('Manek Chowk', 23.0236, 72.5886),
+      s('Kalupur', 23.0257, 72.6017),
+    ]),
+    road('ahmedabad', 'road-amd-gandhinagar', 'Gandhinagar Highway', [
+      s('Adalaj', 23.1671, 72.5801),
+      s('Mahatma Mandir', 23.2339, 72.6339),
+      s('Akshardham', 23.2292, 72.6742),
+    ]),
+    road('surat', 'road-surat-ring', 'Ring Road & Chowk Bazaar', [
+      s('Surat Station', 21.2066, 72.8408),
+      s('Chowk Bazaar', 21.1959, 72.8193),
+      s('Athwa', 21.1782, 72.8057),
+    ]),
+    road('surat', 'road-surat-dumas', 'Dumas Road', [
+      s('Piplod', 21.155, 72.774),
+      s('Dumas', 21.0792, 72.7153),
+    ]),
+    road('rajkot', 'road-rajkot-central', 'Jubilee & Kalavad Road', [
+      s('Rajkot Junction', 22.3122, 70.8034),
+      s('Jubilee Garden', 22.3004, 70.8019),
+      s('Kalavad Road', 22.28, 70.77),
+    ]),
+    road('rajkot', 'road-rajkot-gondal', 'Gondal Road', [
+      s('Mavdi', 22.271, 70.795),
+      s('Gondal Road', 22.255, 70.815),
+    ]),
+    road('bhavnagar', 'road-bvn-central', 'Waghawadi Road & the lake', [
+      s('Ganga Chhatri', 21.775, 72.143),
+      s('Nilambag', 21.7662, 72.1308),
+      s('Gaurishankar Lake', 21.7436, 72.1163),
+    ]),
+    road('bhavnagar', 'road-bvn-palitana', 'Sihor–Palitana Road', [
+      s('Sihor', 21.7077, 71.958),
+      s('Palitana', 21.525, 71.83),
+    ]),
+    road('junagadh', 'road-jnd-central', 'MG Road & Uparkot', [
+      s('Mahabat Maqbara', 21.5272, 70.46),
+      s('Uparkot', 21.5237, 70.4695),
+      s('Damodar Kund', 21.5256, 70.4861),
+      s('Girnar Taleti', 21.527, 70.5061),
+    ]),
+    road('junagadh', 'road-jnd-sasan', 'Mendarda–Sasan Gir Road', [
+      s('Mendarda', 21.32, 70.44),
+      s('Sasan Gir', 21.1722, 70.5953),
+    ]),
+    road('somnath', 'road-somnath', 'Veraval–Somnath Road', [
+      s('Veraval', 20.9077, 70.3679),
+      s('Bhalka Tirth', 20.8999, 70.3876),
+      s('Somnath', 20.888, 70.4014),
+    ]),
+    road('dwarka', 'road-dwarka-okha', 'Dwarka–Okha Road', [
+      s('Dwarka', 22.2379, 68.9676),
+      s('Nageshwar', 22.3359, 69.0869),
+      s('Okha', 22.467, 69.07),
+    ]),
+    road('bhuj', 'road-bhuj-central', 'Station Road & Hamirsar', [
+      s('Bhuj Station', 23.266, 69.6778),
+      s('Hamirsar Lake', 23.2521, 69.6654),
+      s('Bhujia Hill', 23.2465, 69.6907),
+    ]),
+    road('bhuj', 'road-bhuj-mandvi', 'Bhuj–Mandvi Road', [
+      s('Madhapar', 23.2301, 69.7108),
+      s('Kera', 23.0881, 69.5937),
+    ]),
+    road('patan', 'road-patan-modhera', 'Patan–Modhera Highway', [
+      s('Patan', 23.8493, 72.1266),
+      s('Chanasma', 23.716, 72.11),
+      s('Modhera', 23.5838, 72.1327),
+    ]),
+    road('patan', 'road-patan-siddhpur', 'Patan–Siddhpur Road', [
+      s('Patan', 23.8493, 72.1266),
+      s('Siddhpur', 23.919, 72.379),
+    ]),
+    road('jamnagar', 'road-jamnagar', 'Lal Bungalow & Lakhota', [
+      s('Lakhota Lake', 22.4656, 70.0645),
+      s('Khambhalia Gate', 22.4608, 70.0697),
+      s('Jamnagar Station', 22.4756, 70.0465),
+    ]),
+    road('ektanagar', 'road-ektanagar', 'Kevadia Road', [
+      s('Kevadia Colony', 21.875, 73.69),
+      s('Statue of Unity', 21.838, 73.7191),
+      s('Sardar Sarovar Dam', 21.8303, 73.7472),
+    ]),
+    road('saputara', 'road-saputara', 'Waghai–Saputara Ghat Road', [
+      s('Waghai', 20.77, 73.49),
+      s('Saputara', 20.5797, 73.7467),
+    ]),
+  ];
+}

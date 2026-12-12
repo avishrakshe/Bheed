@@ -12,6 +12,7 @@
     "dev": "pnpm --parallel --filter @bheed/api --filter @bheed/web dev",
     "dev:web": "pnpm --filter @bheed/web dev",
     "dev:api": "pnpm --filter @bheed/api dev",
+    "deploy:aws": "node scripts/aws.mjs",
     "build": "pnpm --filter @bheed/api build && pnpm --filter @bheed/web build",
     "typecheck": "pnpm -r typecheck && tsc -p scripts/tsconfig.json",
     "lint": "eslint .",

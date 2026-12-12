@@ -1,3 +1,4 @@
+import { reelsFromEnv } from './instagram';
 import { jsonLogger } from './log';
 import { DynamoStore } from './store/dynamo';
 import { amazonLocationTraffic, typicalTraffic } from './traffic';
@@ -13,5 +14,6 @@ export function awsRuntime() {
     process.env.TRAFFIC_PROVIDER === 'amazon'
       ? amazonLocationTraffic(store, log, now)
       : typicalTraffic;
-  return { store, log, now, traffic };
+  const reels = reelsFromEnv(process.env, { store, log, now });
+  return { store, log, now, traffic, reels };
 }

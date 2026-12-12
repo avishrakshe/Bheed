@@ -13,6 +13,19 @@ const date = z.string().refine(isDateKey, 'Expected a date like 2026-11-28');
 
 export const placesQuery = z.object({ cityId: id });
 
+export const placeQuery = z.object({ id });
+
+export const hiddenQuery = z.object({ cityId: id.optional() });
+
+export const reelsQuery = z.object({
+  tag: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{2,40}$/, 'Expected a hashtag without #')
+    .default('hiddengemsofgujarat'),
+});
+
 export const forecastQuery = z.object({ id, date });
 
 export const journeyBody = z.object({

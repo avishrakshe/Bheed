@@ -49,6 +49,9 @@ export interface Store {
   putRoute(hash: string, slot: SlotKey, value: TrafficEstimate, ttl: number): Promise<void>;
   getWeather(cityId: string): Promise<WeatherRecord | null>;
   putWeather(cityId: string, record: WeatherRecord, ttl: number): Promise<void>;
+  /** Small JSON blobs fetched from third parties (Instagram reels), shared by every instance. */
+  getCache<T>(key: string): Promise<T | null>;
+  putCache<T>(key: string, value: T, ttl: number): Promise<void>;
   getStats(): Promise<Stats>;
   addStats(delta: Partial<Stats>): Promise<void>;
 }

@@ -4,6 +4,7 @@ import { crowdLevel, inWindow, slotDate, slotIndex, type CrowdLevel } from '@bhe
 import type * as MapLibreModule from 'maplibre-gl';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CrowdChip } from '@/components/ui/CrowdChip';
 import { ErrorState, Loading } from '@/components/ui/States';
@@ -11,9 +12,22 @@ import { api, type MapResponse } from '@/lib/api';
 import { dateLabel, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import styles from './app.module.css';
+import { spring } from './motion';
+import { PlacePhoto } from './PlacePhoto';
 
-/** Free vector tiles, no key needed. Positron is light and quiet, so the crowd colours lead. */
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+/** Free vector tiles, no key needed. Positron is light and quiet, so the crowd colours lead;
+ *  Liberty adds buildings, parks and water for finding your way. */
+const STYLES = {
+  light: 'https://tiles.openfreemap.org/styles/positron',
+  detailed: 'https://tiles.openfreemap.org/styles/liberty',
+} as const;
+type MapStyle = keyof typeof STYLES;
+type LayerKey = 'heat' | 'places' | 'transit';
+const LAYER_IDS: Record<LayerKey, string[]> = {
+  heat: ['crowd-heat'],
+  places: ['place-dots', 'place-labels'],
+  transit: ['roads', 'transit'],
+};
 const REFRESH_MS = 60_000;
 /**
  * MapLibre is served as static files (scripts/copy-map-worker.mjs) and imported natively at
@@ -76,6 +90,7 @@ function layersAt(data: MapResponse, i: number) {
         occ,
         color: open ? HEX[crowdLevel(occ)] : CLOSED,
         open,
+        hidden: p.hidden,
       },
     };
   });
@@ -107,6 +122,7 @@ function layersAt(data: MapResponse, i: number) {
 }
 
 function addLayers(map: MapLibreMap) {
+  if (map.getSource('places')) return;
   const empty = { type: 'FeatureCollection' as const, features: [] };
   map.addSource('heat', { type: 'geojson', data: empty });
   map.addSource('lines', { type: 'geojson', data: empty });
@@ -178,15 +194,15 @@ function addLayers(map: MapLibreMap) {
         15,
         ['+', 9, ['*', 10, ['get', 'occ']]],
       ],
-      'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 2,
+      'circle-stroke-color': ['case', ['get', 'hidden'], '#7c3aed', '#ffffff'],
+      'circle-stroke-width': ['case', ['get', 'hidden'], 3, 2],
     },
   });
   map.addLayer({
     id: 'place-labels',
     type: 'symbol',
     source: 'places',
-    minzoom: 12,
+    minzoom: 11.5,
     layout: {
       'text-field': ['get', 'name'],
       'text-font': ['Noto Sans Regular'],
@@ -195,16 +211,18 @@ function addLayers(map: MapLibreMap) {
       'text-anchor': 'top',
       'text-max-width': 9,
     },
-    paint: { 'text-color': '#1c1b18', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+    paint: { 'text-color': '#15171c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
   });
 }
 
 export function CrowdMap({
   cityId,
   onPlan,
+  onOpen,
 }: {
   cityId: string;
   onPlan: (placeId: string) => void;
+  onOpen: (placeId: string) => void;
 }) {
   const { t } = useI18n();
   const container = useRef<HTMLDivElement>(null);
@@ -217,6 +235,16 @@ export function CrowdMap({
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [mapStyle, setMapStyle] = useState<MapStyle>('light');
+  const [layers, setLayers] = useState<Record<LayerKey, boolean>>({
+    heat: true,
+    places: true,
+    transit: true,
+  });
+  const [showLayers, setShowLayers] = useState(false);
+  const [styleTick, setStyleTick] = useState(0);
+  const libRef = useRef<MapLibre | null>(null);
+  const userMarker = useRef<{ remove: () => void } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -250,19 +278,21 @@ export function CrowdMap({
         if (cancelled || !container.current) return;
         const created = new lib.Map({
           container: container.current,
-          style: STYLE_URL,
-          center: [72.8777, 19.076],
-          zoom: 10.6,
+          style: STYLES.light,
+          center: [73.1812, 22.3072],
+          zoom: 11.5,
           attributionControl: { compact: true },
           // The map sits inside a scrolling page: one finger / the wheel scrolls the page,
           // two fingers / ctrl+wheel move the map. Otherwise the list below is unreachable.
           cooperativeGestures: true,
         });
         map = created;
-        created.addControl(new lib.NavigationControl({ showCompass: false }), 'top-right');
-        created.on('load', () => {
+        created.addControl(new lib.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
+        // Also after a style switch, which drops our sources and layers.
+        created.on('style.load', () => {
           addLayers(created);
           setReady(true);
+          setStyleTick((n) => n + 1);
         });
         created.on('click', 'place-dots', (event) => {
           const id = event.features?.[0]?.properties?.id;
@@ -275,6 +305,7 @@ export function CrowdMap({
           created.getCanvas().style.cursor = '';
         });
         mapRef.current = created;
+        libRef.current = lib;
       })
       .catch(() => {
         if (!cancelled) setNoMap(true);
@@ -303,7 +334,7 @@ export function CrowdMap({
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ],
-      { padding: 28, maxZoom: 13, duration: 0 },
+      { padding: { top: 40, bottom: 60, left: 30, right: 60 }, maxZoom: 13.5, duration: 0 },
     );
     // Only when the city changes or the map becomes ready, not on every refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -313,11 +344,41 @@ export function CrowdMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !data) return;
-    const layers = layersAt(data, index);
-    (map.getSource('heat') as GeoJSONSource | undefined)?.setData(layers.heat);
-    (map.getSource('lines') as GeoJSONSource | undefined)?.setData(layers.lines);
-    (map.getSource('places') as GeoJSONSource | undefined)?.setData(layers.places);
-  }, [data, index, ready]);
+    const geo = layersAt(data, index);
+    (map.getSource('heat') as GeoJSONSource | undefined)?.setData(geo.heat);
+    (map.getSource('lines') as GeoJSONSource | undefined)?.setData(geo.lines);
+    (map.getSource('places') as GeoJSONSource | undefined)?.setData(geo.places);
+    for (const [key, ids] of Object.entries(LAYER_IDS) as [LayerKey, string[]][]) {
+      for (const id of ids) {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', layers[key] ? 'visible' : 'none');
+      }
+    }
+  }, [data, index, ready, styleTick, layers]);
+
+  function switchStyle(next: MapStyle) {
+    if (next === mapStyle) return;
+    setMapStyle(next);
+    mapRef.current?.setStyle(STYLES[next]);
+  }
+
+  function locate() {
+    const map = mapRef.current;
+    const lib = libRef.current;
+    if (!map || !lib || !('geolocation' in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const el = document.createElement('div');
+        el.className = styles.userDot ?? '';
+        userMarker.current?.remove();
+        userMarker.current = new lib.Marker({ element: el })
+          .setLngLat([coords.longitude, coords.latitude])
+          .addTo(map);
+        map.flyTo({ center: [coords.longitude, coords.latitude], zoom: 13.5, duration: 900 });
+      },
+      () => undefined,
+      { timeout: 10_000, maximumAge: 120_000 },
+    );
+  }
 
   // "Play the day": step through the hours.
   useEffect(() => {
@@ -374,14 +435,123 @@ export function CrowdMap({
             <Loading label={t('state.loading')} lines={2} />
           </div>
         ) : null}
-        <div className={styles.mapLegend} aria-hidden="true">
-          {(Object.keys(HEX) as CrowdLevel[]).map((level) => (
-            <span key={level}>
-              <i style={{ background: HEX[level] }} />
-              {t(`level.${level}`)}
-            </span>
-          ))}
-        </div>
+
+        {noMap ? null : (
+          <div className={styles.mapTools} style={{ top: 'auto', bottom: chosen ? 140 : 44 }}>
+            <button
+              type="button"
+              className={`${styles.mapTool} ${showLayers ? styles.mapToolOn : ''}`}
+              onClick={() => setShowLayers((v) => !v)}
+              aria-expanded={showLayers}
+              aria-label={t('map.layers')}
+            >
+              ◫
+            </button>
+            <button type="button" className={styles.mapTool} onClick={locate} aria-label={t('map.locate')}>
+              ◎
+            </button>
+          </div>
+        )}
+
+        <AnimatePresence>
+          {showLayers ? (
+            <motion.div
+              className={styles.mapLayers}
+              style={{ top: 'auto', bottom: chosen ? 140 : 44 }}
+              initial={{ opacity: 0, scale: 0.92, x: 10 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              exit={{ opacity: 0, scale: 0.92, x: 10 }}
+              transition={{ duration: 0.18 }}
+            >
+              {(
+                [
+                  ['heat', 'map.heat'],
+                  ['places', 'map.places'],
+                  ['transit', 'map.transit'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key}>
+                  {t(label)}
+                  <input
+                    type="checkbox"
+                    checked={layers[key]}
+                    onChange={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}
+                  />
+                </label>
+              ))}
+              <div className={styles.segmented} style={{ marginTop: 4 }}>
+                {(['light', 'detailed'] as const).map((st) => (
+                  <label key={st} className={mapStyle === st ? styles.segOn : undefined}>
+                    <input
+                      type="radio"
+                      name="map-style"
+                      checked={mapStyle === st}
+                      onChange={() => switchStyle(st)}
+                    />
+                    {t(st === 'light' ? 'map.styleLight' : 'map.styleDetailed')}
+                  </label>
+                ))}
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
+        {!chosen ? (
+          <div className={styles.mapLegend} aria-hidden="true">
+            {t('map.legend')}
+            <span className={styles.legendBar} />
+          </div>
+        ) : null}
+
+        <AnimatePresence>
+          {chosen ? (
+            <motion.div
+              key={chosen.id}
+              className={styles.mapCard}
+              role="status"
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={spring}
+            >
+              <button
+                type="button"
+                className={styles.mapCardClose}
+                aria-label={t('place.close')}
+                onClick={() => setSelected(null)}
+              >
+                ✕
+              </button>
+              <span className={styles.mapCardPhoto}>
+                <PlacePhoto src={chosen.photo?.small} alt="" kind={chosen.kind} />
+              </span>
+              <div className={styles.mapCardBody}>
+                <span className={styles.eyebrow}>{t(`kind.${chosen.kind}`)}</span>
+                <h2>{chosen.name}</h2>
+                <div className={styles.modeChips}>
+                  {isOpen(chosen, slot) ? (
+                    <CrowdChip
+                      level={crowdLevel(chosen.occ[index] ?? 0)}
+                      label={t(`level.${crowdLevel(chosen.occ[index] ?? 0)}`)}
+                      detail={pct(chosen.occ[index] ?? 0)}
+                    />
+                  ) : (
+                    <span className={styles.modeChipLabel}>{t('map.closed')}</span>
+                  )}
+                  <span className={styles.modeChipLabel}>{timeText}</span>
+                </div>
+                <div className={styles.mapCardActions}>
+                  <button type="button" className="btn btn-primary" onClick={() => onPlan(chosen.id)}>
+                    {t('map.planHere')}
+                  </button>
+                  <button type="button" className="btn" onClick={() => onOpen(chosen.id)}>
+                    {t('map.details')}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
 
       {data ? (
@@ -389,7 +559,7 @@ export function CrowdMap({
           <div className={styles.mapTimeRow}>
             <label htmlFor="map-time" className={styles.mapTime}>
               <span className={styles.modeChipLabel}>{t('map.time')}</span>{' '}
-              <strong className="mono">{timeText}</strong>
+              <strong>{timeText}</strong>
             </label>
             <button type="button" className="btn" onClick={() => setPlaying((p) => !p)}>
               {playing ? `⏸ ${t('map.pause')}` : `▶ ${t('map.play')}`}
@@ -410,43 +580,9 @@ export function CrowdMap({
           />
           <p className={styles.mapWeather}>
             {rain >= 0.3 ? `🌧 ${t('map.rain', { mm: rain })}` : `🌤 ${t('map.dry')}`}
+            {chosen && chosen.signals > 0 ? ` · ${t('map.reports', { n: chosen.signals })}` : ''}
           </p>
           <p className={styles.hint}>{t('map.updated')}</p>
-        </div>
-      ) : null}
-
-      {chosen ? (
-        <div className={styles.mapCard} role="status">
-          <div className={styles.modeHead}>
-            <h2 className={styles.sectionTitle}>{chosen.name}</h2>
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-label="Close"
-              onClick={() => setSelected(null)}
-            >
-              ✕
-            </button>
-          </div>
-          <p className={styles.modeLine}>{t(`kind.${chosen.kind}`)}</p>
-          <div className={styles.modeChips}>
-            {isOpen(chosen, slot) ? (
-              <CrowdChip
-                level={crowdLevel(chosen.occ[index] ?? 0)}
-                label={t(`level.${crowdLevel(chosen.occ[index] ?? 0)}`)}
-                detail={pct(chosen.occ[index] ?? 0)}
-              />
-            ) : (
-              <span className={styles.modeChipLabel}>{t('map.closed')}</span>
-            )}
-            <span className="mono">{timeText}</span>
-          </div>
-          {chosen.signals > 0 ? (
-            <p className={styles.hint}>{t('map.reports', { n: chosen.signals })}</p>
-          ) : null}
-          <button type="button" className="btn btn-red" onClick={() => onPlan(chosen.id)}>
-            {t('map.planHere')}
-          </button>
         </div>
       ) : null}
 
@@ -459,7 +595,9 @@ export function CrowdMap({
             ] as const
           ).map(([key, rows]) => (
             <div key={key}>
-              <h2 className={styles.sectionTitle}>{t(key, { time: timeText })}</h2>
+              <h2 className={styles.sectionTitle} style={{ marginBottom: 10 }}>
+                {t(key, { time: timeText })}
+              </h2>
               <ol className={styles.mapList}>
                 {rows.map(({ place, occ }) => (
                   <li key={place.id}>

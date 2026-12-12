@@ -12,6 +12,7 @@ import { Hero } from './chapters/Hero';
 import { HowItWorks } from './chapters/HowItWorks';
 import { Paradox } from './chapters/Paradox';
 import { RushHour } from './chapters/RushHour';
+import { Storyline } from './chapters/Storyline';
 import { TryIt } from './chapters/TryIt';
 import { Footer } from './Footer';
 import { gsap, ScrollTrigger, useLite, useReducedMotion } from './motion';
@@ -117,6 +118,7 @@ export function Story() {
       </header>
       <main id="story" className={styles.chapters}>
         <Hero />
+        <Storyline />
         <RushHour animate={animate} />
         <Paradox animate={animate} />
         <Gap animate={animate} />

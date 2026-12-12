@@ -1,4 +1,19 @@
+import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google';
 import localFont from 'next/font/local';
+
+/** Site and app type: Bricolage Grotesque for headings, Hanken Grotesk for text (both SIL OFL,
+ *  downloaded at build time and served from our own origin by next/font). */
+export const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  variable: '--font-bricolage',
+  display: 'swap',
+});
+
+export const hanken = Hanken_Grotesk({
+  subsets: ['latin'],
+  variable: '--font-hanken',
+  display: 'swap',
+});
 
 /** All fonts are self-hosted (Fontshare ITF FFL and SIL OFL). See src/fonts/README.md. */
 
@@ -44,6 +59,14 @@ export const tiroDevanagari = localFont({
   preload: false,
 });
 
-export const fontVariables = [clash, generalSans, instrumentSerif, jetbrainsMono, tiroDevanagari]
+export const fontVariables = [
+  bricolage,
+  hanken,
+  clash,
+  generalSans,
+  instrumentSerif,
+  jetbrainsMono,
+  tiroDevanagari,
+]
   .map((f) => f.variable)
   .join(' ');

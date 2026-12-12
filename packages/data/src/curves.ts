@@ -47,6 +47,14 @@ export const HOURS = {
   metro: { from: 11, to: 47 }, // 5:30 AM – 11:30 PM
   bus: { from: 10, to: 47 }, // 5:00 AM – 11:30 PM
   museum: { from: 20, to: 36 }, // 10:00 AM – 6:00 PM
+  /** ASI sites, stepwells, forts: sunrise to sunset, 6:00 AM to 6:00 PM. */
+  heritage: { from: 12, to: 36 },
+  /** Palaces open as museums, 9:30 AM to 5:00 PM. */
+  palace: { from: 19, to: 34 },
+  /** Lakefronts like Kankaria and Sursagar stay open into the evening, 5:00 AM to 11:00 PM. */
+  lake: { from: 10, to: 46 },
+  /** Ahmedabad Metro runs about 6:30 AM to 10:30 PM. */
+  ahmedabadMetro: { from: 13, to: 45 },
 } as const satisfies Record<string, SlotWindow>;
 
 const withHours = (c: Curves, open: SlotWindow): Curves => ({
@@ -221,6 +229,59 @@ export const PROFILES = {
       ],
     ),
     HOURS.museum,
+  ),
+  /** Heritage sites: tour groups late morning, a bigger golden-hour crowd, packed on weekends. */
+  heritage: withHours(
+    curves(
+      [
+        { at: 10.5, width: 1.8, height: 0.34 },
+        { at: 16.5, width: 1.3, height: 0.4 },
+      ],
+      [
+        { at: 11, width: 2.2, height: 0.58 },
+        { at: 16.5, width: 1.4, height: 0.7 },
+      ],
+    ),
+    HOURS.heritage,
+  ),
+  /** Palaces: museum-like, with weekend family visits. */
+  palace: withHours(
+    curves(
+      [{ at: 12.5, width: 2, height: 0.36 }],
+      [
+        { at: 11.5, width: 1.6, height: 0.6 },
+        { at: 15, width: 1.5, height: 0.62 },
+      ],
+    ),
+    HOURS.palace,
+  ),
+  /** Lakefronts: morning walkers, then families and food stalls after sunset. */
+  lake: withHours(
+    curves(
+      [
+        { at: 6.75, width: 0.9, height: 0.36 },
+        { at: 19.25, width: 1.5, height: 0.55 },
+      ],
+      [
+        { at: 7, width: 1, height: 0.38 },
+        { at: 19, width: 1.6, height: 0.8 },
+      ],
+    ),
+    HOURS.lake,
+  ),
+  /** Hills, forests and sanctuaries: early starts (safaris, treks) and a sunset point crowd. */
+  nature: withHours(
+    curves(
+      [
+        { at: 7.5, width: 1.3, height: 0.4 },
+        { at: 16.5, width: 1.4, height: 0.38 },
+      ],
+      [
+        { at: 8, width: 1.6, height: 0.62 },
+        { at: 16.5, width: 1.6, height: 0.66 },
+      ],
+    ),
+    HOURS.heritage,
   ),
   /** Stadiums only fill on match days, which the baseline cannot know: kept low and flat. */
   stadium: curves([{ at: 19, width: 2, height: 0.22 }], [{ at: 18, width: 2.5, height: 0.3 }]),

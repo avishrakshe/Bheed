@@ -8,6 +8,8 @@ import type { NextConfig } from 'next';
  *           scripts/mobile.mjs, which sets src/app/api aside for the export.
  */
 const mobile = process.env.BHEED_TARGET === 'mobile';
+/** BHEED_TARGET=static: the website as a static export for S3 + CloudFront (scripts/aws.mjs). */
+const exported = mobile || process.env.BHEED_TARGET === 'static';
 
 const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
@@ -17,7 +19,7 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
-  ...(mobile ? { output: 'export' as const } : {}),
+  ...(exported ? { output: 'export' as const } : {}),
   trailingSlash: true,
   reactStrictMode: true,
   poweredByHeader: false,
@@ -25,7 +27,7 @@ const config: NextConfig = {
   transpilePackages: ['@bheed/core', '@bheed/data', '@bheed/api'],
   eslint: { ignoreDuringBuilds: true },
   env: { NEXT_PUBLIC_BHEED_TARGET: mobile ? 'mobile' : 'web' },
-  ...(mobile
+  ...(exported
     ? {}
     : {
         async headers() {

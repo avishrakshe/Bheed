@@ -7,8 +7,10 @@ Description: >
 Parameters:
   AllowedOrigins:
     Type: CommaDelimitedList
-    Default: http://localhost:3000
-    Description: Browser origins allowed by CORS (the Amplify domain and localhost).
+    Default: '*'
+    Description: >
+      Browser origins allowed by CORS. The API is public, anonymous and cookieless, and the Android
+      app calls it from https://localhost, so "*" is the default.
   TrafficProvider:
     Type: String
     AllowedValues: [typical, amazon]
@@ -20,6 +22,15 @@ Parameters:
   MonthlyBudgetUsd:
     Type: Number
     Default: 1
+  InstagramToken:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Instagram Graph API long-lived token (instagram_basic). Empty turns live reels off.
+  InstagramUserId:
+    Type: String
+    Default: ''
+    Description: Instagram Business or Creator account id used for hashtag search.
 
 Conditions:
   UseAmazonLocation: !Equals [!Ref TrafficProvider, amazon]
@@ -89,16 +100,16 @@ Resources:
                 Action: geo-routes:CalculateRoutes
                 Resource: !Sub arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default
           - !Ref AWS::NoValue
+      Environment:
+        Variables:
+          IG_ACCESS_TOKEN: !Ref InstagramToken
+          IG_USER_ID: !Ref InstagramUserId
       Events:
-        Cities: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /cities, Method: GET } }
-        Places: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /places, Method: GET } }
-        Forecast:
-          { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /forecast, Method: GET } }
-        Stats: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /stats, Method: GET } }
-        Journey:
-          { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /journey, Method: POST } }
-        Report: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /report, Method: POST } }
-        Plan: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: /plan, Method: POST } }
+        # One greedy route: the router in the Lambda knows every path (/cities, /places, /place,
+        # /hidden, /reels, /map, /forecast, /stats, /journey, /report, /plan), with or without a
+        # trailing slash, and answers 404 for anything else.
+        Get: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: GET } }
+        Post: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: POST } }
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -130,6 +141,91 @@ Resources:
     Properties:
       LogGroupName: /aws/lambda/bheed-refresh
       RetentionInDays: 14
+
+  # ---------- Website: static export in a private S3 bucket behind CloudFront ----------
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+
+  WebOriginAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AWS::StackName}-web
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Next exports /app/ as app/index.html: map directory URLs to their index file.
+  WebIndexFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AWS::StackName}-index
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Directory URLs to index.html
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+          if (uri.endsWith('/')) request.uri = uri + 'index.html';
+          else if (uri.lastIndexOf('.') < uri.lastIndexOf('/')) request.uri = uri + '/index.html';
+          return request;
+        }
+
+  WebDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Bheed website
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        DefaultRootObject: index.html
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt WebOriginAccess.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          # Managed CachingOptimized and SecurityHeadersPolicy.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt WebIndexFunction.FunctionMetadata.FunctionARN
+        CustomErrorResponses:
+          - { ErrorCode: 403, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
+          - { ErrorCode: 404, ResponseCode: 404, ResponsePagePath: /404.html, ErrorCachingMinTTL: 60 }
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${WebBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}
 
   AlertTopic:
     Type: AWS::SNS::Topic
@@ -215,8 +311,15 @@ Resources:
 
 Outputs:
   ApiUrl:
-    Description: Set this as NEXT_PUBLIC_API_URL in Amplify.
+    Description: The API base URL (NEXT_PUBLIC_API_URL for the website and BHEED_API_URL for Android).
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  WebUrl:
+    Description: The website on CloudFront.
+    Value: !Sub https://${WebDistribution.DomainName}
+  WebBucketName:
+    Value: !Ref WebBucket
+  WebDistributionId:
+    Value: !Ref WebDistribution
   TableName:
     Value: !Ref BheedTable
   DashboardUrl:

@@ -1,0 +1,351 @@
+'use client';
+
+/* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
+import { slotDate, slotKeyAt } from '@bheed/core';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { ErrorState, Loading } from '@/components/ui/States';
+import { api, type Photo } from '@/lib/api';
+import { clockLabel, LEVEL_COLOR, pct, timeLabel } from '@/lib/format';
+import { useI18n } from '@/lib/i18n';
+import {
+  directionsUrl,
+  instagramTagUrl,
+  KIND_ICON,
+  sharePlace,
+  useSaved,
+} from '@/lib/places';
+import { useAsync } from '@/lib/useAsync';
+import styles from './app.module.css';
+import { DayTimeline } from './DayTimeline';
+import { reveal, spring } from './motion';
+
+/** Full-resolution viewer: the 3840 px rendition (or the original when smaller). */
+function Lightbox({ photo, onClose }: { photo: Photo; onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <motion.div
+      className={styles.lightbox}
+      role="dialog"
+      aria-modal="true"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      // Tap the photo or the dark area to close; the credit bar stays readable.
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target === e.currentTarget || target.tagName === 'IMG') onClose();
+      }}
+    >
+      <motion.img
+        src={photo.full}
+        alt={photo.title}
+        referrerPolicy="no-referrer"
+        initial={{ scale: 0.94 }}
+        animate={{ scale: 1 }}
+        transition={spring}
+      />
+      <div className={styles.lightboxBar}>
+        <span>
+          {t('place.photoCredit', { author: photo.author, license: photo.license })}
+        </span>
+        <button type="button" className={styles.roundBtn} onClick={onClose} aria-label={t('place.close')}>
+          ✕
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+export function PlaceDetail({
+  id,
+  onClose,
+  onPlan,
+}: {
+  id: string;
+  onClose: () => void;
+  onPlan: (id: string) => void;
+}) {
+  const { t, lang } = useI18n();
+  const { state, retry } = useAsync(() => api.place(id), [id]);
+  const today = slotDate(slotKeyAt(new Date()));
+  const forecast = useAsync(
+    () => (state.status === 'success' && state.data.forecast ? api.forecast(id, today) : Promise.resolve(null)),
+    [id, today, state.status],
+  );
+  const { isSaved, toggle } = useSaved();
+  const [index, setIndex] = useState(0);
+  const [zoom, setZoom] = useState<Photo | null>(null);
+  const [more, setMore] = useState(false);
+  const track = useRef<HTMLDivElement>(null);
+
+  // Escape closes the viewer, then the page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (zoom) setZoom(null);
+      else onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom, onClose]);
+
+  const place = state.status === 'success' ? state.data : null;
+  const photos = place?.photos ?? [];
+
+  const now = slotKeyAt(new Date());
+  const slots = forecast.state.status === 'success' && forecast.state.data ? forecast.state.data.slots : [];
+  const current = slots.find((s) => s.slot === now);
+  const quietest = slots
+    .filter((s) => s.slot >= now && s.occ > 0.02)
+    .sort((a, b) => a.occ - b.occ)[0];
+
+  return (
+    <motion.div
+      className={styles.detail}
+      role="dialog"
+      aria-modal="true"
+      aria-label={place?.name ?? ''}
+      initial={{ y: '100%' }}
+      animate={{ y: 0 }}
+      exit={{ y: '100%' }}
+      transition={spring}
+    >
+      <div className={styles.detailInner}>
+        <div className={styles.gallery}>
+          {photos.length > 0 ? (
+            <div
+              ref={track}
+              className={styles.galleryTrack}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                setIndex(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+              }}
+            >
+              {photos.map((p, i) => (
+                <button key={p.title} type="button" onClick={() => setZoom(p)} aria-label={t('place.viewFull')}>
+                  <img
+                    src={p.large}
+                    alt={i === 0 ? (place?.name ?? '') : ''}
+                    loading={i < 2 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                  />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.photoEmpty} aria-hidden="true">
+              {place ? KIND_ICON[place.kind] : ''}
+            </div>
+          )}
+          <div className={styles.galleryShade} />
+          <div className={styles.galleryTop}>
+            <button type="button" className={styles.roundBtn} onClick={onClose} aria-label={t('place.close')}>
+              ←
+            </button>
+            {place ? (
+              <span style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className={styles.roundBtn}
+                  aria-label={t('place.share')}
+                  onClick={() =>
+                    void sharePlace(
+                      place.name,
+                      place.description ?? '',
+                      place.wikipedia ?? directionsUrl(place.lat, place.lng),
+                    )
+                  }
+                >
+                  ↗
+                </button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.85 }}
+                  className={`${styles.roundBtn} ${isSaved(place.id) ? styles.roundBtnOn : ''}`}
+                  aria-pressed={isSaved(place.id)}
+                  aria-label={isSaved(place.id) ? t('place.saved') : t('place.save')}
+                  onClick={() => toggle(place.id)}
+                >
+                  {isSaved(place.id) ? '♥' : '♡'}
+                </motion.button>
+              </span>
+            ) : null}
+          </div>
+          {photos.length > 1 ? (
+            <div className={styles.galleryDots} aria-hidden="true">
+              {photos.map((p, i) => (
+                <span key={p.title} className={i === index ? styles.galleryDotOn : undefined} />
+              ))}
+            </div>
+          ) : null}
+          {photos[index] ? (
+            <span className={styles.credit}>
+              {t('place.photoCredit', { author: photos[index].author, license: photos[index].license })}
+            </span>
+          ) : null}
+        </div>
+
+        <div className={styles.detailBody}>
+          {state.status === 'error' ? (
+            <ErrorState message={state.error.message} retryLabel={t('state.retry')} onRetry={retry} />
+          ) : !place ? (
+            <Loading label={t('state.loading')} lines={5} />
+          ) : (
+            <>
+              <motion.div className={styles.detailTitle} {...reveal}>
+                <div className={styles.tagRow}>
+                  <span className={styles.tag}>
+                    {KIND_ICON[place.kind]} {t(`kind.${place.kind}`)}
+                  </span>
+                  {place.hidden ? (
+                    <span className={`${styles.tag} ${styles.tagGem}`}>💎 {t('place.hiddenGem')}</span>
+                  ) : null}
+                  {place.cityName ? <span className={styles.tag}>📍 {place.cityName}</span> : null}
+                </div>
+                <h1>{lang === 'gu' && place.nameGu ? place.nameGu : place.name}</h1>
+                {place.nameGu && lang !== 'gu' ? (
+                  <p className="gu" lang="gu">
+                    {place.nameGu}
+                  </p>
+                ) : null}
+                {place.description ? <p className={styles.hint}>{place.description}</p> : null}
+              </motion.div>
+
+              {place.forecast ? (
+                <motion.div className={styles.statGrid} {...reveal}>
+                  <div className={styles.stat}>
+                    <span className={styles.eyebrow}>{t('place.now')}</span>
+                    {current && current.occ > 0.02 ? (
+                      <strong>
+                        <i className={styles.dot} style={{ background: LEVEL_COLOR[current.level] }} />
+                        {t(`street.${current.level}`)}
+                      </strong>
+                    ) : (
+                      <strong>{slots.length ? t('place.closedNow') : '…'}</strong>
+                    )}
+                    {current && current.occ > 0.02 ? (
+                      <span className={styles.hint}>{pct(current.occ)}</span>
+                    ) : null}
+                  </div>
+                  <div className={styles.stat}>
+                    <span className={styles.eyebrow}>{t('place.bestTime')}</span>
+                    <strong>{quietest ? timeLabel(quietest.slot) : '…'}</strong>
+                    {quietest ? <span className={styles.hint}>{pct(quietest.occ)}</span> : null}
+                  </div>
+                </motion.div>
+              ) : (
+                <p className={styles.hint}>{t('place.noForecast')}</p>
+              )}
+
+              {place.open ? (
+                <p className={styles.hint}>
+                  🕘{' '}
+                  {t('place.hours', {
+                    from: clockLabel(place.open.from * 30),
+                    to: clockLabel(place.open.to * 30),
+                  })}
+                </p>
+              ) : null}
+
+              <motion.div className={styles.actionRow} {...reveal}>
+                {place.forecast ? (
+                  <button type="button" className="btn btn-primary" onClick={() => onPlan(place.id)}>
+                    {t('place.plan')}
+                  </button>
+                ) : (
+                  <a
+                    className="btn btn-primary"
+                    href={directionsUrl(place.lat, place.lng)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('place.directions')}
+                  </a>
+                )}
+                {place.forecast ? (
+                  <a
+                    className="btn"
+                    href={directionsUrl(place.lat, place.lng)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={t('place.directions')}
+                  >
+                    🧭
+                  </a>
+                ) : null}
+                <a
+                  className="btn"
+                  href={instagramTagUrl(place.tags[0] ?? 'gujarattourism')}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={t('place.instagram', { tag: place.tags[0] ?? '' })}
+                >
+                  📸
+                </a>
+              </motion.div>
+
+              {place.summary ? (
+                <motion.div className={styles.about} {...reveal}>
+                  <h2 className={styles.sectionTitle}>{t('place.about')}</h2>
+                  <p className={more ? undefined : styles.clamp}>{place.summary}</p>
+                  <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                    {!more && place.summary.length > 260 ? (
+                      <button type="button" className={styles.linkBtn} onClick={() => setMore(true)}>
+                        …
+                      </button>
+                    ) : null}
+                    {place.wikipedia ? (
+                      <a className={styles.linkBtn} href={place.wikipedia} target="_blank" rel="noreferrer">
+                        {t('place.wikipedia')} ↗
+                      </a>
+                    ) : null}
+                  </div>
+                </motion.div>
+              ) : null}
+
+              {place.forecast ? (
+                <motion.div {...reveal}>
+                  <DayTimeline id={place.id} name={place.name} date={today} />
+                </motion.div>
+              ) : null}
+
+              <motion.a
+                className={styles.linkBtn}
+                href={instagramTagUrl(place.tags[0] ?? 'gujarattourism')}
+                target="_blank"
+                rel="noreferrer"
+                {...reveal}
+              >
+                📸 {t('place.instagram', { tag: place.tags[0] ?? '' })} ↗
+              </motion.a>
+
+              {photos.length > 0 ? (
+                <div className={styles.credits}>
+                  <strong>{t('place.credits')}</strong>
+                  {photos.map((p) => (
+                    <span key={p.title}>
+                      <a href={p.page} target="_blank" rel="noreferrer">
+                        {p.title}
+                      </a>{' '}
+                      · {p.author} ·{' '}
+                      {p.licenseUrl ? (
+                        <a href={p.licenseUrl} target="_blank" rel="noreferrer">
+                          {p.license}
+                        </a>
+                      ) : (
+                        p.license
+                      )}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+      <AnimatePresence>{zoom ? <Lightbox photo={zoom} onClose={() => setZoom(null)} /> : null}</AnimatePresence>
+    </motion.div>
+  );
+}

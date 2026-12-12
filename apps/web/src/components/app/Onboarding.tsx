@@ -1,15 +1,17 @@
 'use client';
 
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import styles from './app.module.css';
+import { spring } from './motion';
 
 const KEY = 'bheed.onboarded';
 
 const STEPS: { icon: string; title: MessageKey; body: MessageKey }[] = [
-  { icon: '👥', title: 'onboard.1.title', body: 'onboard.1.body' },
-  { icon: '🚆🚌🚲', title: 'onboard.2.title', body: 'onboard.2.body' },
-  { icon: '🗺️', title: 'onboard.3.title', body: 'onboard.3.body' },
+  { icon: '🕰️', title: 'onboard.1.title', body: 'onboard.1.body' },
+  { icon: '🧭', title: 'onboard.2.title', body: 'onboard.2.body' },
+  { icon: '🎞️', title: 'onboard.3.title', body: 'onboard.3.body' },
   { icon: '🎟️', title: 'onboard.4.title', body: 'onboard.4.body' },
 ];
 
@@ -22,7 +24,7 @@ export function needsOnboarding(): boolean {
   }
 }
 
-/** Four short cards that say what Bheed does, shown on first launch and from Settings. */
+/** Four short cards that say what Bheed does, shown on first launch and from More. */
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const { t } = useI18n();
   const [step, setStep] = useState(0);
@@ -39,18 +41,43 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className={styles.onboard} role="dialog" aria-modal="true" aria-labelledby="onboard-title">
-      <div className={styles.onboardCard}>
+    <motion.div
+      className={styles.onboard}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboard-title"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      <motion.div
+        className={styles.onboardCard}
+        initial={{ y: 60, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: 60, opacity: 0 }}
+        transition={spring}
+      >
         <button type="button" className={`btn btn-quiet ${styles.onboardSkip}`} onClick={finish}>
           {t('onboard.skip')}
         </button>
-        <p className={styles.onboardIcon} aria-hidden="true">
-          {current.icon}
-        </p>
-        <h1 id="onboard-title" className={styles.onboardTitle}>
-          {t(current.title)}
-        </h1>
-        <p className={styles.onboardBody}>{t(current.body)}</p>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={step}
+            style={{ display: 'grid', gap: 14, gridRow: '1 / 4', alignContent: 'start' }}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ duration: 0.22 }}
+          >
+            <p className={styles.onboardIcon} aria-hidden="true">
+              {current.icon}
+            </p>
+            <h1 id="onboard-title" className={styles.onboardTitle}>
+              {t(current.title)}
+            </h1>
+            <p className={styles.onboardBody}>{t(current.body)}</p>
+          </motion.div>
+        </AnimatePresence>
         <div className={styles.onboardDots} aria-hidden="true">
           {STEPS.map((s, i) => (
             <span key={s.title} className={i === step ? styles.onboardDotOn : undefined} />
@@ -58,12 +85,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         </div>
         <button
           type="button"
-          className={`btn btn-red ${styles.submit}`}
+          className={`btn btn-primary ${styles.submit}`}
           onClick={() => (last ? finish() : setStep(step + 1))}
         >
           {last ? t('onboard.start') : t('onboard.next')}
         </button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

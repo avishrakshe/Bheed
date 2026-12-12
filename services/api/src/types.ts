@@ -11,6 +11,11 @@ export type MapResponse = Awaited<ReturnType<Service['cityMap']>>;
 export type JourneyResponse = Awaited<ReturnType<Service['journey']>>;
 export type ReportResponse = Awaited<ReturnType<Service['report']>>;
 export type PlanResponse = Awaited<ReturnType<Service['plan']>>;
+export type PlaceResponse = ReturnType<Service['placeDetail']>;
+export type HiddenResponse = ReturnType<Service['hiddenSpots']>;
+export type ReelsResponse = Awaited<ReturnType<Service['instagram']>>;
+export type { Reel } from './instagram';
+export type { Photo } from '@bheed/data';
 
 export interface ErrorResponse {
   error: { code: string; message: string; details?: { path: string; message: string }[] };

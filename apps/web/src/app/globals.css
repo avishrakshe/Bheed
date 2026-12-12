@@ -222,6 +222,164 @@ em.accent,
   pointer-events: none;
 }
 
+/* ------------------------------------------------------------------------------------------
+   The app (explore, planner, map, reels): an old Gujarat travel journal. Aged paper, sepia ink,
+   sindoor red, Ajrakh indigo and marigold; serif headings, typewriter labels, letterpress
+   buttons. Scoped to .app-theme so the story site keeps its newsprint look.
+   ------------------------------------------------------------------------------------------ */
+.app-theme {
+  --bg: #f3ebdd;
+  --surface: #fbf6ee;
+  --surface-2: #e9dfcf;
+  --text: #12100e;
+  --muted: #6b6158;
+  --line: #dcd0bd;
+  --primary: #c8281e;
+  --primary-2: #dd3a2e;
+  --primary-soft: #f6d9d4;
+  --indigo: #26221e;
+  --marigold: #f2b705;
+  --teal: #2d655d;
+  --saffron: var(--marigold);
+  --shadow-sm: 0 1px 2px rgba(18, 16, 14, 0.06), 0 4px 12px -6px rgba(18, 16, 14, 0.18);
+  --shadow-md: 0 2px 4px rgba(18, 16, 14, 0.05), 0 14px 30px -16px rgba(18, 16, 14, 0.35);
+  --shadow-lg: 0 4px 10px rgba(18, 16, 14, 0.06), 0 30px 60px -28px rgba(18, 16, 14, 0.5);
+  --press: var(--shadow-sm);
+  --radius: 16px;
+  --radius-lg: 24px;
+  /* The crowd scale. */
+  --local-green: #3f8f4f;
+  --kaali-peeli: #e0a100;
+  --dusk: #e0662a;
+  --avoid: #c8281e;
+  --ink: var(--text);
+  --ink-soft: var(--muted);
+  --sea: var(--indigo);
+  --best-red: var(--primary);
+  --paper: var(--bg);
+  --paper-2: var(--surface-2);
+  --paper-3: var(--line);
+  --shadow-paper: var(--shadow-md);
+  --shadow-lift: var(--shadow-lg);
+  --display: var(--font-bricolage), 'Noto Sans Gujarati', system-ui, sans-serif;
+  --body: var(--font-hanken), 'Noto Sans Gujarati', system-ui, sans-serif;
+  --mono: var(--font-hanken), 'Noto Sans Gujarati', system-ui, sans-serif;
+  --photo-tone: none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+body:has(.app-theme) {
+  background: #f3ebdd;
+}
+
+/* No paper grain in the app. */
+body:has(.app-theme)::after {
+  display: none;
+}
+
+.app-theme h1,
+.app-theme h2,
+.app-theme h3 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.app-theme h1 em,
+.app-theme h2 em {
+  font-style: normal;
+  color: var(--primary);
+}
+
+/* Pill buttons, as on the website. */
+.app-theme .btn {
+  --btn-bg: var(--surface);
+  --btn-fg: var(--text);
+  min-height: 48px;
+  padding: 0.65em 1.35em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: none;
+  font-weight: 700;
+  transition:
+    transform 0.15s var(--ease),
+    background 0.2s;
+}
+
+.app-theme .btn:hover {
+  transform: translateY(-1px);
+}
+
+.app-theme .btn:active {
+  transform: scale(0.97);
+}
+
+.app-theme .btn-red,
+.app-theme .btn-primary {
+  --btn-bg: var(--primary);
+  --btn-fg: #f7f2ea;
+  border-color: var(--primary);
+}
+
+.app-theme .btn-yellow {
+  --btn-bg: var(--marigold);
+  border-color: var(--marigold);
+}
+
+.app-theme .btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-decoration: none;
+  color: var(--primary);
+}
+
+.app-theme .btn-quiet:hover,
+.app-theme .btn-quiet:active {
+  transform: none;
+  box-shadow: none;
+}
+
+.app-theme :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.app-theme select,
+.app-theme input[type='search'],
+.app-theme input[type='text'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+  transition: border-color 0.2s;
+}
+
+.app-theme select:focus,
+.app-theme input[type='search']:focus,
+.app-theme input[type='text']:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.app-theme input[type='range'] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.gu {
+  font-family: 'Noto Sans Gujarati', 'Shruti', var(--body);
+  letter-spacing: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,5 +1,6 @@
 import { epochSeconds, slotKeyAt } from '@bheed/core';
 import { createApp } from './app';
+import { reelsFromEnv } from './instagram';
 import { jsonLogger } from './log';
 import { createService } from './service';
 import { MemoryStore } from './store/memory';
@@ -42,11 +43,12 @@ export function createVercelApi({
   const store: Store = redis ? new RedisStore(redis) : new MemoryStore(now);
   if (!redis)
     log.warn('store_memory', { reason: 'no Upstash Redis credentials; data is not kept' });
-  const app = createApp(createService({ store, traffic: typicalTraffic, now }), log);
+  const reels = reelsFromEnv(env, { store, log, now });
+  const app = createApp(createService({ store, traffic: typicalTraffic, now, reels }), log);
 
   let lastWeatherCheck = 0;
   async function keepWeatherFresh(): Promise<void> {
-    const weather = await store.getWeather('mumbai');
+    const weather = await store.getWeather('vadodara');
     const age = weather ? now().getTime() - Date.parse(weather.updatedAt) : Infinity;
     if (age < WEATHER_MAX_AGE_MS) return;
     // One refresh per half hour across all instances.

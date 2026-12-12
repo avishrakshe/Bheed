@@ -44,7 +44,10 @@ describe('weather refresh', () => {
           ),
     ) as unknown as typeof fetch;
     const updated = await refreshWeather(store, silentLogger, () => NOON_SATURDAY, flaky);
-    expect(updated).toEqual(['bengaluru', 'chennai', 'hyderabad', 'mumbai', 'pune']);
+    // Every live and starter city except Delhi (latitude 28.x), whose request failed.
+    for (const id of ['bengaluru', 'mumbai', 'pune', 'vadodara', 'ahmedabad', 'bhuj', 'saputara'])
+      expect(updated, id).toContain(id);
+    expect(updated).not.toContain('delhi');
     const mumbai = await store.getWeather('mumbai');
     expect(mumbai?.rainByHour['2026-11-28T18']).toBe(5);
     expect(mumbai?.holidays).toContain('2027-01-26');

@@ -10,11 +10,12 @@ import { api, type JourneyResponse } from '@/lib/api';
 import { deviceId } from '@/lib/device';
 import { arrivalLabel, clockLabel, duration, pct, timeLabel } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
-import { DICTIONARIES } from '@/lib/i18n';
+import { DICTIONARIES, type MessageKey } from '@/lib/i18n';
 import { crowdLabelKey, levelLabelKey } from '@/lib/modes';
 import styles from '../story.module.css';
 
-const EN = DICTIONARIES.en;
+/** English is complete (every key), unlike the other dictionaries. */
+const EN = DICTIONARIES.en as Record<MessageKey, string>;
 
 const DESTINATIONS = [
   { id: 'juhu-beach', name: 'Juhu Beach' },

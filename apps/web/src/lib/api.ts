@@ -2,10 +2,13 @@ import type {
   CitiesResponse,
   ErrorResponse,
   ForecastResponse,
+  HiddenResponse,
   JourneyResponse,
   MapResponse,
+  PlaceResponse,
   PlacesResponse,
   PlanResponse,
+  ReelsResponse,
   ReportResponse,
   Stats,
 } from '@bheed/api/types';
@@ -14,9 +17,14 @@ import type { LatLng, Mode, ReportLevel } from '@bheed/core';
 export type {
   CitiesResponse,
   ForecastResponse,
+  HiddenResponse,
   JourneyResponse,
   MapResponse,
+  Photo,
+  PlaceResponse,
   PlacesResponse,
+  Reel,
+  ReelsResponse,
   Stats,
 } from '@bheed/api/types';
 export type { OptionView, SlotView } from '@bheed/api/types';
@@ -76,6 +84,10 @@ export const api = {
       `/forecast/?id=${encodeURIComponent(id)}&date=${encodeURIComponent(date)}`,
     ),
   stats: () => request<Stats>('/stats/'),
+  place: (id: string) => request<PlaceResponse>(`/place/?id=${encodeURIComponent(id)}`),
+  hidden: (cityId?: string) =>
+    request<HiddenResponse>(cityId ? `/hidden/?cityId=${encodeURIComponent(cityId)}` : '/hidden/'),
+  reels: (tag: string) => request<ReelsResponse>(`/reels/?tag=${encodeURIComponent(tag)}`),
   map: (cityId: string, hours = 12) =>
     request<MapResponse>(`/map/?cityId=${encodeURIComponent(cityId)}&hours=${hours}`),
   journey: (body: {

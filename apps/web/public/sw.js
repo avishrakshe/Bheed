@@ -1,6 +1,6 @@
 // Bheed service worker: offline app shell, cache-first static assets, network-first pages.
 // API calls are never cached here: crowd data must be fresh or clearly unavailable.
-const VERSION = 'bheed-v1';
+const VERSION = 'bheed-v2';
 const SHELL = ['/app/', '/', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {

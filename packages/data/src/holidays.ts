@@ -11,6 +11,24 @@ const STATE_BY_CITY: Record<string, readonly string[]> = {
   pune: ['05-01'],
   bengaluru: ['11-01'], // Karnataka Rajyotsava
   delhi: [],
+  // Gujarat Day (Gujarat Sthapana Divas)
+  ...Object.fromEntries(
+    [
+      'vadodara',
+      'ahmedabad',
+      'surat',
+      'rajkot',
+      'bhavnagar',
+      'junagadh',
+      'somnath',
+      'dwarka',
+      'bhuj',
+      'patan',
+      'jamnagar',
+      'ektanagar',
+      'saputara',
+    ].map((id) => [id, ['05-01']]),
+  ),
 };
 
 /** Gazetted movable holidays, YYYY-MM-DD, by city. */

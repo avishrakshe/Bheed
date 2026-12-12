@@ -29,12 +29,6 @@ export function stopsOf(places: PlacesResponse): StopOption[] {
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function groupByState(cities: CityRow[]): [string, CityRow[]][] {
-  const groups = new Map<string, CityRow[]>();
-  for (const city of cities) groups.set(city.state, [...(groups.get(city.state) ?? []), city]);
-  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
-}
-
 const locate = (): Promise<GeolocationPosition> =>
   new Promise((resolve, reject) =>
     navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -88,31 +82,6 @@ export function SearchForm({
     }
   }
 
-  async function detectCity() {
-    setGeoMessage(null);
-    setLocating(true);
-    try {
-      const { coords } = await locate();
-      const point = { lat: coords.latitude, lng: coords.longitude };
-      const nearest = cities
-        .filter((c) => c.status !== 'coming_soon')
-        .map((c) => ({ c, km: haversineKm(point, c) }))
-        .sort((a, b) => a.km - b.km)[0];
-      if (nearest && nearest.km < 80)
-        onChange({
-          ...value,
-          cityId: nearest.c.id,
-          destinationId: '',
-          origin: { kind: 'current', point },
-        });
-      else setGeoMessage(t('search.originFar', { city: city?.name ?? '' }));
-    } catch {
-      setGeoMessage(t('search.locationDenied'));
-    } finally {
-      setLocating(false);
-    }
-  }
-
   const originReady = value.origin.kind === 'stop' || value.origin.point !== null;
   const chosenModes = availableModes(value.modes, city?.modes ?? []);
   const canSubmit = originReady && value.destinationId !== '' && chosenModes.length > 0 && !busy;
@@ -129,43 +98,7 @@ export function SearchForm({
         <p className={styles.subtitle}>{t('search.subtitle')}</p>
       </div>
 
-      <div className={styles.field}>
-        <label htmlFor="city">{t('search.city')}</label>
-        <div className={styles.row}>
-          <select
-            id="city"
-            value={value.cityId}
-            onChange={(e) =>
-              onChange({
-                ...value,
-                cityId: e.target.value,
-                destinationId: '',
-                origin: { kind: 'current', point: null },
-              })
-            }
-          >
-            {groupByState(cities).map(([state, rows]) => (
-              <optgroup key={state} label={state}>
-                {rows.map((c) => (
-                  <option key={c.id} value={c.id} disabled={c.status === 'coming_soon'}>
-                    {c.name}
-                    {c.status === 'coming_soon' ? ` (${t('city.soon')})` : ''}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <button type="button" className="btn" onClick={detectCity} disabled={locating}>
-            {t('search.cityDetect')}
-          </button>
-        </div>
-        {city ? (
-          <p className={styles.hint}>
-            {city.status === 'live' ? t('city.live') : t('city.starter')}
-          </p>
-        ) : null}
-      </div>
-
+      <div className={styles.formCard}>
       <div className={styles.field}>
         <label htmlFor="from">{t('search.from')}</label>
         <select
@@ -196,11 +129,11 @@ export function SearchForm({
         {value.origin.kind === 'current' && value.origin.point === null ? (
           <button
             type="button"
-            className={`btn btn-quiet ${styles.inlineBtn}`}
+            className={`btn ${styles.inlineBtn}`}
             onClick={locateMe}
             disabled={locating}
           >
-            {locating ? t('search.locating') : t('search.fromCurrent')}
+            📍 {locating ? t('search.locating') : t('search.locateMe')}
           </button>
         ) : null}
         {geoMessage ? (
@@ -221,20 +154,23 @@ export function SearchForm({
           <option value="" disabled>
             {t('search.toPlaceholder')}
           </option>
-          {places.places.map((p) => (
+          {places.places.filter((p) => p.kind !== 'station').map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
         </select>
       </div>
+      </div>
 
-      <fieldset className={styles.field}>
-        <legend>{t('search.travel')}</legend>
+      <fieldset className={`${styles.field} ${styles.formCard}`}>
+        <legend className="visually-hidden">{t('search.travel')}</legend>
+        <p className={styles.sectionTitle} aria-hidden="true">{t('search.travel')}</p>
         <p className={styles.hint}>{t('search.travelHint')}</p>
         <div className={styles.travel}>
-          {TRAVEL_CHOICES.map((mode) => {
-            const available = modeAvailable(mode, city?.modes ?? []);
+          {/* Only what this city has: no greyed-out choices to read past. */}
+          {TRAVEL_CHOICES.filter((mode) => modeAvailable(mode, city?.modes ?? [])).map((mode) => {
+            const available = true;
             const on = available && value.modes.includes(mode);
             return (
               <button
@@ -265,6 +201,7 @@ export function SearchForm({
         ) : null}
       </fieldset>
 
+      <div className={styles.formCard}>
       <fieldset className={styles.field}>
         <legend>{t('search.when')}</legend>
         <div className={styles.segmented}>
@@ -323,11 +260,12 @@ export function SearchForm({
           ))}
         </div>
       </div>
+      </div>
 
       <p id="search-help" className="visually-hidden">
         {t('result.why')}
       </p>
-      <button type="submit" className={`btn btn-red ${styles.submit}`} disabled={!canSubmit}>
+      <button type="submit" className={`btn btn-primary ${styles.submit}`} disabled={!canSubmit}>
         {busy ? t('state.loading') : t('search.submit')}
       </button>
     </form>

@@ -188,6 +188,20 @@ export class DynamoStore implements Store {
     );
   }
 
+  async getCache<T>(key: string): Promise<T | null> {
+    const item = await this.get('META', `CACHE#${key}`);
+    return item ? (item.value as T) : null;
+  }
+
+  async putCache<T>(key: string, value: T, ttl: number): Promise<void> {
+    await this.doc.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { PK: 'META', SK: `CACHE#${key}`, value, ttl },
+      }),
+    );
+  }
+
   async getStats(): Promise<Stats> {
     const item = await this.get('META', 'STATS');
     return {

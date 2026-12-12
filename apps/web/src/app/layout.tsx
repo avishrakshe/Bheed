@@ -20,13 +20,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Bheed: everyone had the same idea',
     description:
-      'Be the one who didn’t. Crowd-aware journeys for Mumbai, with advice that stays true.',
+      'Be the one who didn’t. Crowd-aware trips across Gujarat and Mumbai, with advice that stays true.',
     type: 'website',
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#f3ebdd',
+  themeColor: '#12100e',
   width: 'device-width',
   initialScale: 1,
 };

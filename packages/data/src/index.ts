@@ -8,6 +8,14 @@ export { CORRIDORS } from './corridors';
 export { PLACES } from './places';
 export { PROFILES, HOURS, gaussianCurve, closedOutside, type Peak } from './curves';
 export { holidaysFor, EXTRA_HOLIDAYS } from './holidays';
+export {
+  GUJARAT,
+  HIDDEN_SPOTS,
+  HIDDEN_HASHTAGS,
+  getMedia,
+  type Photo,
+  type PlaceMedia,
+} from './gujarat';
 
 const placeById = new Map(PLACES.map((p) => [p.id, p]));
 const corridorById = new Map(CORRIDORS.map((c) => [c.id, c]));

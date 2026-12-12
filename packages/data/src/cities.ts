@@ -1,10 +1,28 @@
 import type { City } from '@bheed/core';
 
 /**
- * Mumbai ships fully. Delhi, Bengaluru, Pune, Hyderabad and Chennai are "starter" cities: road traffic, weather and
- * typical patterns only. The rest are listed as coming soon.
+ * Gujarat is the focus: Vadodara (city buses) and Ahmedabad–Gandhinagar (metro) are live, and the
+ * heritage and pilgrimage towns are "starter" cities: road traffic, weather and typical patterns.
+ * Mumbai ships fully; the other metros are starters; the rest are listed as coming soon.
  */
+const GUJARAT_CITIES: readonly City[] = [
+  { id: 'vadodara', name: 'Vadodara', lat: 22.3072, lng: 73.1812, modes: ['bus', 'road'], status: 'live' },
+  { id: 'ahmedabad', name: 'Ahmedabad & Gandhinagar', lat: 23.0225, lng: 72.5714, modes: ['metro', 'road'], status: 'live' },
+  { id: 'surat', name: 'Surat', lat: 21.1702, lng: 72.8311, modes: ['road'], status: 'starter' },
+  { id: 'rajkot', name: 'Rajkot', lat: 22.3039, lng: 70.8022, modes: ['road'], status: 'starter' },
+  { id: 'bhavnagar', name: 'Bhavnagar & Palitana', lat: 21.7645, lng: 72.1519, modes: ['road'], status: 'starter' },
+  { id: 'junagadh', name: 'Junagadh, Girnar & Gir', lat: 21.5222, lng: 70.4579, modes: ['road'], status: 'starter' },
+  { id: 'somnath', name: 'Somnath', lat: 20.888, lng: 70.401, modes: ['road'], status: 'starter' },
+  { id: 'dwarka', name: 'Dwarka', lat: 22.2394, lng: 68.9678, modes: ['road'], status: 'starter' },
+  { id: 'bhuj', name: 'Bhuj & Kutch', lat: 23.242, lng: 69.6669, modes: ['road'], status: 'starter' },
+  { id: 'patan', name: 'Patan & Modhera', lat: 23.8493, lng: 72.1266, modes: ['road'], status: 'starter' },
+  { id: 'jamnagar', name: 'Jamnagar', lat: 22.4707, lng: 70.0577, modes: ['road'], status: 'starter' },
+  { id: 'ektanagar', name: 'Ekta Nagar (Statue of Unity)', lat: 21.838, lng: 73.7191, modes: ['road'], status: 'starter' },
+  { id: 'saputara', name: 'Saputara', lat: 20.5797, lng: 73.7467, modes: ['road'], status: 'starter' },
+].map((city) => ({ ...city, state: 'Gujarat' }) as City);
+
 export const CITIES: readonly City[] = [
+  ...GUJARAT_CITIES,
   {
     id: 'mumbai',
     name: 'Mumbai',
@@ -76,15 +94,6 @@ export const CITIES: readonly City[] = [
     lng: 78.4867,
     modes: ['road'],
     status: 'starter',
-  },
-  {
-    id: 'ahmedabad',
-    name: 'Ahmedabad',
-    state: 'Gujarat',
-    lat: 23.0225,
-    lng: 72.5714,
-    modes: [],
-    status: 'coming_soon',
   },
   {
     id: 'jaipur',

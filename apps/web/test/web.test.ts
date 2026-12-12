@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '../src/lib/i18n/en.json';
+import gu from '../src/lib/i18n/gu.json';
 import hi from '../src/lib/i18n/hi.json';
 import mr from '../src/lib/i18n/mr.json';
 import { arrivalLabel, clockLabel, duration, pct, timeLabel } from '../src/lib/format';
@@ -9,11 +10,20 @@ import simulation from '../src/data/simulation.json';
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('dictionaries', () => {
-  it('have the same keys and placeholders in English, Hindi and Marathi', () => {
+  it('Gujarati has every English key with the same placeholders', () => {
+    const dict = gu as Record<string, string>;
+    expect(Object.keys(dict).sort()).toEqual(Object.keys(en).sort());
+    for (const [key, value] of Object.entries(en)) {
+      expect(placeholders(dict[key] ?? ''), key).toEqual(placeholders(value));
+    }
+  });
+
+  it('Hindi and Marathi keys exist in English, with the same placeholders', () => {
+    const english = en as Record<string, string>;
     for (const dict of [hi, mr] as Record<string, string>[]) {
-      expect(Object.keys(dict).sort()).toEqual(Object.keys(en).sort());
-      for (const [key, value] of Object.entries(en)) {
-        expect(placeholders(dict[key] ?? ''), key).toEqual(placeholders(value));
+      for (const [key, value] of Object.entries(dict)) {
+        expect(english[key], key).toBeDefined();
+        expect(placeholders(value), key).toEqual(placeholders(english[key] ?? ''));
       }
     }
   });

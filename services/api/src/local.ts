@@ -4,6 +4,7 @@
  */
 import { createServer } from 'node:http';
 import { createApp } from './app';
+import { reelsFromEnv } from './instagram';
 import { jsonLogger } from './log';
 import { createService } from './service';
 import { MemoryStore } from './store/memory';
@@ -16,7 +17,8 @@ const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const now = () => new Date();
 const log = jsonLogger({ service: 'bheed-api-local' });
 const store = new MemoryStore(now);
-const app = createApp(createService({ store, traffic: typicalTraffic, now }), log);
+const reels = reelsFromEnv(process.env, { store, log, now });
+const app = createApp(createService({ store, traffic: typicalTraffic, now, reels }), log);
 
 const server = createServer(async (req, res) => {
   const origin = req.headers.origin ?? '';

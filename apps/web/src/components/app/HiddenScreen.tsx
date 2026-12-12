@@ -16,15 +16,26 @@ import {
 } from '@/lib/reels';
 import styles from './app.module.css';
 
-/** Instagram's embed: a 54 px creator bar, the reel at 4:5, then a 44 px "View more" bar. */
+/**
+ * Instagram's embed: a 54 px creator bar, a 4:5 media box, then a 44 px "View more on
+ * Instagram" bar. A 9:16 reel fills the media box's height, which leaves black bars on
+ * both sides. The card is cut to the video alone: the iframe is shifted up past the
+ * creator bar and sideways past the bars. The creator is credited under the reel.
+ */
 const EMBED_HEAD = 54;
-const EMBED_FOOT = 44;
 const EMBED_RATIO = 1.25;
-/** Room under the player for the title, credit and buttons. */
-const CAPTION = 150;
+/** Width of a 9:16 video inside the media box, as a share of the embed's width. */
+const VIDEO_SHARE = (EMBED_RATIO * 9) / 16;
+/**
+ * Instagram lays the embed out for widths from 326 px to 540 px, so it is always laid out
+ * at this width and scaled to fit the slide.
+ */
+const EMBED_W = 400;
+/** Room under the player for the place, title and buttons, plus the gaps around them. */
+const CAPTION = 128;
 const LIVE_TAG = 'hiddengemsofgujarat';
-/** Space kept clear at the bottom for the floating tab bar and the note under the feed. */
-const TAB_BAR = 118;
+/** Space kept clear at the bottom for the floating tab bar. */
+const TAB_BAR = 96;
 
 interface City {
   id: string;
@@ -66,25 +77,45 @@ function useFeed(count: number) {
   return { root, active, size };
 }
 
-/** Widest player that still leaves room for the caption inside one slide. */
-function playerWidth({ w, h }: { w: number; h: number }): number {
-  const byWidth = w - 24;
-  const byHeight = (h - CAPTION - EMBED_HEAD - EMBED_FOOT - 24) / EMBED_RATIO;
-  return Math.max(220, Math.floor(Math.min(byWidth, byHeight, 420)));
+interface Player {
+  /** Size of the visible card: the video alone. */
+  cardW: number;
+  cardH: number;
+  /** How much the embed is scaled, and where it sits so only the video shows. */
+  scale: number;
+  left: number;
+  top: number;
+}
+
+/** Largest 9:16 card that fits one slide together with its caption, so nothing is cut off. */
+function player({ w, h }: { w: number; h: number }): Player {
+  const videoH = EMBED_W * EMBED_RATIO;
+  const videoW = EMBED_W * VIDEO_SHARE;
+  const target = Math.max(240, Math.min(h - CAPTION, ((w - 32) * 16) / 9));
+  const scale = target / videoH;
+  // Two pixels in from every edge, so no sliver of the black bars shows.
+  const inset = 2;
+  return {
+    cardW: Math.floor(videoW * scale) - inset * 2,
+    cardH: Math.floor(videoH * scale) - inset * 2,
+    scale,
+    left: -(((EMBED_W - videoW) / 2) * scale + inset),
+    top: -(EMBED_HEAD * scale + inset),
+  };
 }
 
 function ReelSlide({
   reel,
   i,
   mounted,
-  width,
+  size,
   cityName,
   onOpen,
 }: {
   reel: CuratedReel;
   i: number;
   mounted: boolean;
-  width: number;
+  size: Player;
   cityName: string | null;
   onOpen: (id: string) => void;
 }) {
@@ -93,11 +124,10 @@ function ReelSlide({
   const [loaded, setLoaded] = useState(false);
   const saveId = `reel:${reel.code}`;
   const saved = isSaved(saveId);
-  const height = Math.round(EMBED_HEAD + width * EMBED_RATIO + EMBED_FOOT);
 
   return (
     <article className={styles.slide} data-i={i} aria-label={reel.title}>
-      <div className={styles.reelFrame} style={{ width, height }}>
+      <div className={styles.reelFrame} style={{ width: size.cardW, height: size.cardH }}>
         {!loaded ? (
           <div className={styles.reelLoading} aria-hidden="true">
             {t('reels.loading')}
@@ -107,27 +137,37 @@ function ReelSlide({
             <iframe
               src={reelEmbedUrl(reel.code)}
               title={t('reels.frameTitle', { creator: reel.creator })}
-              width={width}
-              height={height + 200}
+              width={EMBED_W}
+              height={Math.round(EMBED_HEAD + EMBED_W * EMBED_RATIO + 240)}
               scrolling="no"
               allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; web-share"
               allowFullScreen
               loading="lazy"
               onLoad={() => setLoaded(true)}
-              style={{ opacity: loaded ? 1 : 0 }}
+              style={{
+                opacity: loaded ? 1 : 0,
+                left: size.left,
+                top: size.top,
+                transform: `scale(${size.scale})`,
+                transformOrigin: '0 0',
+              }}
             />
           ) : null}
       </div>
 
       <div className={styles.reelCaption}>
-        <span className={styles.reelPlace}>📍 {cityName ?? t('hidden.gujarat')}</span>
-        <h2>{reel.title}</h2>
         <span className={styles.reelBy}>
-          {t('reels.by')}{' '}
-          <a href={`https://www.instagram.com/${reel.creator}/`} target="_blank" rel="noreferrer">
-            @{reel.creator}
-          </a>
+          <b className={styles.reelPlace}>📍 {cityName ?? t('hidden.gujarat')}</b>
+          {reel.creator ? (
+            <>
+              {' · '}
+              <a href={`https://www.instagram.com/${reel.creator}/`} target="_blank" rel="noreferrer">
+                @{reel.creator}
+              </a>
+            </>
+          ) : null}
         </span>
+        <h2>{reel.title}</h2>
         <div className={styles.reelActions}>
           <motion.button
             type="button"
@@ -208,7 +248,7 @@ export function HiddenScreen({
     return onlyHere ? ordered.filter((r) => r.cityId === cityId) : ordered;
   }, [cityId, live, onlyHere]);
   const { root, active, size } = useFeed(reels.length);
-  const width = playerWidth(size);
+  const fit = player(size);
 
   useEffect(() => {
     root.current?.scrollTo({ top: 0 });
@@ -217,11 +257,9 @@ export function HiddenScreen({
   return (
     <section className={styles.reelsScreen} aria-labelledby="reels-title">
       <div className={styles.reelsTop}>
-        <span className={styles.kicker}>{t('reels.kicker')}</span>
         <h1 id="reels-title" className={styles.screenTitle}>
           {t('reels.title')} <em>{t('reels.titleAccent')}</em>
         </h1>
-        <p className={styles.subtitle}>{t('reels.subtitle')}</p>
         <div className={styles.chips} role="tablist">
           <button
             type="button"
@@ -252,13 +290,12 @@ export function HiddenScreen({
             reel={reel}
             i={i}
             mounted={Math.abs(i - active) <= 1}
-            width={width}
+            size={fit}
             cityName={cityName(reel.cityId)}
             onOpen={onOpen}
           />
         ))}
       </div>
-      <p className={styles.reelsNote}>{t('reels.note')}</p>
     </section>
   );
 }

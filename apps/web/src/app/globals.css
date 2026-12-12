@@ -223,47 +223,52 @@ em.accent,
 }
 
 /* ------------------------------------------------------------------------------------------
-   The app (explore, planner, map, reels): an old Gujarat travel journal. Aged paper, sepia ink,
-   sindoor red, Ajrakh indigo and marigold; serif headings, typewriter labels, letterpress
-   buttons. Scoped to .app-theme so the story site keeps its newsprint look.
+   The app (explore, planner, map, reels): red, white and black only. White canvas, near-black
+   ink, one signal red. The crowd scale runs from black (quiet) through red (packed), so the
+   data stays inside the palette. Scoped to .app-theme so the story site keeps its own look.
    ------------------------------------------------------------------------------------------ */
 .app-theme {
-  --bg: #f3ebdd;
-  --surface: #fbf6ee;
-  --surface-2: #e9dfcf;
-  --text: #12100e;
-  --muted: #6b6158;
-  --line: #dcd0bd;
-  --primary: #c8281e;
-  --primary-2: #dd3a2e;
-  --primary-soft: #f6d9d4;
-  --indigo: #26221e;
-  --marigold: #f2b705;
-  --teal: #2d655d;
-  --saffron: var(--marigold);
-  --shadow-sm: 0 1px 2px rgba(18, 16, 14, 0.06), 0 4px 12px -6px rgba(18, 16, 14, 0.18);
-  --shadow-md: 0 2px 4px rgba(18, 16, 14, 0.05), 0 14px 30px -16px rgba(18, 16, 14, 0.35);
-  --shadow-lg: 0 4px 10px rgba(18, 16, 14, 0.06), 0 30px 60px -28px rgba(18, 16, 14, 0.5);
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --surface-3: #e9e9e9;
+  --text: #0c0c0d;
+  --muted: #6d6d72;
+  --faint: #a1a1a6;
+  --line: #ebebeb;
+  --line-strong: #d9d9d9;
+  --primary: #e1251b;
+  --primary-2: #c41d14;
+  --primary-soft: #fdeceb;
+  --black: #0c0c0d;
+  --black-2: #1b1b1d;
+  --indigo: var(--black);
+  --marigold: var(--primary);
+  --teal: var(--black);
+  --saffron: var(--primary);
+  --shadow-sm: 0 1px 2px rgba(12, 12, 13, 0.06), 0 2px 8px -2px rgba(12, 12, 13, 0.08);
+  --shadow-md: 0 2px 6px rgba(12, 12, 13, 0.05), 0 16px 32px -18px rgba(12, 12, 13, 0.28);
+  --shadow-lg: 0 6px 16px rgba(12, 12, 13, 0.06), 0 32px 64px -30px rgba(12, 12, 13, 0.45);
   --press: var(--shadow-sm);
-  --radius: 16px;
-  --radius-lg: 24px;
-  /* The crowd scale. */
-  --local-green: #3f8f4f;
-  --kaali-peeli: #e0a100;
-  --dusk: #e0662a;
-  --avoid: #c8281e;
+  --radius: 18px;
+  --radius-lg: 28px;
+  /* The crowd scale: quiet is ink, busier is redder. */
+  --local-green: #0c0c0d;
+  --kaali-peeli: #f3a3a0;
+  --dusk: #e1251b;
+  --avoid: #8c0d08;
   --ink: var(--text);
   --ink-soft: var(--muted);
-  --sea: var(--indigo);
+  --sea: var(--black);
   --best-red: var(--primary);
   --paper: var(--bg);
   --paper-2: var(--surface-2);
-  --paper-3: var(--line);
+  --paper-3: var(--surface-3);
   --shadow-paper: var(--shadow-md);
   --shadow-lift: var(--shadow-lg);
-  --display: var(--font-bricolage), 'Noto Sans Gujarati', system-ui, sans-serif;
-  --body: var(--font-hanken), 'Noto Sans Gujarati', system-ui, sans-serif;
-  --mono: var(--font-hanken), 'Noto Sans Gujarati', system-ui, sans-serif;
+  --display: var(--font-display), 'Noto Sans Gujarati', var(--font-deva), system-ui, sans-serif;
+  --body: var(--font-body), 'Noto Sans Gujarati', var(--font-deva), system-ui, sans-serif;
+  --mono: var(--font-body), 'Noto Sans Gujarati', var(--font-deva), system-ui, sans-serif;
   --photo-tone: none;
   background: var(--bg);
   color: var(--text);
@@ -273,7 +278,7 @@ em.accent,
 }
 
 body:has(.app-theme) {
-  background: #f3ebdd;
+  background: #ffffff;
 }
 
 /* No paper grain in the app. */
@@ -285,9 +290,9 @@ body:has(.app-theme)::after {
 .app-theme h2,
 .app-theme h3 {
   font-family: var(--display);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
 }
 
 .app-theme h1 em,
@@ -296,23 +301,31 @@ body:has(.app-theme)::after {
   color: var(--primary);
 }
 
-/* Pill buttons, as on the website. */
+/* Pill buttons: white outlined, red primary, black strong. */
 .app-theme .btn {
   --btn-bg: var(--surface);
   --btn-fg: var(--text);
   min-height: 48px;
-  padding: 0.65em 1.35em;
-  border: 1px solid var(--line);
+  padding: 0.65em 1.3em;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   box-shadow: none;
-  font-weight: 700;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.005em;
   transition:
-    transform 0.15s var(--ease),
-    background 0.2s;
+    transform 0.18s var(--ease),
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.app-theme .btn svg {
+  flex: none;
 }
 
 .app-theme .btn:hover {
-  transform: translateY(-1px);
+  transform: none;
+  border-color: var(--text);
 }
 
 .app-theme .btn:active {
@@ -322,13 +335,21 @@ body:has(.app-theme)::after {
 .app-theme .btn-red,
 .app-theme .btn-primary {
   --btn-bg: var(--primary);
-  --btn-fg: #f7f2ea;
+  --btn-fg: #ffffff;
   border-color: var(--primary);
 }
 
+.app-theme .btn-red:hover,
+.app-theme .btn-primary:hover {
+  --btn-bg: var(--primary-2);
+  border-color: var(--primary-2);
+}
+
+.app-theme .btn-dark,
 .app-theme .btn-yellow {
-  --btn-bg: var(--marigold);
-  border-color: var(--marigold);
+  --btn-bg: var(--black);
+  --btn-fg: #ffffff;
+  border-color: var(--black);
 }
 
 .app-theme .btn-quiet {
@@ -354,25 +375,97 @@ body:has(.app-theme)::after {
 .app-theme input[type='search'],
 .app-theme input[type='text'] {
   width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  min-height: 50px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--surface-2);
   color: var(--text);
   box-shadow: none;
-  transition: border-color 0.2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.app-theme select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230c0c0d' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px;
+  text-overflow: ellipsis;
 }
 
 .app-theme select:focus,
 .app-theme input[type='search']:focus,
 .app-theme input[type='text']:focus {
-  border-color: var(--primary);
+  border-color: var(--text);
+  background-color: var(--surface);
   outline: none;
 }
 
+/* Range sliders: a thin ink track, a red fill (set by --fill) and a white thumb ringed in red. */
 .app-theme input[type='range'] {
+  --fill: 50%;
   width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.app-theme input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--primary) 0 var(--fill),
+    var(--surface-3) var(--fill) 100%
+  );
+}
+
+.app-theme input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+}
+
+.app-theme input[type='range']::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.app-theme input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--primary);
+  box-shadow: 0 2px 8px rgba(12, 12, 13, 0.25);
+  transition: transform 0.15s var(--ease);
+}
+
+.app-theme input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.app-theme input[type='range']::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--primary);
+  box-shadow: 0 2px 8px rgba(12, 12, 13, 0.25);
+}
+
+.app-theme input[type='checkbox'] {
   accent-color: var(--primary);
 }
 .gu {

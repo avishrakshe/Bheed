@@ -2,6 +2,7 @@
 
 import { haversineKm } from '@bheed/core';
 import { motion } from 'framer-motion';
+import { LocateFixed } from 'lucide-react';
 import { useState } from 'react';
 import type { CitiesResponse } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
@@ -82,7 +83,8 @@ export function CityPicker({
             {t('city.pick')}
           </h2>
           <button type="button" className="btn btn-quiet" onClick={nearest} disabled={locating}>
-            📍 {locating ? t('search.locating') : t('search.cityDetect')}
+            <LocateFixed size={17} strokeWidth={2} aria-hidden="true" />
+            {locating ? t('search.locating') : t('search.cityDetect')}
           </button>
         </div>
         {message ? (
@@ -101,7 +103,10 @@ export function CityPicker({
             >
               <strong>{c.name}</strong>
               {c.status === 'live' ? (
-                <span className={styles.cityLive}>● {t('city.live')}</span>
+                <span className={styles.cityLive}>
+                  <i aria-hidden="true" />
+                  {t('city.live')}
+                </span>
               ) : (
                 <span>{t('city.gujarat')}</span>
               )}

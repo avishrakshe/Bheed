@@ -1,6 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
+import { Clapperboard, Clock, Route, Ticket, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import styles from './app.module.css';
@@ -8,11 +9,11 @@ import { spring } from './motion';
 
 const KEY = 'bheed.onboarded';
 
-const STEPS: { icon: string; title: MessageKey; body: MessageKey }[] = [
-  { icon: '🕰️', title: 'onboard.1.title', body: 'onboard.1.body' },
-  { icon: '🧭', title: 'onboard.2.title', body: 'onboard.2.body' },
-  { icon: '🎞️', title: 'onboard.3.title', body: 'onboard.3.body' },
-  { icon: '🎟️', title: 'onboard.4.title', body: 'onboard.4.body' },
+const STEPS: { Icon: LucideIcon; title: MessageKey; body: MessageKey }[] = [
+  { Icon: Clock, title: 'onboard.1.title', body: 'onboard.1.body' },
+  { Icon: Route, title: 'onboard.2.title', body: 'onboard.2.body' },
+  { Icon: Clapperboard, title: 'onboard.3.title', body: 'onboard.3.body' },
+  { Icon: Ticket, title: 'onboard.4.title', body: 'onboard.4.body' },
 ];
 
 /** True on the first visit, until the intro is finished or skipped. */
@@ -70,7 +71,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             transition={{ duration: 0.22 }}
           >
             <p className={styles.onboardIcon} aria-hidden="true">
-              {current.icon}
+              <current.Icon size={36} strokeWidth={1.6} />
             </p>
             <h1 id="onboard-title" className={styles.onboardTitle}>
               {t(current.title)}

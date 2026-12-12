@@ -3,15 +3,28 @@
 /* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
 import { slotDate, slotKeyAt } from '@bheed/core';
 import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Camera,
+  Clock,
+  Gem,
+  Heart,
+  MapPin,
+  Navigation,
+  Share2,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ErrorState, Loading } from '@/components/ui/States';
 import { api, type Photo } from '@/lib/api';
 import { clockLabel, LEVEL_COLOR, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { directionsUrl, instagramTagUrl, KIND_ICON, sharePlace, useSaved } from '@/lib/places';
+import { directionsUrl, instagramTagUrl, sharePlace, useSaved } from '@/lib/places';
 import { useAsync } from '@/lib/useAsync';
 import styles from './app.module.css';
 import { DayTimeline } from './DayTimeline';
+import { KindIcon } from './icons';
 import { reveal, spring } from './motion';
 
 /** Full-resolution viewer: the 3840 px rendition (or the original when smaller). */
@@ -47,7 +60,7 @@ function Lightbox({ photo, onClose }: { photo: Photo; onClose: () => void }) {
           onClick={onClose}
           aria-label={t('place.close')}
         >
-          ✕
+          <X size={18} strokeWidth={2.2} />
         </button>
       </div>
     </motion.div>
@@ -142,7 +155,7 @@ export function PlaceDetail({
             </div>
           ) : (
             <div className={styles.photoEmpty} aria-hidden="true">
-              {place ? KIND_ICON[place.kind] : ''}
+              {place ? <KindIcon kind={place.kind} size={44} /> : null}
             </div>
           )}
           <div className={styles.galleryShade} />
@@ -153,7 +166,7 @@ export function PlaceDetail({
               onClick={onClose}
               aria-label={t('place.close')}
             >
-              ←
+              <ArrowLeft size={20} strokeWidth={2} />
             </button>
             {place ? (
               <span style={{ display: 'flex', gap: 8 }}>
@@ -169,7 +182,7 @@ export function PlaceDetail({
                     )
                   }
                 >
-                  ↗
+                  <Share2 size={18} strokeWidth={2} />
                 </button>
                 <motion.button
                   type="button"
@@ -179,7 +192,11 @@ export function PlaceDetail({
                   aria-label={isSaved(place.id) ? t('place.saved') : t('place.save')}
                   onClick={() => toggle(place.id)}
                 >
-                  {isSaved(place.id) ? '♥' : '♡'}
+                  <Heart
+                    size={19}
+                    strokeWidth={2}
+                    fill={isSaved(place.id) ? 'currentColor' : 'none'}
+                  />
                 </motion.button>
               </span>
             ) : null}
@@ -215,14 +232,18 @@ export function PlaceDetail({
               <motion.div className={styles.detailTitle} {...reveal}>
                 <div className={styles.tagRow}>
                   <span className={styles.tag}>
-                    {KIND_ICON[place.kind]} {t(`kind.${place.kind}`)}
+                    <KindIcon kind={place.kind} size={14} /> {t(`kind.${place.kind}`)}
                   </span>
                   {place.hidden ? (
                     <span className={`${styles.tag} ${styles.tagGem}`}>
-                      💎 {t('place.hiddenGem')}
+                      <Gem size={13} strokeWidth={2} aria-hidden="true" /> {t('place.hiddenGem')}
                     </span>
                   ) : null}
-                  {place.cityName ? <span className={styles.tag}>📍 {place.cityName}</span> : null}
+                  {place.cityName ? (
+                    <span className={styles.tag}>
+                      <MapPin size={13} strokeWidth={2} aria-hidden="true" /> {place.cityName}
+                    </span>
+                  ) : null}
                 </div>
                 <h1>{lang === 'gu' && place.nameGu ? place.nameGu : place.name}</h1>
                 {place.nameGu && lang !== 'gu' ? (
@@ -263,8 +284,8 @@ export function PlaceDetail({
               )}
 
               {place.open ? (
-                <p className={styles.hint}>
-                  🕘{' '}
+                <p className={styles.hours}>
+                  <Clock size={16} strokeWidth={1.9} aria-hidden="true" />
                   {t('place.hours', {
                     from: clockLabel(place.open.from * 30),
                     to: clockLabel(place.open.to * 30),
@@ -299,7 +320,7 @@ export function PlaceDetail({
                     rel="noreferrer"
                     aria-label={t('place.directions')}
                   >
-                    🧭
+                    <Navigation size={19} strokeWidth={1.9} />
                   </a>
                 ) : null}
                 <a
@@ -309,7 +330,7 @@ export function PlaceDetail({
                   rel="noreferrer"
                   aria-label={t('place.instagram', { tag: place.tags[0] ?? '' })}
                 >
-                  📸
+                  <Camera size={19} strokeWidth={1.9} />
                 </a>
               </motion.div>
 
@@ -334,7 +355,8 @@ export function PlaceDetail({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {t('place.wikipedia')} ↗
+                        {t('place.wikipedia')}
+                        <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
                       </a>
                     ) : null}
                   </div>
@@ -354,7 +376,9 @@ export function PlaceDetail({
                 rel="noreferrer"
                 {...reveal}
               >
-                📸 {t('place.instagram', { tag: place.tags[0] ?? '' })} ↗
+                <Camera size={16} strokeWidth={1.9} aria-hidden="true" />
+                {t('place.instagram', { tag: place.tags[0] ?? '' })}
+                <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
               </motion.a>
 
               {photos.length > 0 ? (

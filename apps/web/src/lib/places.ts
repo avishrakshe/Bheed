@@ -2,56 +2,24 @@ import type { PlaceKind } from '@bheed/core';
 import { useCallback, useEffect, useState } from 'react';
 import type { MessageKey } from './i18n';
 
-/** One glyph per kind of place, used where there is no photo yet. */
-export const KIND_ICON: Record<PlaceKind, string> = {
-  beach: '🏖️',
-  mall: '🛍️',
-  park: '🌳',
-  market: '🧺',
-  temple: '🛕',
-  stadium: '🏟️',
-  station: '🚉',
-  monument: '🏛️',
-  museum: '🖼️',
-  palace: '🏰',
-  fort: '🏯',
-  stepwell: '🪜',
-  lake: '🌊',
-  nature: '⛰️',
-  mosque: '🕌',
-  heritage: '🏺',
-};
-
 /** The Explore filter chips and which kinds each one shows. */
 export const CATEGORIES: {
   id: string;
   key: MessageKey;
-  icon: string;
   kinds: PlaceKind[] | null;
 }[] = [
-  { id: 'all', key: 'explore.cat.all', icon: '✦', kinds: null },
+  { id: 'all', key: 'explore.cat.all', kinds: null },
   {
     id: 'heritage',
     key: 'explore.cat.heritage',
-    icon: '🏛️',
     kinds: ['heritage', 'monument', 'stepwell', 'fort', 'palace', 'mosque'],
   },
-  { id: 'temple', key: 'explore.cat.temple', icon: '🛕', kinds: ['temple', 'mosque'] },
-  { id: 'royal', key: 'explore.cat.royal', icon: '👑', kinds: ['palace', 'fort'] },
-  { id: 'stepwell', key: 'explore.cat.stepwell', icon: '🏺', kinds: ['stepwell'] },
-  {
-    id: 'nature',
-    key: 'explore.cat.nature',
-    icon: '🪷',
-    kinds: ['lake', 'nature', 'park', 'beach'],
-  },
-  { id: 'museum', key: 'explore.cat.museum', icon: '🖼️', kinds: ['museum'] },
-  {
-    id: 'city',
-    key: 'explore.cat.city',
-    icon: '🧺',
-    kinds: ['market', 'mall', 'stadium', 'station'],
-  },
+  { id: 'temple', key: 'explore.cat.temple', kinds: ['temple', 'mosque'] },
+  { id: 'royal', key: 'explore.cat.royal', kinds: ['palace', 'fort'] },
+  { id: 'stepwell', key: 'explore.cat.stepwell', kinds: ['stepwell'] },
+  { id: 'nature', key: 'explore.cat.nature', kinds: ['lake', 'nature', 'park', 'beach'] },
+  { id: 'museum', key: 'explore.cat.museum', kinds: ['museum'] },
+  { id: 'city', key: 'explore.cat.city', kinds: ['market', 'mall', 'stadium', 'station'] },
 ];
 
 const SAVED_KEY = 'bheed.saved';

@@ -14,7 +14,7 @@ export function Ticket({
   title: ReactNode;
   rows: { label: string; value: ReactNode }[];
   stub?: ReactNode;
-  tone?: 'paper' | 'yellow' | 'red';
+  tone?: 'paper' | 'yellow' | 'red' | 'ink';
   footer?: ReactNode;
 }) {
   return (

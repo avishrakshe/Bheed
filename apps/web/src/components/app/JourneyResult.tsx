@@ -2,6 +2,7 @@
 
 import { slotDate } from '@bheed/core';
 import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, CalendarDays, Check, CloudRain } from 'lucide-react';
 import { useState } from 'react';
 import { CrowdChip } from '@/components/ui/CrowdChip';
 import { Ticket } from '@/components/ui/Ticket';
@@ -9,9 +10,11 @@ import { api, ApiError, type JourneyResponse, type OptionView } from '@/lib/api'
 import { deviceId } from '@/lib/device';
 import { arrivalLabel, duration, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { crowdLabelKey, levelLabelKey, MODE_ICON } from '@/lib/modes';
+import { crowdLabelKey, levelLabelKey } from '@/lib/modes';
 import styles from './app.module.css';
 import { DayTimeline } from './DayTimeline';
+import { ModeIcon } from './icons';
+import { reveal, revealAt } from './motion';
 
 type GoingState = 'idle' | 'saving' | 'done' | 'already' | 'error';
 
@@ -54,21 +57,31 @@ function Verdict({ result }: { result: JourneyResponse }) {
       </h2>
       <p>{body}</p>
       {weather.rainMmPerHour >= 0.3 ? (
-        <p className={styles.verdictNote}>🌧 {t('verdict.rain', { mm: weather.rainMmPerHour })}</p>
+        <p className={styles.verdictNote}>
+          <CloudRain size={16} strokeWidth={1.9} aria-hidden="true" />
+          {t('verdict.rain', { mm: weather.rainMmPerHour })}
+        </p>
       ) : null}
-      {weather.holiday ? <p className={styles.verdictNote}>🎉 {t('verdict.holiday')}</p> : null}
+      {weather.holiday ? (
+        <p className={styles.verdictNote}>
+          <CalendarDays size={16} strokeWidth={1.9} aria-hidden="true" />
+          {t('verdict.holiday')}
+        </p>
+      ) : null}
     </section>
   );
 }
 
-function ModeCard({ option }: { option: OptionView }) {
+function ModeCard({ option, i }: { option: OptionView; i: number }) {
   const { t } = useI18n();
   const onFoot = option.mode === 'walk' || option.mode === 'cycle';
   return (
-    <li className={styles.modeCard}>
+    <motion.li className={styles.modeCard} {...revealAt(i)}>
       <div className={styles.modeHead}>
         <h3>
-          <span aria-hidden="true">{MODE_ICON[option.mode]} </span>
+          <span className={styles.modeIcon} aria-hidden="true">
+            <ModeIcon mode={option.mode} size={20} />
+          </span>
           {t(`mode.${option.mode}`)}
         </h3>
         <span className="mono">{duration(option.totalMins)}</span>
@@ -98,7 +111,7 @@ function ModeCard({ option }: { option: OptionView }) {
           ))}
         </ul>
       ) : null}
-    </li>
+    </motion.li>
   );
 }
 
@@ -128,12 +141,18 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
   return (
     <div className={styles.result}>
       <button type="button" className={`btn btn-quiet ${styles.back}`} onClick={onBack}>
-        ← {t('result.back')}
+        <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" /> {t('result.back')}
       </button>
 
       <Verdict result={result} />
 
-      <section className={styles.destCard} aria-labelledby="dest-title">
+      <motion.section
+        className={styles.destCard}
+        aria-labelledby="dest-title"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+      >
         <p className={styles.eyebrow}>{t('result.whenYouArrive')}</p>
         <h1 id="dest-title" className={styles.destTitle}>
           {t('result.destination', { place: destination.name })}
@@ -161,20 +180,24 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
             {t(`badge.${destination.badge}`)}
           </p>
         ) : null}
-      </section>
+      </motion.section>
 
       {suggestion ? (
-        <section aria-labelledby="suggestion-title" className={styles.suggestion}>
+        <motion.section
+          aria-labelledby="suggestion-title"
+          className={styles.suggestion}
+          {...reveal}
+        >
           <h2 id="suggestion-title" className={styles.sectionTitle}>
             {t('result.suggestion')}
           </h2>
           <Ticket
-            tone="yellow"
+            tone="ink"
             eyebrow={`Bheed · ${t(`mode.${suggestion.mode}`)}`}
             title={
               <>
                 {t('ticket.leave', { time: timeLabel(suggestion.depart) })} ·{' '}
-                {MODE_ICON[suggestion.mode]} {t(`mode.${suggestion.mode}`)}
+                <ModeIcon mode={suggestion.mode} size={22} /> {t(`mode.${suggestion.mode}`)}
               </>
             }
             rows={[
@@ -214,7 +237,9 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
                 !result.recorded || going === 'saving' || going === 'done' || going === 'already'
               }
             >
-              {going === 'done' || going === 'already' ? '✓ ' : ''}
+              {going === 'done' || going === 'already' ? (
+                <Check size={18} strokeWidth={2.4} aria-hidden="true" />
+              ) : null}
               {t('result.going')}
             </button>
             <button
@@ -245,7 +270,7 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
                   <li key={o.id} className={o.id === suggestion.id ? styles.timePicked : undefined}>
                     <span className="mono">{timeLabel(o.depart)}</span>
                     <span>
-                      {MODE_ICON[o.mode]} {t(`mode.${o.mode}`)}
+                      <ModeIcon mode={o.mode} size={16} /> {t(`mode.${o.mode}`)}
                     </span>
                     <CrowdChip
                       level={o.originLevel}
@@ -257,7 +282,7 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
               </motion.ol>
             ) : null}
           </AnimatePresence>
-        </section>
+        </motion.section>
       ) : (
         <p className={styles.warn}>
           {modes.length === 0 && result.query.modes.every((m) => m === 'walk' || m === 'cycle')
@@ -274,8 +299,8 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
             })}
           </h2>
           <ul className={styles.modes}>
-            {modes.map((option) => (
-              <ModeCard key={option.id} option={option} />
+            {modes.map((option, i) => (
+              <ModeCard key={option.id} option={option} i={i} />
             ))}
           </ul>
         </section>

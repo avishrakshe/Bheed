@@ -1,6 +1,17 @@
 'use client';
 
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ChevronDown,
+  Clapperboard,
+  Compass,
+  LayoutGrid,
+  Map as MapIcon,
+  MapPin,
+  Route,
+  type LucideIcon,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -36,67 +47,12 @@ const DEFAULT_CITY = 'vadodara';
 /** The app is Gujarat-first: other states stay in the data but are not offered here. */
 const STATE = 'Gujarat';
 
-const ICON = {
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-} as const;
-
-const TABS: { id: Tab; key: MessageKey; icon: React.ReactNode }[] = [
-  {
-    id: 'explore',
-    key: 'nav.explore',
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="9" {...ICON} />
-        <path d="M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z" {...ICON} />
-      </>
-    ),
-  },
-  {
-    id: 'plan',
-    key: 'nav.plan',
-    icon: (
-      <>
-        <circle cx="6" cy="18" r="2.5" {...ICON} />
-        <circle cx="18" cy="6" r="2.5" {...ICON} />
-        <path d="M8.5 18 H15 a3 3 0 0 0 0 -6 H9 a3 3 0 0 1 0 -6 H15.5" {...ICON} />
-      </>
-    ),
-  },
-  {
-    id: 'map',
-    key: 'nav.map',
-    icon: <path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z M9 4 V18 M15 6 V20" {...ICON} />,
-  },
-  {
-    id: 'hidden',
-    key: 'nav.hidden',
-    icon: (
-      <>
-        {/* A reel of film. */}
-        <circle cx="12" cy="12" r="9" {...ICON} />
-        <circle cx="12" cy="12" r="1.6" {...ICON} />
-        <circle cx="12" cy="6.8" r="2" {...ICON} />
-        <circle cx="12" cy="17.2" r="2" {...ICON} />
-        <circle cx="6.8" cy="12" r="2" {...ICON} />
-        <circle cx="17.2" cy="12" r="2" {...ICON} />
-      </>
-    ),
-  },
-  {
-    id: 'more',
-    key: 'nav.more',
-    icon: (
-      <>
-        <circle cx="5" cy="12" r="1.6" fill="currentColor" />
-        <circle cx="12" cy="12" r="1.6" fill="currentColor" />
-        <circle cx="19" cy="12" r="1.6" fill="currentColor" />
-      </>
-    ),
-  },
+const TABS: { id: Tab; key: MessageKey; Icon: LucideIcon }[] = [
+  { id: 'explore', key: 'nav.explore', Icon: Compass },
+  { id: 'plan', key: 'nav.plan', Icon: Route },
+  { id: 'map', key: 'nav.map', Icon: MapIcon },
+  { id: 'hidden', key: 'nav.hidden', Icon: Clapperboard },
+  { id: 'more', key: 'nav.more', Icon: LayoutGrid },
 ];
 
 function useOnline(): boolean {
@@ -324,7 +280,7 @@ function AppShell() {
             className={`btn btn-quiet ${styles.back}`}
             onClick={() => setReporting(false)}
           >
-            ← {t('more.title')}
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" /> {t('more.title')}
           </button>
           <ReportPanel places={placesData} preferredId={journey.result?.suggestion?.corridorId} />
         </div>
@@ -375,10 +331,7 @@ function AppShell() {
       <span className={styles.logoMark} aria-hidden="true">
         ભ
       </span>
-      <span className={styles.logoWord}>
-        Bheed
-        <small>est. Gujarat</small>
-      </span>
+      <span className={styles.logoWord}>Bheed</span>
     </>
   );
 
@@ -402,9 +355,9 @@ function AppShell() {
           aria-label={t('explore.changeCity')}
           disabled={gujarat.length === 0}
         >
-          <i aria-hidden="true" />
+          <MapPin size={16} strokeWidth={2} aria-hidden="true" />
           <span>{city?.name ?? '…'}</span>
-          <b aria-hidden="true">▾</b>
+          <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
         </button>
       </header>
       {!online ? <p className={styles.offline}>{t('state.offline')}</p> : null}
@@ -439,9 +392,7 @@ function AppShell() {
               {tab === item.id ? (
                 <motion.span layoutId="tab-pill" className={styles.tabPill} transition={spring} />
               ) : null}
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                {item.icon}
-              </svg>
+              <item.Icon size={21} strokeWidth={tab === item.id ? 2.1 : 1.75} aria-hidden="true" />
               <span>{t(item.key)}</span>
             </motion.button>
           ))}

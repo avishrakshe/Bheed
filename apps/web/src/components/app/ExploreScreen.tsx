@@ -1,14 +1,17 @@
 'use client';
 
 import { crowdLevel, inWindow, slotIndex, type CrowdLevel } from '@bheed/core';
-import { motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowUpRight, ChevronRight, Gem, Search } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { Loading } from '@/components/ui/States';
 import type { MapResponse, PlacesResponse } from '@/lib/api';
 import { LEVEL_COLOR, pct } from '@/lib/format';
 import { useI18n, type Lang } from '@/lib/i18n';
-import { CATEGORIES, KIND_ICON } from '@/lib/places';
+import { CATEGORIES } from '@/lib/places';
 import styles from './app.module.css';
+import { KindIcon } from './icons';
+import { reveal, revealAt } from './motion';
 import { PlacePhoto } from './PlacePhoto';
 
 type Place = PlacesResponse['places'][number];
@@ -34,74 +37,88 @@ function nowByPlace(map: MapResponse | null): Map<string, Now> {
   return out;
 }
 
-/** An old-fashioned glyph for the time of day. */
-function dayGlyph(hour: number): string {
-  if (hour >= 5 && hour < 11) return '☕';
-  if (hour >= 11 && hour < 16) return '☀️';
-  if (hour >= 16 && hour < 20) return '🪔';
-  return '🌙';
-}
-
-function LevelDot({ now }: { now: Now | undefined }) {
+/** A small crowd pill: a coloured dot and the word for the level. */
+function Crowd({ now, onPhoto = false }: { now: Now | undefined; onPhoto?: boolean }) {
   const { t } = useI18n();
   if (!now) return null;
-  if (!now.open) return <span className={styles.level}>{t('place.closedNow')}</span>;
+  const cls = `${styles.crowd} ${onPhoto ? styles.crowdOnPhoto : ''}`;
+  if (!now.open) return <span className={cls}>{t('place.closedNow')}</span>;
   return (
-    <span className={styles.level}>
+    <span className={cls}>
       <i className={styles.dot} style={{ background: LEVEL_COLOR[now.level] }} />
       {t(`street.${now.level}`)}
     </span>
   );
 }
 
-/** A round post-office cancellation mark with the city and today's date. */
-function Postmark({ city, date }: { city: string; date: string }) {
-  const label = `${city.toUpperCase()} ✦ GUJARAT ✦ `;
-  return (
-    <span className={styles.postmark} aria-hidden="true">
-      <svg viewBox="0 0 120 120" width="96" height="96">
-        <defs>
-          <path id="pm-ring" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0" />
-        </defs>
-        <circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" strokeWidth="2.5" />
-        <circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <text fontSize="11" fontWeight="700" letterSpacing="2.5" fill="currentColor">
-          <textPath href="#pm-ring">{label + label}</textPath>
-        </text>
-        <text x="60" y="58" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">
-          {date}
-        </text>
-        <text x="60" y="74" textAnchor="middle" fontSize="9" letterSpacing="2" fill="currentColor">
-          BHEED
-        </text>
-      </svg>
-    </span>
-  );
-}
-
 function SectionHead({
-  no,
   title,
   hint,
   aside,
 }: {
-  no: number;
   title: string;
   hint?: string;
   aside?: React.ReactNode;
 }) {
-  const { t } = useI18n();
   return (
-    <div className={styles.sectionHead}>
+    <motion.div className={styles.sectionHead} {...reveal}>
       <div>
-        <span className={styles.sectionNo}>
-          {t('explore.no')} {String(no).padStart(2, '0')}
-        </span>
         <h2 className={styles.sectionTitle}>{title}</h2>
         {hint ? <p className={styles.sectionHint}>{hint}</p> : null}
       </div>
       {aside}
-    </div>
+    </motion.div>
+  );
+}
+
+/** The featured place: a full-bleed photo that drifts slower than the page (parallax). */
+function Hero({
+  place,
+  now,
+  label,
+  name,
+  onOpen,
+}: {
+  place: Place;
+  now: Now | undefined;
+  label: string;
+  name: string;
+  onOpen: () => void;
+}) {
+  const { t } = useI18n();
+  const ref = useRef<HTMLButtonElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const y = useTransform(scrollYProgress, [0, 1], ['-9%', '9%']);
+  const textY = useTransform(scrollYProgress, [0.4, 1], ['0%', '-30%']);
+  return (
+    <motion.button
+      ref={ref}
+      type="button"
+      className={styles.hero}
+      onClick={onOpen}
+      whileTap={{ scale: 0.985 }}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <motion.span className={styles.heroPhoto} style={{ y }}>
+        <PlacePhoto src={place.photo?.large} alt="" kind={place.kind} eager />
+      </motion.span>
+      <span className={styles.heroTop}>
+        <span className={styles.heroLabel}>{label}</span>
+        <Crowd now={now} onPhoto />
+      </span>
+      <motion.span className={styles.heroText} style={{ y: textY }}>
+        <span className={styles.heroKind}>
+          <KindIcon kind={place.kind} size={15} />
+          {t(`kind.${place.kind}`)}
+        </span>
+        <span className={styles.heroName}>{name}</span>
+      </motion.span>
+      <span className={styles.heroGo} aria-hidden="true">
+        <ArrowUpRight size={22} strokeWidth={2} />
+      </span>
+    </motion.button>
   );
 }
 
@@ -158,26 +175,42 @@ export function ExploreScreen({
   const browsing = category !== 'all' || query.trim() !== '';
   const ticker = all.filter((p) => now.get(p.id)?.open).slice(0, 8);
 
-  const locale = LOCALE[lang];
-  const dateLine = today.toLocaleDateString(locale, {
+  const dateLine = today.toLocaleDateString(LOCALE[lang], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
-  const stampDate = today
-    .toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-    .toUpperCase();
   const [before, after] = t('explore.title', { city: '\u0000' }).split('\u0000');
 
   if (!places) return <Loading label={t('state.loading')} lines={6} />;
 
-  let section = 0;
+  const tickerItems = (copy: boolean) =>
+    ticker.map((p) => {
+      const n = now.get(p.id);
+      return (
+        <button
+          key={`${copy ? 'b' : 'a'}-${p.id}`}
+          type="button"
+          tabIndex={copy ? -1 : undefined}
+          onClick={() => onOpen(p.id)}
+        >
+          {name(p)}
+          <i style={{ background: LEVEL_COLOR[n?.level ?? 'seats_likely'] }} />
+          <b>{t(`street.${n?.level ?? 'seats_likely'}`)}</b>
+        </button>
+      );
+    });
 
   return (
     <section className={styles.screen} aria-labelledby="explore-title">
-      <div className={styles.greeting}>
+      <motion.div
+        className={styles.greeting}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      >
         <span className={styles.kicker}>
-          {dayGlyph(today.getHours())} {t('explore.greeting')} <b>·</b> {dateLine}
+          {t('explore.greeting')} <b aria-hidden="true">/</b> {dateLine}
         </span>
         <h1 id="explore-title" className={styles.screenTitle}>
           {before}
@@ -185,39 +218,10 @@ export function ExploreScreen({
           {after}
         </h1>
         <p className={styles.subtitle}>{t('explore.subtitle')}</p>
-      </div>
-
-      {ticker.length > 0 && !browsing ? (
-        <div className={styles.ticker} aria-label={t('explore.ticker', { city: cityName })}>
-          <span className={styles.tickerLabel}>📯 {t('explore.ticker', { city: cityName })}</span>
-          <div className={styles.tickerTrack}>
-            <span>
-              {ticker.map((p) => {
-                const n = now.get(p.id);
-                return (
-                  <button key={p.id} type="button" onClick={() => onOpen(p.id)}>
-                    ✦ {name(p)} —{' '}
-                    <i style={{ color: LEVEL_COLOR[n?.level ?? 'seats_likely'] }}>
-                      {t(`street.${n?.level ?? 'seats_likely'}`)}
-                    </i>
-                  </button>
-                );
-              })}
-            </span>
-          </div>
-        </div>
-      ) : null}
+      </motion.div>
 
       <div className={styles.searchBox}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <path
-            d="M20 20 L16.5 16.5"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
-        </svg>
+        <Search size={19} strokeWidth={1.9} aria-hidden="true" />
         <input
           type="search"
           value={query}
@@ -237,74 +241,69 @@ export function ExploreScreen({
             className={`${styles.chip} ${category === c.id ? styles.chipOn : ''}`}
             onClick={() => setCategory(c.id)}
           >
-            <span aria-hidden="true">{c.icon}</span>
-            {t(c.key)}
+            {category === c.id ? (
+              <motion.span
+                layoutId="chip-on"
+                className={styles.chipPill}
+                transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+              />
+            ) : null}
+            <span>{t(c.key)}</span>
           </button>
         ))}
       </div>
 
-      {featured && !browsing ? (
-        <motion.button
-          type="button"
-          className={styles.hero}
-          onClick={() => onOpen(featured.id)}
-          whileTap={{ scale: 0.985 }}
+      {ticker.length > 0 && !browsing ? (
+        <motion.div
+          className={styles.ticker}
+          aria-label={t('explore.ticker', { city: cityName })}
+          {...reveal}
         >
-          <span className={styles.heroPhoto}>
-            <PlacePhoto src={featured.photo?.large} alt="" kind={featured.kind} eager />
+          <span className={styles.tickerLabel}>
+            <i aria-hidden="true" />
+            {t('city.live')}
           </span>
-          <span className={styles.postcardLabel}>{t('explore.postcard', { city: cityName })}</span>
-          <Postmark city={cityName} date={stampDate} />
-          <span className={styles.heroText}>
-            <span className={styles.heroMeta}>
-              <span className={styles.glass}>{t(`kind.${featured.kind}`)}</span>
-              {now.get(featured.id)?.open ? (
-                <span className={styles.glass}>
-                  <i
-                    className={styles.dot}
-                    style={{
-                      background: LEVEL_COLOR[now.get(featured.id)?.level ?? 'seats_likely'],
-                    }}
-                  />
-                  {t(`street.${now.get(featured.id)?.level ?? 'seats_likely'}`)}
-                </span>
-              ) : null}
+          <div className={styles.tickerTrack}>
+            <span className={styles.tickerRun}>
+              <span>{tickerItems(false)}</span>
+              <span aria-hidden="true">{tickerItems(true)}</span>
             </span>
-            <h2>{name(featured)}</h2>
-          </span>
-        </motion.button>
+          </div>
+        </motion.div>
+      ) : null}
+
+      {featured && !browsing ? (
+        <Hero
+          place={featured}
+          now={now.get(featured.id)}
+          label={t('explore.postcard', { city: cityName })}
+          name={name(featured)}
+          onOpen={() => onOpen(featured.id)}
+        />
       ) : null}
 
       {quiet.length > 0 && !browsing ? (
         <div>
-          <SectionHead
-            no={++section}
-            title={`🕰️ ${t('explore.quietNow')}`}
-            hint={t('explore.quietHint')}
-          />
+          <SectionHead title={t('explore.quietNow')} hint={t('explore.quietHint')} />
           <div className={`${styles.carousel} ${styles.carouselWide}`}>
             {quiet.map((p, i) => (
               <motion.button
                 key={p.id}
                 type="button"
-                className={`${styles.placeCard} ${styles.polaroid}`}
-                style={{ rotate: i % 2 ? '1.2deg' : '-1.2deg' }}
+                className={styles.placeCard}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => onOpen(p.id)}
+                {...revealAt(i, 'x')}
               >
                 <span className={styles.cardPhoto}>
                   <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
-                </span>
-                <span className={styles.polaroidCaption}>
-                  <strong>{name(p)}</strong>
-                  <span>
-                    <i
-                      className={styles.dot}
-                      style={{ background: LEVEL_COLOR[now.get(p.id)?.level ?? 'seats_likely'] }}
-                    />
-                    {t(`street.${now.get(p.id)?.level ?? 'seats_likely'}`)} ·{' '}
-                    {pct(now.get(p.id)?.occ ?? 0)}
+                  <span className={styles.cardBadge}>
+                    <Crowd now={now.get(p.id)} onPhoto />
                   </span>
+                </span>
+                <span className={styles.cardName}>{name(p)}</span>
+                <span className={styles.cardSub}>
+                  {t(`kind.${p.kind}`)} <b aria-hidden="true">·</b> {pct(now.get(p.id)?.occ ?? 0)}
                 </span>
               </motion.button>
             ))}
@@ -314,29 +313,30 @@ export function ExploreScreen({
 
       {mustSee.length > 0 && !browsing ? (
         <div>
-          <SectionHead no={++section} title={`🏛️ ${t('explore.mustSee', { city: cityName })}`} />
+          <SectionHead title={t('explore.mustSee', { city: cityName })} />
           <div className={styles.carousel}>
-            {mustSee.map((p) => (
+            {mustSee.map((p, i) => (
               <motion.button
                 key={p.id}
                 type="button"
                 className={styles.placeCard}
                 whileTap={{ scale: 0.96 }}
                 onClick={() => onOpen(p.id)}
+                {...revealAt(i, 'x')}
               >
-                <span className={styles.stamp}>
-                  <span className={styles.cardPhoto}>
-                    <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
+                <span className={`${styles.cardPhoto} ${styles.cardTall}`}>
+                  <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
+                  <span className={styles.cardIndex} aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
                   </span>
-                  <span className={styles.stampValue} aria-hidden="true">
-                    {KIND_ICON[p.kind]}
+                  <span className={styles.cardOver}>
+                    <span>
+                      <KindIcon kind={p.kind} size={14} />
+                      {t(`kind.${p.kind}`)}
+                    </span>
+                    <strong>{name(p)}</strong>
                   </span>
                 </span>
-                <span className={styles.cardName}>
-                  {p.hidden ? '💎 ' : ''}
-                  {name(p)}
-                </span>
-                <span className={styles.cardSub}>{t(`kind.${p.kind}`)}</span>
               </motion.button>
             ))}
           </div>
@@ -345,28 +345,29 @@ export function ExploreScreen({
 
       {gems.length > 0 && !browsing ? (
         <div>
-          <SectionHead
-            no={++section}
-            title={`🗝️ ${t('explore.gems')}`}
-            hint={t('explore.gemsHint')}
-          />
+          <SectionHead title={t('explore.gems')} hint={t('explore.gemsHint')} />
           <div className={`${styles.carousel} ${styles.carouselWide}`}>
-            {gems.map((p) => (
+            {gems.map((p, i) => (
               <motion.button
                 key={p.id}
                 type="button"
                 className={styles.placeCard}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => onOpen(p.id)}
+                {...revealAt(i, 'x')}
               >
-                <span className={`${styles.cardPhoto} ${styles.cardFramed}`}>
+                <span className={styles.cardPhoto}>
                   <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
-                  <span className={`${styles.cardBadge} ${styles.glass}`}>
-                    💎 {t('place.hiddenGem')}
+                  <span className={`${styles.cardBadge} ${styles.gemBadge}`}>
+                    <Gem size={13} strokeWidth={2} aria-hidden="true" />
+                    {t('place.hiddenGem')}
                   </span>
                   <span className={styles.cardOver}>
+                    <span>
+                      <KindIcon kind={p.kind} size={14} />
+                      {t(`kind.${p.kind}`)}
+                    </span>
                     <strong>{name(p)}</strong>
-                    <span>{t(`kind.${p.kind}`)}</span>
                   </span>
                 </span>
               </motion.button>
@@ -377,14 +378,13 @@ export function ExploreScreen({
 
       <div>
         <SectionHead
-          no={++section}
-          title={`📜 ${t('explore.all')}`}
-          aside={<span className={styles.hint}>{t('explore.count', { n: filtered.length })}</span>}
+          title={t('explore.all')}
+          aside={<span className={styles.count}>{t('explore.count', { n: filtered.length })}</span>}
         />
         {filtered.length === 0 ? <p className={styles.hint}>{t('explore.none')}</p> : null}
         <ul className={styles.list}>
-          {listed.map((p) => (
-            <li key={p.id}>
+          {listed.map((p, i) => (
+            <motion.li key={p.id} {...revealAt(i % 6)}>
               <button type="button" className={styles.listRow} onClick={() => onOpen(p.id)}>
                 <span className={styles.rowThumb}>
                   <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
@@ -392,13 +392,14 @@ export function ExploreScreen({
                 <span className={styles.rowText}>
                   <strong>{name(p)}</strong>
                   <span>
-                    {p.hidden ? '💎 ' : ''}
+                    {p.hidden ? <Gem size={12} strokeWidth={2} aria-hidden="true" /> : null}
                     {t(`kind.${p.kind}`)}
                   </span>
                 </span>
-                <LevelDot now={now.get(p.id)} />
+                <Crowd now={now.get(p.id)} />
+                <ChevronRight size={18} className={styles.chev} aria-hidden="true" />
               </button>
-            </li>
+            </motion.li>
           ))}
         </ul>
         {!showAll && filtered.length > listed.length ? (
@@ -407,9 +408,6 @@ export function ExploreScreen({
           </button>
         ) : null}
       </div>
-      <p className={styles.fleuron} aria-hidden="true">
-        ❦
-      </p>
     </section>
   );
 }

@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   webDir: 'out',
   server: { androidScheme: 'https' },
   // Debug builds allow WebView inspection (chrome://inspect), including over wireless adb.
-  android: { backgroundColor: '#f3ebdd' },
+  android: { backgroundColor: '#ffffff' },
   plugins: {
     // Native padding keeps content clear of the status and navigation bars. The app does not use
     // the --safe-area-inset-* CSS variables, so skip injecting them (it logs errors on startup).

@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
 import type { PlaceKind } from '@bheed/core';
 import { useState } from 'react';
-import { KIND_ICON } from '@/lib/places';
+import { KindIcon } from './icons';
 import styles from './app.module.css';
 
 /** A place photo that fades in when it has loaded, with a soft placeholder until then. */
@@ -25,7 +25,7 @@ export function PlacePhoto({
   if (!src || failed) {
     return (
       <div className={styles.photoEmpty} aria-hidden="true">
-        {KIND_ICON[kind]}
+        <KindIcon kind={kind} size={30} />
       </div>
     );
   }

@@ -19,17 +19,6 @@ export const TRAVEL_CHOICES: readonly Mode[] = [
   'walk',
 ];
 
-export const MODE_ICON: Record<Mode, string> = {
-  local: '🚆',
-  metro: '🚇',
-  bus: '🚌',
-  road: '🚕',
-  car: '🚗',
-  bike: '🛵',
-  cycle: '🚲',
-  walk: '🚶',
-};
-
 export const STARTING_MODES: Mode[] = [...DEFAULT_MODES];
 
 /** Transit modes need data for the city; your own ways of travelling work everywhere. */

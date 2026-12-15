@@ -290,7 +290,7 @@
   z-index: 0 !important;
   border-radius: 999px;
   background: var(--primary);
-  box-shadow: 0 8px 18px -8px rgba(225, 37, 27, 0.8);
+  box-shadow: 0 8px 18px -8px rgba(200, 40, 30, 0.8);
 }
 
 /* ---------- Chips ---------- */
@@ -629,7 +629,7 @@
   border-radius: 50%;
   background: var(--primary);
   color: #fff;
-  box-shadow: 0 10px 24px -10px rgba(225, 37, 27, 0.9);
+  box-shadow: 0 10px 24px -10px rgba(200, 40, 30, 0.9);
   transition: transform 0.3s var(--ease);
 }
 
@@ -1938,7 +1938,7 @@
   padding: 24px;
   border-radius: 28px;
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(225, 37, 27, 0.35), transparent 60%), var(--black);
+    radial-gradient(120% 90% at 100% 0%, rgba(200, 40, 30, 0.35), transparent 60%), var(--black);
   color: #fff;
   box-shadow: var(--shadow-lg);
   display: grid;
@@ -2321,7 +2321,7 @@
   border: 0;
   border-radius: 28px;
   background:
-    radial-gradient(120% 120% at 100% 0%, rgba(225, 37, 27, 0.45), transparent 55%), var(--black);
+    radial-gradient(120% 120% at 100% 0%, rgba(200, 40, 30, 0.45), transparent 55%), var(--black);
   color: #fff;
   font: inherit;
   text-align: left;
@@ -2660,11 +2660,11 @@
   width: 64px;
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #0c0c0d, #f08c87 45%, #e1251b 75%, #8c0d08);
+  background: linear-gradient(90deg, #0c0c0d, #f08c87 45%, #c8281e 75%, #8c0d08);
 }
 
 .mapDark .legendBar {
-  background: linear-gradient(90deg, #f5f5f5, #f08c87 45%, #e1251b 75%, #ff5a4f);
+  background: linear-gradient(90deg, #f5f5f5, #f08c87 45%, #c8281e 75%, #ff5a4f);
 }
 
 .mapDark .mapLegend {
@@ -2892,7 +2892,7 @@
   background: var(--primary);
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 8px 20px -8px rgba(225, 37, 27, 0.9);
+  box-shadow: 0 8px 20px -8px rgba(200, 40, 30, 0.9);
 }
 
 .playerTime {
@@ -3082,7 +3082,7 @@
   border-radius: 50%;
   background: var(--primary);
   border: 3px solid #fff;
-  box-shadow: 0 0 0 8px rgba(225, 37, 27, 0.22);
+  box-shadow: 0 0 0 8px rgba(200, 40, 30, 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {

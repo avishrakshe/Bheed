@@ -1,13 +1,13 @@
 # Fonts
 
-Self-hosted with `next/font/local` so the site makes no third-party font requests.
+The website and the Android app share two families, loaded with `next/font/google` in
+[`src/app/fonts.ts`](../app/fonts.ts). Next.js downloads them at build time and serves them from
+our own origin, so pages make no third-party font requests.
 
-| File prefix | Family | Source | Licence |
-|---|---|---|---|
-| `clash-display-*` | Clash Display | Fontshare (Indian Type Foundry) | ITF Free Font License |
-| `general-sans-*` | General Sans | Fontshare (Indian Type Foundry) | ITF Free Font License |
-| `instrument-serif-*` | Instrument Serif | Google Fonts | SIL Open Font License 1.1 |
-| `jetbrains-mono-*` | JetBrains Mono (variable) | Google Fonts | SIL Open Font License 1.1 |
-| `tiro-devanagari-hindi-*` | Tiro Devanagari Hindi | Google Fonts | SIL Open Font License 1.1 |
+| Role | Family | Licence |
+|---|---|---|
+| Headings | Bricolage Grotesque | SIL Open Font License 1.1 |
+| Text and numbers | Hanken Grotesk | SIL Open Font License 1.1 |
 
-Latin subsets only, plus the Devanagari subset of Tiro (used for "भीड़" and the Hindi/Marathi UI).
+Hindi, Marathi and Gujarati use the phone's own Noto Sans Devanagari and Noto Sans Gujarati,
+which every Android phone ships.

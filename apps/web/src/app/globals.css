@@ -1,22 +1,56 @@
-/* Bheed design tokens: drawn from Mumbai streets. */
+/* ------------------------------------------------------------------------------------------
+   Bheed's one design system, shared by the website and the Android app.
+   Brand: the logo's red (#c8281e), a warm near-black and bone white. The website is dark
+   ("Mumbai at night"); the app stays light for reading outdoors. Same red, same type, same
+   crowd scale in both.
+   ------------------------------------------------------------------------------------------ */
 :root {
+  /* Brand */
+  --brand-red: #c8281e;
+  --brand-red-deep: #a62017;
+  --brand-red-soft: #f9e6e4;
+  --night: #12100e;
+  --night-2: #1c1916;
+  --night-3: #26221e;
+  --bone: #f3ebdd;
+
+  /* Keyboard focus: set per surface so the ring is always at least 3:1 against what it
+     crosses. Dark surfaces use bone, light ones the brand red or ink. */
+  --focus: var(--night);
+
+  /* Crowd scale. Every level pairs its colour with a word and a fill shape (hollow, tint,
+     solid, hatched), so colour never carries the meaning alone. Strokes are at least 3:1
+     against their surface. */
+  --crowd-quiet-fill: transparent;
+  --crowd-quiet-stroke: #7d756b;
+  --crowd-busy-fill: #f1c2bc;
+  --crowd-busy-stroke: #b23a30;
+  --crowd-packed-fill: var(--brand-red);
+  --crowd-packed-stroke: var(--brand-red);
+  --crowd-avoid-fill: #7a140e;
+  --crowd-avoid-stroke: #7a140e;
+  --crowd-hatch: rgba(255, 255, 255, 0.55);
+
   --paper: #f3ebdd;
   --paper-2: #e9ddc8;
   --paper-3: #dfd0b6;
   --ink: #1c1b18;
   --ink-soft: #4a463e;
-  --best-red: #c8281e;
+  --best-red: var(--brand-red);
   --kaali-peeli: #f2b705;
   --sea: #2c5f7c;
   --local-green: #3e7b5a;
   --dusk: #e9835b;
   --avoid: #a3241b;
 
-  --display: var(--font-display), 'Arial Narrow', sans-serif;
-  --serif: var(--font-serif), Georgia, serif;
-  --body: var(--font-body), var(--font-deva), system-ui, sans-serif;
-  --mono: var(--font-mono), ui-monospace, monospace;
-  --deva: var(--font-deva), serif;
+  /* Indic scripts use the phone's own Noto fonts (always present on Android). */
+  --indic: 'Noto Sans Devanagari', 'Noto Sans Gujarati', 'Nirmala UI', 'Shruti', 'Mangal';
+  --display: var(--font-display), var(--indic), 'Arial Narrow', system-ui, sans-serif;
+  --body: var(--font-body), var(--indic), system-ui, sans-serif;
+  /* Numbers use the text face with tabular figures (see .mono). */
+  --mono: var(--body);
+  --serif: var(--body);
+  --deva: var(--body);
 
   --radius: 14px;
   --radius-lg: 22px;
@@ -103,9 +137,7 @@ em.accent,
 
 .mono {
   font-family: var(--mono);
-  font-feature-settings:
-    'tnum' 1,
-    'zero' 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .deva {
@@ -139,10 +171,16 @@ em.accent,
   top: 12px;
 }
 
+/* A solid 3px ring in the surface's focus colour, clear of the control by 3px. */
 :focus-visible {
-  outline: 3px solid var(--sea);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
-  border-radius: 6px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
 }
 
 /* Tactile buttons: thick paper that presses down. */
@@ -237,9 +275,11 @@ em.accent,
   --faint: #a1a1a6;
   --line: #ebebeb;
   --line-strong: #d9d9d9;
-  --primary: #e1251b;
-  --primary-2: #c41d14;
-  --primary-soft: #fdeceb;
+  --primary: var(--brand-red);
+  --primary-2: var(--brand-red-deep);
+  --primary-soft: var(--brand-red-soft);
+  /* Brand red on white is 5.6:1, and still 3.2:1 on the app's black panels. */
+  --focus: var(--brand-red);
   --black: #0c0c0d;
   --black-2: #1b1b1d;
   --indigo: var(--black);
@@ -255,7 +295,7 @@ em.accent,
   /* The crowd scale: quiet is ink, busier is redder. */
   --local-green: #0c0c0d;
   --kaali-peeli: #f3a3a0;
-  --dusk: #e1251b;
+  --dusk: var(--brand-red);
   --avoid: #8c0d08;
   --ink: var(--text);
   --ink-soft: var(--muted);
@@ -266,9 +306,6 @@ em.accent,
   --paper-3: var(--surface-3);
   --shadow-paper: var(--shadow-md);
   --shadow-lift: var(--shadow-lg);
-  --display: var(--font-display), 'Noto Sans Gujarati', var(--font-deva), system-ui, sans-serif;
-  --body: var(--font-body), 'Noto Sans Gujarati', var(--font-deva), system-ui, sans-serif;
-  --mono: var(--font-body), 'Noto Sans Gujarati', var(--font-deva), system-ui, sans-serif;
   --photo-tone: none;
   background: var(--bg);
   color: var(--text);
@@ -364,11 +401,6 @@ body:has(.app-theme)::after {
 .app-theme .btn-quiet:active {
   transform: none;
   box-shadow: none;
-}
-
-.app-theme :focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
 }
 
 .app-theme select,

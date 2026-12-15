@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   addSlots,
   composeJourney,
@@ -45,8 +46,8 @@ import {
 import { contextLookup } from './context';
 import { badRequest, HttpError, notFound } from './errors';
 import { noReels, type ReelSource } from './instagram';
-import type { JourneyBody, PlanBody, ReportBody } from './schemas';
-import type { Stats, Store } from './store/types';
+import type { JourneyBody, PlanBody, ReportBody, ViewBody } from './schemas';
+import type { Platform, Stats, Store, ViewDay } from './store/types';
 import type { RoadTraffic } from './traffic';
 
 /** Plans, reports and suggestions are only recorded this far ahead: nothing lives longer. */
@@ -62,7 +63,16 @@ export interface ServiceDeps {
   now: () => Date;
   /** Instagram reels for the Hidden spots feed; off unless configured. */
   reels?: ReelSource;
+  /** Secret for GET /analytics; when unset the analytics are not readable at all. */
+  analyticsKey?: string;
 }
+
+/** Page views one device may send per minute; more are dropped, not counted. */
+const VIEW_LIMIT_PER_MINUTE = 60;
+/** Pages listed per platform in the analytics. */
+const TOP_PAGES = 15;
+
+const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
 
 export interface SlotView {
   slot: SlotKey;
@@ -134,7 +144,13 @@ const hashtag = (name: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 
-export function createService({ store, traffic, now, reels = noReels }: ServiceDeps) {
+export function createService({
+  store,
+  traffic,
+  now,
+  reels = noReels,
+  analyticsKey,
+}: ServiceDeps) {
   const currentSlot = (): SlotKey => slotKeyAt(now());
   const nowEpoch = (): number => epochSeconds(now());
   /** Counters live until a day after their slot, and never more than 72 h after being written. */
@@ -574,7 +590,85 @@ export function createService({ store, traffic, now, reels = noReels }: ServiceD
     }
   }
 
+  /**
+   * One page view from the website or the Android app. A device counts as a visitor once per
+   * platform per IST day (its marker expires after 48 h); nothing else about it is kept.
+   */
+  async function view(body: ViewBody): Promise<{ recorded: boolean }> {
+    const minute = now().toISOString().slice(0, 16);
+    if ((await store.hit(body.deviceId, `V${minute}`, nowEpoch() + 120)) > VIEW_LIMIT_PER_MINUTE) {
+      return { recorded: false };
+    }
+    const date = slotDate(currentSlot());
+    const { fresh } = await store.claim(
+      body.deviceId,
+      `V#${body.platform}#${date}`,
+      '1',
+      nowEpoch() + 48 * HOUR,
+    );
+    await store.addView(body.platform, date, body.page, fresh ? 1 : 0);
+    return { recorded: true };
+  }
+
+  function summarize(platform: Platform, dates: string[], rows: ViewDay[]) {
+    const byDate = new Map(rows.map((r) => [r.date, r]));
+    const daily = dates.map((date) => {
+      const row = byDate.get(date);
+      return { date, views: row?.views ?? 0, visitors: row?.visitors ?? 0 };
+    });
+    const pages = new Map<string, number>();
+    for (const row of rows) {
+      for (const [page, views] of Object.entries(row.pages)) {
+        pages.set(page, (pages.get(page) ?? 0) + views);
+      }
+    }
+    const last = daily[daily.length - 1] ?? { views: 0, visitors: 0 };
+    const week = daily.slice(-7);
+    return {
+      platform,
+      today: { views: last.views, visitors: last.visitors },
+      last7: {
+        views: week.reduce((n, d) => n + d.views, 0),
+        visitors: week.reduce((n, d) => n + d.visitors, 0),
+      },
+      total: {
+        views: daily.reduce((n, d) => n + d.views, 0),
+        visitors: daily.reduce((n, d) => n + d.visitors, 0),
+      },
+      daily,
+      pages: [...pages.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, TOP_PAGES)
+        .map(([page, views]) => ({ page, views })),
+    };
+  }
+
+  /** Website and Android app page views, side by side but never added together. */
+  async function analytics(key: string, days: number) {
+    if (!analyticsKey || !timingSafeEqual(digest(key), digest(analyticsKey))) {
+      throw new HttpError(403, 'forbidden', 'That analytics key is not right.');
+    }
+    const today = currentSlot().slice(0, 10);
+    const dates = Array.from({ length: days }, (_, i) =>
+      slotDate(addSlots(`${today}T00:00`, (i - days + 1) * 48)),
+    );
+    const from = dates[0] as string;
+    const [web, app] = await Promise.all([
+      store.viewDays('web', from, today),
+      store.viewDays('app', from, today),
+    ]);
+    return {
+      from,
+      to: today,
+      days,
+      web: summarize('web', dates, web),
+      app: summarize('app', dates, app),
+    };
+  }
+
   return {
+    view,
+    analytics,
     cities: () => ({
       cities: CITIES.map(({ id, name, state, status, modes, lat, lng }) => ({
         id,

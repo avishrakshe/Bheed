@@ -21,6 +21,7 @@ import { deviceId } from '@/lib/device';
 import { I18nProvider, useI18n, type MessageKey } from '@/lib/i18n';
 import { availableModes, STARTING_MODES } from '@/lib/modes';
 import { rememberCity, savedCity } from '@/lib/places';
+import { useTrackView } from '@/lib/track';
 import { useAsync } from '@/lib/useAsync';
 import { defaultTime, desiredSlot } from '@/lib/when';
 import styles from './app.module.css';
@@ -105,6 +106,19 @@ function AppShell() {
     result: JourneyResponse | null;
     error: string | null;
   }>({ busy: false, result: null, error: null });
+
+  // One view per screen the person sees: a tab, a place page, a journey result or the report form.
+  useTrackView(
+    detail
+      ? `place/${detail}`
+      : tab === 'plan' && journey.result
+        ? 'plan/result'
+        : tab === 'more' && reporting
+          ? 'more/report'
+          : tab === 'hidden'
+            ? 'reels'
+            : tab,
+  );
 
   useEffect(() => {
     setSearch((s) => ({ ...s, time: defaultTime(), cityId: savedCity(DEFAULT_CITY) }));

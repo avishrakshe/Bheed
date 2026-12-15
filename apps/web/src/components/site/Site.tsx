@@ -3,6 +3,7 @@
 import Lenis from 'lenis';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTrackView } from '@/lib/track';
 import { Facts } from './sections/Facts';
 import { Features } from './sections/Features';
 import { Finale } from './sections/Finale';
@@ -53,6 +54,7 @@ function Nav() {
 export function Site() {
   const [ready, setReady] = useState(false);
   useSmoothScroll();
+  useTrackView('home');
 
   return (
     <div className={styles.site}>

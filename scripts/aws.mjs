@@ -15,6 +15,7 @@
  * --skip-web    keep the stack's website as it is and only skip building/uploading it (API-only update).
  * --no-website  deploy the stack WITHOUT the website bucket and CloudFront (for accounts AWS has not
  *               yet verified for CloudFront). Running this on a stack that has a website deletes it.
+ * --analytics-key K  secret for the /insights page; defaults to the git-ignored infra/.analytics-key.
  * --amplify     like --no-website, but host the website on AWS Amplify Hosting instead (app
  *               "<stack>-web", branch main, https://main.<id>.amplifyapp.com).
  *
@@ -46,7 +47,9 @@ const AWS =
     : 'aws');
 
 function run(cmd, list, opts = {}) {
-  console.log(`\n> ${[cmd, ...list].join(' ').replace(/(IgToken|InstagramToken)=\S+/g, '$1=***')}`);
+  console.log(
+    `\n> ${[cmd, ...list].join(' ').replace(/(IgToken|InstagramToken|AnalyticsKey)=\S+/g, '$1=***')}`,
+  );
   const result = spawnSync(cmd, list, {
     stdio: opts.capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
     shell: win && !cmd.endsWith('.exe'),
@@ -109,6 +112,11 @@ aws([
 const AMPLIFY = has('amplify');
 const NO_WEBSITE = has('no-website') || AMPLIFY;
 const overrides = [`AlertEmail=${EMAIL}`, `EnableWebsite=${NO_WEBSITE ? 'false' : 'true'}`];
+// Page-view analytics key: --analytics-key, else the git-ignored infra/.analytics-key.
+const keyFile = join(REPO, 'infra', '.analytics-key');
+const analyticsKey =
+  flag('analytics-key') ?? (existsSync(keyFile) ? readFileSync(keyFile, 'utf8').trim() : '');
+if (analyticsKey) overrides.push(`AnalyticsKey=${analyticsKey}`);
 if (flag('ig-token')) overrides.push(`InstagramToken=${flag('ig-token')}`);
 if (flag('ig-user')) overrides.push(`InstagramUserId=${flag('ig-user')}`);
 aws([

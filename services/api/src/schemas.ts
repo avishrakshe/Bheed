@@ -59,6 +59,23 @@ export const reportBody = z.object({
 
 export const planBody = z.object({ deviceId, id, slot });
 
+/** One page or screen view. Pages are short names like "home", "explore" or "place/juhu-beach". */
+export const viewBody = z.object({
+  deviceId,
+  platform: z.enum(['web', 'app']),
+  page: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9][a-z0-9/_-]{0,63}$/, 'Expected a short page name like "explore"'),
+});
+
+export const analyticsQuery = z.object({
+  key: z.string().min(1).max(200),
+  days: z.coerce.number().int().min(1).max(90).default(30),
+});
+
 export type JourneyBody = z.infer<typeof journeyBody>;
 export type ReportBody = z.infer<typeof reportBody>;
 export type PlanBody = z.infer<typeof planBody>;
+export type ViewBody = z.infer<typeof viewBody>;

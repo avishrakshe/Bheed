@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { device, juhuQuery, testApi } from './helpers';
+import { ANALYTICS_KEY, device, juhuQuery, testApi } from './helpers';
 
 describe('GET /cities and /places', () => {
   it('lists cities with states and modes', async () => {
@@ -355,5 +355,66 @@ describe('errors, limits and stats', () => {
   it('accepts trailing slashes', async () => {
     const { get } = testApi();
     expect((await get('/stats/')).status).toBe(200);
+  });
+});
+
+describe('POST /view and GET /analytics', () => {
+  const view = (n: number, platform: 'web' | 'app', page: string) => ({
+    deviceId: device(n),
+    platform,
+    page,
+  });
+  const analytics = `/analytics?key=${ANALYTICS_KEY}&days=7`;
+
+  it('keeps website and app views apart, with daily visitors and top pages', async () => {
+    const { post, get } = testApi();
+    await post('/view', view(1, 'web', 'home'));
+    await post('/view', view(1, 'web', 'explore'));
+    await post('/view', view(2, 'web', 'home'));
+    await post('/view', view(1, 'app', 'explore'));
+    const res = await get(analytics);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.json).toMatchObject({ from: '2026-11-22', to: '2026-11-28', days: 7 });
+    expect(res.json.web.today).toEqual({ views: 3, visitors: 2 });
+    expect(res.json.web.pages).toEqual([
+      { page: 'home', views: 2 },
+      { page: 'explore', views: 1 },
+    ]);
+    expect(res.json.app.today).toEqual({ views: 1, visitors: 1 });
+    expect(res.json.app.pages).toEqual([{ page: 'explore', views: 1 }]);
+    expect(res.json.web.daily).toHaveLength(7);
+    expect(res.json.web.daily[0]).toEqual({ date: '2026-11-22', views: 0, visitors: 0 });
+  });
+
+  it('counts a device as a new visitor again the next day', async () => {
+    const api = testApi();
+    await api.post('/view', view(1, 'app', 'explore'));
+    api.clock.now = new Date('2026-11-29T06:30:00Z');
+    await api.post('/view', view(1, 'app', 'map'));
+    await api.post('/view', view(1, 'app', 'map'));
+    const { json } = await api.get(analytics);
+    expect(json.app.today).toEqual({ views: 2, visitors: 1 });
+    expect(json.app.last7).toEqual({ views: 3, visitors: 2 });
+    expect(json.app.daily.slice(-2).map((d: { views: number }) => d.views)).toEqual([1, 2]);
+  });
+
+  it('needs the right key, and is closed when no key is configured', async () => {
+    const { get } = testApi();
+    expect((await get('/analytics?key=wrong')).status).toBe(403);
+    expect((await get('/analytics')).status).toBe(400);
+    const closed = testApi({ analyticsKey: null });
+    expect((await closed.get(`/analytics?key=${ANALYTICS_KEY}`)).status).toBe(403);
+  });
+
+  it('validates the view and stops counting a flood from one device', async () => {
+    const { post, get } = testApi();
+    expect((await post('/view', view(1, 'web', 'Bad Page!'))).status).toBe(400);
+    expect((await post('/view', { ...view(1, 'web', 'home'), platform: 'ios' })).status).toBe(400);
+    let last;
+    for (let n = 0; n < 61; n++) last = await post('/view', view(1, 'web', 'home'));
+    expect(last?.status).toBe(200);
+    expect(last?.json.recorded).toBe(false);
+    expect((await get(analytics)).json.web.today.views).toBe(60);
   });
 });

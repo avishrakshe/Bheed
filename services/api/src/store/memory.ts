@@ -5,7 +5,7 @@ import {
   type SlotKey,
   type TrafficEstimate,
 } from '@bheed/core';
-import type { Claim, Stats, Store, WeatherRecord } from './types';
+import type { Claim, Platform, Stats, Store, ViewDay, WeatherRecord } from './types';
 
 interface Entry<T> {
   value: T;
@@ -16,6 +16,7 @@ interface Entry<T> {
 export class MemoryStore implements Store {
   private readonly items = new Map<string, Entry<unknown>>();
   private stats: Stats = { reports: 0, plans: 0, journeys: 0 };
+  private readonly views = new Map<string, ViewDay>();
 
   constructor(private readonly now: () => Date = () => new Date()) {}
 
@@ -125,5 +126,21 @@ export class MemoryStore implements Store {
       plans: this.stats.plans + (delta.plans ?? 0),
       journeys: this.stats.journeys + (delta.journeys ?? 0),
     };
+  }
+
+  async addView(platform: Platform, date: string, page: string, visitors: number): Promise<void> {
+    const key = `${platform}|${date}`;
+    const day = this.views.get(key) ?? { date, views: 0, visitors: 0, pages: {} };
+    day.views += 1;
+    day.visitors += visitors;
+    day.pages[page] = (day.pages[page] ?? 0) + 1;
+    this.views.set(key, day);
+  }
+
+  async viewDays(platform: Platform, from: string, to: string): Promise<ViewDay[]> {
+    return [...this.views.entries()]
+      .filter(([key, day]) => key.startsWith(`${platform}|`) && day.date >= from && day.date <= to)
+      .map(([, day]) => ({ ...day, pages: { ...day.pages } }))
+      .sort((a, b) => a.date.localeCompare(b.date));
   }
 }

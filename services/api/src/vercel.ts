@@ -44,7 +44,16 @@ export function createVercelApi({
   if (!redis)
     log.warn('store_memory', { reason: 'no Upstash Redis credentials; data is not kept' });
   const reels = reelsFromEnv(env, { store, log, now });
-  const app = createApp(createService({ store, traffic: typicalTraffic, now, reels }), log);
+  const app = createApp(
+    createService({
+      store,
+      traffic: typicalTraffic,
+      now,
+      reels,
+      analyticsKey: env.ANALYTICS_KEY || undefined,
+    }),
+    log,
+  );
 
   let lastWeatherCheck = 0;
   async function keepWeatherFresh(): Promise<void> {

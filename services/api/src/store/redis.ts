@@ -1,13 +1,15 @@
 import {
   addSlots,
   EMPTY_COUNTERS,
+  slotDate,
+  SLOTS_PER_DAY,
   slotsBetween,
   type Counters,
   type SlotKey,
   type TrafficEstimate,
 } from '@bheed/core';
 import { Redis } from '@upstash/redis';
-import type { Claim, Stats, Store, WeatherRecord } from './types';
+import type { Claim, Platform, Stats, Store, ViewDay, WeatherRecord } from './types';
 
 const COUNTER_FIELDS = Object.keys(EMPTY_COUNTERS) as (keyof Counters)[];
 const STAT_FIELDS: (keyof Stats)[] = ['reports', 'plans', 'journeys'];
@@ -23,6 +25,7 @@ const MAX_RANGE_SLOTS = 7 * 48;
  *   bheed:ROUTE:<hash>:<slot>   json   cached road estimate
  *   bheed:WEATHER:<cityId>      json   rain by hour + holidays
  *   bheed:STATS                 hash   global counters
+ *   bheed:VIEWS:<web|app>:<date> hash  views, visitors, p:<page> (kept)
  */
 export class RedisStore implements Store {
   constructor(
@@ -156,6 +159,41 @@ export class RedisStore implements Store {
     const pipe = this.redis.pipeline();
     for (const field of fields) pipe.hincrby(this.k('STATS'), field, delta[field] ?? 0);
     await pipe.exec();
+  }
+
+  async addView(platform: Platform, date: string, page: string, visitors: number): Promise<void> {
+    const key = this.k('VIEWS', platform, date);
+    const pipe = this.redis.pipeline();
+    pipe.hincrby(key, 'views', 1);
+    if (visitors) pipe.hincrby(key, 'visitors', visitors);
+    pipe.hincrby(key, `p:${page}`, 1);
+    await pipe.exec();
+  }
+
+  async viewDays(platform: Platform, from: string, to: string): Promise<ViewDay[]> {
+    const count = Math.round(slotsBetween(`${from}T00:00`, `${to}T00:00`) / SLOTS_PER_DAY);
+    if (count < 0) return [];
+    const dates = Array.from({ length: Math.min(count, 366) + 1 }, (_, i) =>
+      slotDate(addSlots(`${from}T00:00`, i * SLOTS_PER_DAY)),
+    );
+    const pipe = this.redis.pipeline();
+    for (const date of dates) pipe.hgetall(this.k('VIEWS', platform, date));
+    const rows = await pipe.exec<(Record<string, unknown> | null)[]>();
+    const days: ViewDay[] = [];
+    rows.forEach((row, i) => {
+      if (!row || Object.keys(row).length === 0) return;
+      const pages: Record<string, number> = {};
+      for (const [field, value] of Object.entries(row)) {
+        if (field.startsWith('p:')) pages[field.slice(2)] = Number(value);
+      }
+      days.push({
+        date: dates[i] as string,
+        views: Number(row.views ?? 0),
+        visitors: Number(row.visitors ?? 0),
+        pages,
+      });
+    });
+    return days;
   }
 }
 

@@ -24,3 +24,4 @@ apps/web/public/maplibre/
 scripts/gujarat/.photo-cache.json
 infra/.packaged.yaml
 infra/.web.zip
+infra/.analytics-key

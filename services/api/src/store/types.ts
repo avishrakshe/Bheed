@@ -14,6 +14,19 @@ export interface WeatherRecord {
   updatedAt: string;
 }
 
+/** Where a page view came from: the website, or the Android app. Never mixed. */
+export type Platform = 'web' | 'app';
+
+/** Page-view counters for one platform on one IST date. */
+export interface ViewDay {
+  date: string;
+  views: number;
+  /** Distinct anonymous devices seen that day. */
+  visitors: number;
+  /** Views per page name. */
+  pages: Record<string, number>;
+}
+
 export interface Claim {
   /** True when this call created the marker. */
   fresh: boolean;
@@ -54,4 +67,8 @@ export interface Store {
   putCache<T>(key: string, value: T, ttl: number): Promise<void>;
   getStats(): Promise<Stats>;
   addStats(delta: Partial<Stats>): Promise<void>;
+  /** Count one view of `page` on `date`, plus `visitors` new distinct visitors (0 or 1). */
+  addView(platform: Platform, date: string, page: string, visitors: number): Promise<void>;
+  /** View counters for each date in [from, to] that has any, oldest first. */
+  viewDays(platform: Platform, from: string, to: string): Promise<ViewDay[]>;
 }

@@ -14,7 +14,7 @@ import {
   type SlotKey,
   type TrafficEstimate,
 } from '@bheed/core';
-import type { Claim, Stats, Store, WeatherRecord } from './types';
+import type { Claim, Platform, Stats, Store, ViewDay, WeatherRecord } from './types';
 
 const COUNTER_FIELDS = Object.keys(EMPTY_COUNTERS) as (keyof Counters)[];
 const STAT_FIELDS: (keyof Stats)[] = ['reports', 'plans', 'journeys'];
@@ -26,6 +26,8 @@ const STAT_FIELDS: (keyof Stats)[] = ['reports', 'plans', 'journeys'];
  *   ROUTE#<hash>   S#<slot>              cached road estimate (10 min)
  *   META           WEATHER#<cityId>      rain by hour + holidays
  *   META           STATS                 global counters
+ *   VIEWS#<web|app> <date>#T             page views + distinct visitors that day (kept)
+ *   VIEWS#<web|app> <date>#P#<page>      views of one page that day (kept)
  */
 export class DynamoStore implements Store {
   private readonly doc: DynamoDBDocumentClient;
@@ -223,5 +225,65 @@ export class DynamoStore implements Store {
         ExpressionAttributeValues: Object.fromEntries(fields.map((f) => [`:${f}`, delta[f]])),
       }),
     );
+  }
+
+  async addView(platform: Platform, date: string, page: string, visitors: number): Promise<void> {
+    const pk = `VIEWS#${platform}`;
+    await Promise.all([
+      this.doc.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { PK: pk, SK: `${date}#T` },
+          UpdateExpression: 'ADD #views :one, #visitors :visitors',
+          ExpressionAttributeNames: { '#views': 'views', '#visitors': 'visitors' },
+          ExpressionAttributeValues: { ':one': 1, ':visitors': visitors },
+        }),
+      ),
+      this.doc.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { PK: pk, SK: `${date}#P#${page}` },
+          UpdateExpression: 'ADD #views :one',
+          ExpressionAttributeNames: { '#views': 'views' },
+          ExpressionAttributeValues: { ':one': 1 },
+        }),
+      ),
+    ]);
+  }
+
+  async viewDays(platform: Platform, from: string, to: string): Promise<ViewDay[]> {
+    const days = new Map<string, ViewDay>();
+    const day = (date: string): ViewDay => {
+      let found = days.get(date);
+      if (!found) days.set(date, (found = { date, views: 0, visitors: 0, pages: {} }));
+      return found;
+    };
+    let start: QueryCommandOutput['LastEvaluatedKey'];
+    do {
+      const page: QueryCommandOutput = await this.doc.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'PK = :pk AND SK BETWEEN :from AND :to',
+          ExpressionAttributeValues: {
+            ':pk': `VIEWS#${platform}`,
+            ':from': `${from}#`,
+            ':to': `${to}#~`,
+          },
+          ExclusiveStartKey: start,
+        }),
+      );
+      for (const item of page.Items ?? []) {
+        const sk = String(item.SK);
+        const entry = day(sk.slice(0, 10));
+        if (sk.slice(10, 12) === '#T') {
+          entry.views = Number(item.views ?? 0);
+          entry.visitors = Number(item.visitors ?? 0);
+        } else if (sk.slice(10, 13) === '#P#') {
+          entry.pages[sk.slice(13)] = Number(item.views ?? 0);
+        }
+      }
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
   }
 }

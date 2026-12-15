@@ -46,6 +46,8 @@ The DynamoDB store (AWS deployment) uses the same layout as partition and sort k
 | POST   | `/report`             | Current slot only, one per device per place per slot                                           |
 | POST   | `/plan`               | Within the next 72 hours, one per device per place per slot                                    |
 | GET    | `/stats`              | Totals for the live counter on the site                                                        |
+| POST   | `/view`               | One page view: `web` or `app`, page name, anonymous device; counted per platform per IST day   |
+| GET    | `/analytics?key=&days=` | Website and app page views, kept apart: daily views and visitors, top pages (key required)   |
 
 Inputs are validated with zod. Errors come back as `{ error: { code, message, details } }` with 4xx statuses. POST routes are rate-limited per device per minute. CORS is a wildcard: the API is public, anonymous and uses no cookies, and the Android WebView calls it from `https://localhost`. GET responses carry `Cache-Control` so the CDN can serve them.
 

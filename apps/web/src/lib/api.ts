@@ -1,4 +1,5 @@
 import type {
+  AnalyticsResponse,
   CitiesResponse,
   ErrorResponse,
   ForecastResponse,
@@ -15,6 +16,8 @@ import type {
 import type { LatLng, Mode, ReportLevel } from '@bheed/core';
 
 export type {
+  AnalyticsResponse,
+  PlatformAnalytics,
   CitiesResponse,
   ForecastResponse,
   HiddenResponse,
@@ -103,4 +106,8 @@ export const api = {
     post<ReportResponse>('/report/', body),
   plan: (body: { deviceId: string; id: string; slot: string }) =>
     post<PlanResponse>('/plan/', body),
+  analytics: (key: string, days: number) =>
+    request<AnalyticsResponse>(`/analytics/?key=${encodeURIComponent(key)}&days=${days}`, {
+      cache: 'no-store',
+    }),
 };

@@ -15,5 +15,6 @@ export function awsRuntime() {
       ? amazonLocationTraffic(store, log, now)
       : typicalTraffic;
   const reels = reelsFromEnv(process.env, { store, log, now });
-  return { store, log, now, traffic, reels };
+  const analyticsKey = process.env.ANALYTICS_KEY || undefined;
+  return { store, log, now, traffic, reels, analyticsKey };
 }

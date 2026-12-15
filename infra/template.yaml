@@ -31,6 +31,11 @@ Parameters:
     Type: String
     Default: ''
     Description: Instagram Business or Creator account id used for hashtag search.
+  AnalyticsKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Secret for GET /analytics (page views). Empty keeps the analytics closed.
   EnableWebsite:
     Type: String
     AllowedValues: ['true', 'false']
@@ -119,9 +124,11 @@ Resources:
         Variables:
           IG_ACCESS_TOKEN: !Ref InstagramToken
           IG_USER_ID: !Ref InstagramUserId
+          ANALYTICS_KEY: !Ref AnalyticsKey
       Events:
         # One greedy route: the router in the Lambda knows every path (/cities, /places, /place,
-        # /hidden, /reels, /map, /forecast, /stats, /journey, /report, /plan), with or without a
+        # /hidden, /reels, /map, /forecast, /stats, /journey, /report, /plan, /view, /analytics),
+        # with or without a
         # trailing slash, and answers 404 for anything else.
         Get: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Path: '/{proxy+}', Method: GET } }
         Post:

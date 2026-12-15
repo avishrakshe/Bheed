@@ -2,6 +2,7 @@ import type { ZodType } from 'zod';
 import { fromZod, HttpError } from './errors';
 import type { Logger } from './log';
 import {
+  analyticsQuery,
   forecastQuery,
   hiddenQuery,
   journeyBody,
@@ -11,6 +12,7 @@ import {
   planBody,
   reelsQuery,
   reportBody,
+  viewBody,
 } from './schemas';
 import type { Service } from './service';
 
@@ -91,6 +93,15 @@ export function createApp(service: Service, log: Logger) {
     'POST /journey': post(journeyBody, service.journey),
     'POST /report': post(reportBody, service.report),
     'POST /plan': post(planBody, service.plan),
+    // Page views have their own per-minute allowance, so browsing never uses up the one for plans.
+    'POST /view': async (req) => ({
+      body: await service.view(parse(viewBody, json(req.body))),
+      cache: NO_STORE,
+    }),
+    'GET /analytics': async (req) => {
+      const { key, days } = parse(analyticsQuery, req.query);
+      return { body: await service.analytics(key, days), cache: NO_STORE };
+    },
   };
 
   return async function handle(req: ApiRequest): Promise<ApiResponse> {

@@ -18,7 +18,16 @@ const now = () => new Date();
 const log = jsonLogger({ service: 'bheed-api-local' });
 const store = new MemoryStore(now);
 const reels = reelsFromEnv(process.env, { store, log, now });
-const app = createApp(createService({ store, traffic: typicalTraffic, now, reels }), log);
+const app = createApp(
+  createService({
+    store,
+    traffic: typicalTraffic,
+    now,
+    reels,
+    analyticsKey: process.env.ANALYTICS_KEY || undefined,
+  }),
+  log,
+);
 
 const server = createServer(async (req, res) => {
   const origin = req.headers.origin ?? '';

@@ -215,4 +215,40 @@ describe('DynamoDB store', () => {
     // The stats item above has an expired ttl, so it reads as empty.
     expect(await store.getStats()).toEqual({ reports: 0, plans: 0, journeys: 0 });
   });
+
+  it('keeps page views per platform, day and page, and reads them back by day', async () => {
+    const { client, calls } = fakeClient((name) =>
+      name === 'QueryCommand'
+        ? {
+            Items: [
+              { SK: '2026-11-27#T', views: 5, visitors: 3 },
+              { SK: '2026-11-27#P#home', views: 4 },
+              { SK: '2026-11-27#P#place/juhu-beach', views: 1 },
+              { SK: '2026-11-28#T', views: 2, visitors: 1 },
+            ],
+          }
+        : {},
+    );
+    const store = new DynamoStore('BheedTable', client as never, () => NOON_SATURDAY);
+    await store.addView('app', '2026-11-28', 'explore', 1);
+    expect(calls.map((c) => c.input.Key)).toEqual([
+      { PK: 'VIEWS#app', SK: '2026-11-28#T' },
+      { PK: 'VIEWS#app', SK: '2026-11-28#P#explore' },
+    ]);
+    expect(calls[0]?.input.ExpressionAttributeValues).toEqual({ ':one': 1, ':visitors': 1 });
+    expect(await store.viewDays('web', '2026-11-22', '2026-11-28')).toEqual([
+      {
+        date: '2026-11-27',
+        views: 5,
+        visitors: 3,
+        pages: { home: 4, 'place/juhu-beach': 1 },
+      },
+      { date: '2026-11-28', views: 2, visitors: 1, pages: {} },
+    ]);
+    expect(calls[2]?.input.ExpressionAttributeValues).toEqual({
+      ':pk': 'VIEWS#web',
+      ':from': '2026-11-22#',
+      ':to': '2026-11-28#~',
+    });
+  });
 });

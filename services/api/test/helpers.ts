@@ -13,12 +13,21 @@ export function device(n: number): string {
   return `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 }
 
-export function testApi(options: { now?: Date; traffic?: RoadTraffic } = {}) {
+export const ANALYTICS_KEY = 'test-analytics-key';
+
+export function testApi(
+  options: { now?: Date; traffic?: RoadTraffic; analyticsKey?: string | null } = {},
+) {
   const clock = { now: options.now ?? NOON_SATURDAY };
   const now = () => clock.now;
   const store = new MemoryStore(now);
   const app = createApp(
-    createService({ store, traffic: options.traffic ?? typicalTraffic, now }),
+    createService({
+      store,
+      traffic: options.traffic ?? typicalTraffic,
+      now,
+      analyticsKey: options.analyticsKey === null ? undefined : (options.analyticsKey ?? ANALYTICS_KEY),
+    }),
     silentLogger,
   );
 

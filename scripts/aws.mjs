@@ -10,12 +10,18 @@
  *   5. invalidate CloudFront
  *
  *   node scripts/aws.mjs --email you@example.com [--stack bheed] [--region ap-south-1]
- *                        [--ig-token ... --ig-user ...] [--skip-web]
+ *                        [--ig-token ... --ig-user ...] [--skip-web] [--no-website]
+ *
+ * --skip-web    keep the stack's website as it is and only skip building/uploading it (API-only update).
+ * --no-website  deploy the stack WITHOUT the website bucket and CloudFront (for accounts AWS has not
+ *               yet verified for CloudFront). Running this on a stack that has a website deletes it.
+ * --amplify     like --no-website, but host the website on AWS Amplify Hosting instead (app
+ *               "<stack>-web", branch main, https://main.<id>.amplifyapp.com).
  *
  * The SAM transform runs inside CloudFormation, so the SAM CLI is not needed.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, renameSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -100,7 +106,9 @@ aws([
 ]);
 
 // 3. Deploy.
-const overrides = [`AlertEmail=${EMAIL}`];
+const AMPLIFY = has('amplify');
+const NO_WEBSITE = has('no-website') || AMPLIFY;
+const overrides = [`AlertEmail=${EMAIL}`, `EnableWebsite=${NO_WEBSITE ? 'false' : 'true'}`];
 if (flag('ig-token')) overrides.push(`InstagramToken=${flag('ig-token')}`);
 if (flag('ig-user')) overrides.push(`InstagramUserId=${flag('ig-user')}`);
 aws([
@@ -137,8 +145,8 @@ const outputs = Object.fromEntries(
 );
 console.log('\nStack outputs:', outputs);
 
-// 4. Website.
-if (!has('skip-web')) {
+/** Static export of the website, pointed at the stack's API, into apps/web/out. */
+function buildStatic(siteUrl) {
   const api = join(WEB, 'src', 'app', 'api');
   const aside = join(WEB, '.api-aside');
   if (existsSync(aside)) throw new Error(`${aside} exists: restore it to src/app/api first.`);
@@ -150,13 +158,93 @@ if (!has('skip-web')) {
       env: {
         BHEED_TARGET: 'static',
         NEXT_PUBLIC_API_URL: outputs.ApiUrl,
-        NEXT_PUBLIC_SITE_URL: outputs.WebUrl,
+        NEXT_PUBLIC_SITE_URL: siteUrl,
       },
     });
   } finally {
     renameSync(aside, api);
   }
-  const out = join(WEB, 'out');
+  return join(WEB, 'out');
+}
+
+const awsJson = (list) => JSON.parse(aws([...list, '--output', 'json'], { capture: true }).out);
+
+// 4a. Website on Amplify Hosting (https on *.amplifyapp.com, no CloudFront of our own).
+if (AMPLIFY && !has('skip-web')) {
+  const name = `${STACK}-web`;
+  let app = awsJson(['amplify', 'list-apps']).apps.find((a) => a.name === name);
+  if (!app) {
+    app = awsJson([
+      'amplify',
+      'create-app',
+      '--name',
+      name,
+      '--platform',
+      'WEB',
+      '--custom-rules',
+      JSON.stringify([{ source: '/<*>', target: '/404.html', status: '404' }]),
+    ]).app;
+  }
+  const BRANCH = 'main';
+  if (!aws(['amplify', 'get-branch', '--app-id', app.appId, '--branch-name', BRANCH], {
+    allowFail: true,
+    capture: true,
+  }).ok) {
+    aws(['amplify', 'create-branch', '--app-id', app.appId, '--branch-name', BRANCH, '--stage', 'PRODUCTION'], {
+      capture: true,
+    });
+  }
+  outputs.WebUrl = `https://${BRANCH}.${app.defaultDomain}`;
+
+  const out = buildStatic(outputs.WebUrl);
+  const zip = join(REPO, 'infra', '.web.zip');
+  if (existsSync(zip)) rmSync(zip);
+  // bsdtar (Windows tar.exe) writes a zip from the extension; Info-ZIP elsewhere. Both use "/" in
+  // entry names, unlike Windows PowerShell's Compress-Archive, which Amplify can't unpack.
+  // Top-level names, not ".", so entries are "index.html" rather than "./index.html".
+  const entries = readdirSync(out);
+  if (win) run('tar.exe', ['-a', '-c', '-f', zip, '-C', out, ...entries]);
+  else run('zip', ['-r', '-q', zip, ...entries], { cwd: out });
+
+  const deployment = awsJson([
+    'amplify',
+    'create-deployment',
+    '--app-id',
+    app.appId,
+    '--branch-name',
+    BRANCH,
+  ]);
+  console.log(`\n> PUT ${zip} -> Amplify (job ${deployment.jobId})`);
+  const put = await fetch(deployment.zipUploadUrl, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/zip' },
+    body: readFileSync(zip),
+  });
+  if (!put.ok) throw new Error(`Amplify upload failed: ${put.status} ${await put.text()}`);
+  aws(['amplify', 'start-deployment', '--app-id', app.appId, '--branch-name', BRANCH, '--job-id', deployment.jobId], {
+    capture: true,
+  });
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const status = awsJson([
+      'amplify',
+      'get-job',
+      '--app-id',
+      app.appId,
+      '--branch-name',
+      BRANCH,
+      '--job-id',
+      deployment.jobId,
+    ]).job.summary.status;
+    console.log(`  Amplify job ${deployment.jobId}: ${status}`);
+    if (status === 'SUCCEED') break;
+    if (['FAILED', 'CANCELLED'].includes(status)) throw new Error(`Amplify deployment ${status}`);
+  }
+}
+
+// 4b. Website on the stack's S3 bucket + CloudFront.
+if (!has('skip-web') && !NO_WEBSITE) {
+  const out = buildStatic(outputs.WebUrl);
   const bucket = `s3://${outputs.WebBucketName}`;
   // Hashed assets forever; everything else revalidated so a deploy shows up at once.
   aws([
@@ -188,7 +276,9 @@ if (!has('skip-web')) {
   ]);
 }
 
-console.log(`\nDone.\n  API:     ${outputs.ApiUrl}\n  Website: ${outputs.WebUrl}`);
+console.log(
+  `\nDone.\n  API:     ${outputs.ApiUrl}\n  Website: ${outputs.WebUrl ?? '(not deployed: --no-website)'}${AMPLIFY ? ' (Amplify)' : ''}`,
+);
 console.log(
   `  Android: cd apps/web && BHEED_API_URL=${outputs.ApiUrl} BHEED_SITE_URL=${outputs.WebUrl} pnpm mobile:apk`,
 );

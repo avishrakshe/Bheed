@@ -31,9 +31,17 @@ Parameters:
     Type: String
     Default: ''
     Description: Instagram Business or Creator account id used for hashtag search.
+  EnableWebsite:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: >
+      "false" leaves out the website's S3 bucket and CloudFront distribution (new accounts can't
+      create CloudFront resources until AWS Support verifies them), so only the API is deployed.
 
 Conditions:
   UseAmazonLocation: !Equals [!Ref TrafficProvider, amazon]
+  WithWebsite: !Equals [!Ref EnableWebsite, 'true']
 
 Globals:
   Function:
@@ -55,7 +63,12 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: BheedTable
-      BillingMode: PAY_PER_REQUEST
+      # Provisioned, not on-demand: the always-free tier covers 25 provisioned RCU/WCU a month
+      # but not on-demand requests. 10/10 is plenty for this table (single-item reads/writes).
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 10
+        WriteCapacityUnits: 10
       AttributeDefinitions:
         - { AttributeName: PK, AttributeType: S }
         - { AttributeName: SK, AttributeType: S }
@@ -67,8 +80,10 @@ Resources:
         Enabled: true
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: false
+      # Encrypted at rest with the AWS-owned key (free). SSEEnabled: true would switch to the
+      # aws/dynamodb KMS key, whose requests are billed past the KMS free allowance.
       SSESpecification:
-        SSEEnabled: true
+        SSEEnabled: false
 
   HttpApi:
     Type: AWS::Serverless::HttpApi
@@ -146,6 +161,7 @@ Resources:
   # ---------- Website: static export in a private S3 bucket behind CloudFront ----------
   WebBucket:
     Type: AWS::S3::Bucket
+    Condition: WithWebsite
     Properties:
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
@@ -160,6 +176,7 @@ Resources:
 
   WebOriginAccess:
     Type: AWS::CloudFront::OriginAccessControl
+    Condition: WithWebsite
     Properties:
       OriginAccessControlConfig:
         Name: !Sub ${AWS::StackName}-web
@@ -170,6 +187,7 @@ Resources:
   # Next exports /app/ as app/index.html: map directory URLs to their index file.
   WebIndexFunction:
     Type: AWS::CloudFront::Function
+    Condition: WithWebsite
     Properties:
       Name: !Sub ${AWS::StackName}-index
       AutoPublish: true
@@ -187,6 +205,7 @@ Resources:
 
   WebDistribution:
     Type: AWS::CloudFront::Distribution
+    Condition: WithWebsite
     Properties:
       DistributionConfig:
         Enabled: true
@@ -225,6 +244,7 @@ Resources:
 
   WebBucketPolicy:
     Type: AWS::S3::BucketPolicy
+    Condition: WithWebsite
     Properties:
       Bucket: !Ref WebBucket
       PolicyDocument:
@@ -325,11 +345,14 @@ Outputs:
     Description: The API base URL (NEXT_PUBLIC_API_URL for the website and BHEED_API_URL for Android).
     Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
   WebUrl:
+    Condition: WithWebsite
     Description: The website on CloudFront.
     Value: !Sub https://${WebDistribution.DomainName}
   WebBucketName:
+    Condition: WithWebsite
     Value: !Ref WebBucket
   WebDistributionId:
+    Condition: WithWebsite
     Value: !Ref WebDistribution
   TableName:
     Value: !Ref BheedTable

@@ -1,0 +1,199 @@
+/* The install panel, for the website's light (cream) sections: the old site's ink and red. */
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--dl-red);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.0625rem;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease-out,
+    transform 0.15s ease-out;
+}
+
+.primary svg {
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .primary:hover {
+    background: var(--dl-red-deep);
+  }
+}
+
+.primary:active {
+  transform: scale(0.96);
+}
+
+.panel {
+  --dl-red: #c8281e;
+  --dl-red-deep: #a62017;
+  --dl-ink: #12100e;
+  /* 5:1 on the cream page, 5.6:1 on the card. */
+  --dl-muted: #6b6158;
+  --dl-card: #fbf6ee;
+  --dl-line: rgba(18, 16, 14, 0.12);
+
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.android,
+.ios {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 34rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--dl-muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta span + span::before {
+  content: '\00b7';
+  margin-right: 16px;
+}
+
+.status {
+  margin: 0;
+  font-weight: 600;
+}
+
+.status:empty {
+  display: none;
+}
+
+.stepsTitle {
+  margin: 8px 0 0;
+  font-size: 1.375rem !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding-left: 48px;
+  color: var(--dl-muted);
+  line-height: 1.5;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--dl-red);
+  color: var(--dl-ink);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.steps b {
+  display: block;
+  color: var(--dl-ink);
+}
+
+.note {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--dl-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.panel a:not(.primary) {
+  color: var(--dl-ink);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 3px;
+}
+
+.desktop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  max-width: 40rem;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--dl-card);
+  box-shadow: inset 0 0 0 1px var(--dl-line);
+}
+
+/* The code sits on white, with its own quiet zone, so every phone camera reads it. */
+.qr {
+  width: 176px;
+  height: 176px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.desktopText {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.desktopText p {
+  margin: 0;
+  color: var(--dl-muted);
+}
+
+@media (max-width: 560px) {
+  .desktop {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+
+  .primary {
+    width: 100%;
+  }
+}
+
+/* Show only what fits this device, once it is known. Until then (and without JavaScript) the
+   Android and computer versions both show, so the plain APK link is always there. */
+.panel[data-device='android'] [data-for]:not([data-for~='android']),
+.panel[data-device='ios'] [data-for]:not([data-for~='ios']),
+.panel[data-device='desktop'] [data-for]:not([data-for~='desktop']),
+.panel:not([data-device]) [data-hide-unknown],
+.panel[data-device] [data-unknown-only] {
+  display: none;
+}
+
+.primary:focus-visible,
+.panel a:focus-visible {
+  outline: 3px solid var(--dl-ink);
+  outline-offset: 3px;
+}

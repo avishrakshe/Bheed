@@ -59,30 +59,100 @@ function road(cityId: string, id: string, name: string, stops: readonly Stop[]):
   };
 }
 
+/**
+ * Suburban ("local") stations, in travel order towards the city. Points are the stations' Wikidata
+ * coordinates (Bhandup and Nahur, which Wikidata rounds, are from the map).
+ */
 const WESTERN_LINE = [
-  s('Borivali', 19.229, 72.8573),
-  s('Malad', 19.1871, 72.8487),
-  s('Goregaon', 19.1646, 72.8493),
-  s('Andheri', 19.1197, 72.8464),
-  s('Vile Parle', 19.0996, 72.8437),
+  s('Virar', 19.4553, 72.812),
+  s('Nallasopara', 19.4182, 72.8195),
+  s('Vasai Road', 19.3824, 72.8322),
+  s('Naigaon', 19.3509, 72.846),
+  s('Bhayandar', 19.3118, 72.853),
+  s('Mira Road', 19.2803, 72.8561),
+  s('Dahisar', 19.2501, 72.8593),
+  s('Borivali', 19.2294, 72.857),
+  s('Kandivali', 19.2046, 72.8521),
+  s('Malad', 19.1871, 72.8492),
+  s('Goregaon', 19.1644, 72.8494),
+  s('Ram Mandir', 19.151, 72.8501),
+  s('Jogeshwari', 19.1366, 72.8491),
+  s('Andheri', 19.1192, 72.8469),
+  s('Vile Parle', 19.0995, 72.844),
   s('Santacruz', 19.0817, 72.8414),
-  s('Khar Road', 19.069, 72.84),
-  s('Bandra', 19.0544, 72.8406),
-  s('Dadar', 19.0183, 72.8436),
-  s('Mumbai Central', 18.9696, 72.8194),
-  s('Marine Lines', 18.9447, 72.8236),
-  s('Churchgate', 18.9353, 72.827),
+  s('Khar Road', 19.0692, 72.8401),
+  s('Bandra', 19.0545, 72.8405),
+  s('Mahim', 19.0406, 72.8469),
+  s('Matunga Road', 19.0286, 72.8471),
+  s('Dadar', 19.0183, 72.8432),
+  s('Prabhadevi', 19.0069, 72.8354),
+  s('Lower Parel', 18.9953, 72.83),
+  s('Mahalaxmi', 18.9821, 72.8239),
+  s('Mumbai Central', 18.9697, 72.8194),
+  s('Grant Road', 18.9634, 72.8161),
+  s('Charni Road', 18.9516, 72.8186),
+  s('Marine Lines', 18.946, 72.8235),
+  s('Churchgate', 18.9349, 72.8272),
 ];
 
 const CENTRAL_LINE = [
-  s('Thane', 19.186, 72.975),
-  s('Mulund', 19.1725, 72.9564),
-  s('Vikhroli', 19.111, 72.928),
-  s('Ghatkopar', 19.0864, 72.9081),
-  s('Kurla', 19.0656, 72.8793),
-  s('Dadar', 19.0186, 72.8424),
-  s('Byculla', 18.979, 72.833),
-  s('CSMT', 18.9398, 72.8355),
+  s('Kalyan', 19.2353, 73.1305),
+  s('Thakurli', 19.2258, 73.0977),
+  s('Dombivli', 19.2182, 73.0869),
+  s('Diva', 19.189, 73.0433),
+  s('Mumbra', 19.1902, 73.0233),
+  s('Kalwa', 19.196, 72.9977),
+  s('Thane', 19.1858, 72.9754),
+  s('Mulund', 19.1724, 72.9569),
+  s('Nahur', 19.1543, 72.9465),
+  s('Bhandup', 19.1441, 72.9378),
+  s('Kanjurmarg', 19.1282, 72.928),
+  s('Vikhroli', 19.112, 72.9283),
+  s('Ghatkopar', 19.086, 72.9086),
+  s('Vidyavihar', 19.0793, 72.8972),
+  s('Kurla', 19.0652, 72.8794),
+  s('Sion', 19.0472, 72.8636),
+  s('Matunga', 19.0277, 72.8503),
+  s('Dadar', 19.0183, 72.8432),
+  s('Parel', 19.0092, 72.8376),
+  s('Byculla', 18.9769, 72.8332),
+  s('Masjid', 18.9519, 72.8382),
+  s('CSMT', 18.9399, 72.8354),
+];
+
+/** Trans-Harbour line: Thane across the creek to the Navi Mumbai business belt and on to Panvel. */
+const TRANS_HARBOUR_LINE = [
+  s('Thane', 19.1858, 72.9754),
+  s('Airoli', 19.1586, 72.9994),
+  s('Rabale', 19.1367, 73.0028),
+  s('Ghansoli', 19.1164, 73.007),
+  s('Kopar Khairane', 19.1033, 73.0113),
+  s('Turbhe', 19.0761, 73.0178),
+  s('Juinagar', 19.056, 73.0178),
+  s('Nerul', 19.0336, 73.0181),
+  s('Seawoods', 19.022, 73.019),
+  s('CBD Belapur', 19.0188, 73.0388),
+  s('Kharghar', 19.0258, 73.0592),
+  s('Khandeshwar', 19.0078, 73.0951),
+  s('Panvel', 18.9909, 73.1218),
+];
+
+/** Metro Line 7 (Red), along the Western Express Highway; Gundavali meets Line 1. */
+const METRO_LINE_7 = [
+  s('Dahisar East', 19.2511, 72.867),
+  s('Ovaripada', 19.2435, 72.8642),
+  s('Rashtriya Udyan', 19.2347, 72.8631),
+  s('Devipada', 19.2243, 72.8642),
+  s('Magathane', 19.2172, 72.8667),
+  s('Poisar', 19.2039, 72.8634),
+  s('Akurli', 19.1983, 72.8607),
+  s('Kurar', 19.1873, 72.8585),
+  s('Dindoshi', 19.1798, 72.8582),
+  s('Aarey', 19.1694, 72.8587),
+  s('Goregaon East', 19.1527, 72.8565),
+  s('Jogeshwari East', 19.143, 72.8551),
+  s('Mogra', 19.1288, 72.8554),
+  s('Gundavali', 19.115, 72.8552),
 ];
 
 const METRO_LINE_1 = [
@@ -136,15 +206,22 @@ const METRO_LINE_2A = [
 ];
 
 const HARBOUR_LINE = [
-  s('Panvel', 18.9894, 73.1175),
-  s('Nerul', 19.033, 73.0181),
-  s('Vashi', 19.0631, 72.9988),
-  s('Mankhurd', 19.048, 72.932),
-  s('Chembur', 19.0622, 72.9006),
-  s('Kurla', 19.0656, 72.8793),
-  s('Wadala Road', 19.0168, 72.859),
-  s('Sandhurst Road', 18.9608, 72.8391),
-  s('CSMT', 18.9398, 72.8355),
+  s('Panvel', 18.9909, 73.1218),
+  s('Khandeshwar', 19.0078, 73.0951),
+  s('Kharghar', 19.0258, 73.0592),
+  s('CBD Belapur', 19.0188, 73.0388),
+  s('Seawoods', 19.022, 73.019),
+  s('Nerul', 19.0336, 73.0181),
+  s('Juinagar', 19.056, 73.0178),
+  s('Vashi', 19.0632, 72.9988),
+  s('Mankhurd', 19.0481, 72.9317),
+  s('Govandi', 19.055, 72.9156),
+  s('Chembur', 19.0631, 72.9006),
+  s('Tilak Nagar', 19.0658, 72.8899),
+  s('Kurla', 19.0652, 72.8794),
+  s('Wadala Road', 19.016, 72.8588),
+  s('Sandhurst Road', 18.9608, 72.8395),
+  s('CSMT', 18.9399, 72.8354),
 ];
 
 /** Buses towards a leisure spot fill up with the evening crowd. */
@@ -163,13 +240,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: WESTERN_LINE,
     forward: {
       id: 'wr-south',
-      name: 'Western line: Borivali → Churchgate',
+      name: 'Western line: Virar → Churchgate',
       curves: PROFILES.transitInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'wr-north',
-      name: 'Western line: Churchgate → Borivali',
+      name: 'Western line: Churchgate → Virar',
       curves: PROFILES.transitOutbound,
       peakTags: ['office_out'],
     },
@@ -181,13 +258,13 @@ export const CORRIDORS: readonly Corridor[] = [
     stops: CENTRAL_LINE,
     forward: {
       id: 'cr-south',
-      name: 'Central line: Thane → CSMT',
+      name: 'Central line: Kalyan → CSMT',
       curves: PROFILES.transitInbound,
       peakTags: ['office_in'],
     },
     reverse: {
       id: 'cr-north',
-      name: 'Central line: CSMT → Thane',
+      name: 'Central line: CSMT → Kalyan',
       curves: PROFILES.transitOutbound,
       peakTags: ['office_out'],
     },
@@ -242,6 +319,90 @@ export const CORRIDORS: readonly Corridor[] = [
     reverse: {
       id: 'metro3-north',
       name: 'Metro Line 3 (Aqua): Cuffe Parade → SEEPZ',
+      curves: PROFILES.metroOutbound,
+      peakTags: ['office_out'],
+    },
+  }),
+  ...line({
+    cityId: 'mumbai',
+    mode: 'local',
+    appCapacity: 550,
+    stops: TRANS_HARBOUR_LINE,
+    // Mornings run out of Thane to the Airoli–Ghansoli–Turbhe offices; evenings come back.
+    forward: {
+      id: 'thr-panvel',
+      name: 'Trans-Harbour line: Thane → Panvel',
+      curves: PROFILES.transitInbound,
+      peakTags: ['office_in'],
+    },
+    reverse: {
+      id: 'thr-thane',
+      name: 'Trans-Harbour line: Panvel → Thane',
+      curves: PROFILES.transitOutbound,
+      peakTags: ['office_out'],
+    },
+  }),
+  ...line({
+    cityId: 'mumbai',
+    mode: 'metro',
+    appCapacity: 380,
+    stops: METRO_LINE_7,
+    forward: {
+      id: 'metro7-south',
+      name: 'Metro Line 7 (Red): Dahisar East → Gundavali',
+      curves: PROFILES.metroInbound,
+      peakTags: ['office_in'],
+    },
+    reverse: {
+      id: 'metro7-north',
+      name: 'Metro Line 7 (Red): Gundavali → Dahisar East',
+      curves: PROFILES.metroOutbound,
+      peakTags: ['office_out'],
+    },
+  }),
+  // BEST buses to Powai and IIT Bombay: from the nearest local station, and from Andheri.
+  ...line({
+    cityId: 'mumbai',
+    mode: 'bus',
+    appCapacity: 120,
+    stops: [
+      s('Kanjurmarg Stn (W)', 19.1285, 72.9262),
+      s('IIT Main Gate', 19.1257, 72.9168),
+      s('Hiranandani, Powai', 19.119, 72.9118),
+    ],
+    forward: {
+      id: 'best-kanjur-powai',
+      name: 'BEST bus: Kanjurmarg Stn → IIT Bombay → Hiranandani',
+      curves: PROFILES.metroInbound,
+      peakTags: ['office_in'],
+    },
+    reverse: {
+      id: 'best-powai-kanjur',
+      name: 'BEST bus: Hiranandani → IIT Bombay → Kanjurmarg Stn',
+      curves: PROFILES.metroOutbound,
+      peakTags: ['office_out'],
+    },
+  }),
+  ...line({
+    cityId: 'mumbai',
+    mode: 'bus',
+    appCapacity: 120,
+    stops: [
+      s('Andheri Stn (E)', 19.1192, 72.849),
+      s('Saki Naka', 19.1036, 72.887),
+      s('Chandivali', 19.111, 72.899),
+      s('Hiranandani, Powai', 19.119, 72.9118),
+      s('IIT Main Gate', 19.1257, 72.9168),
+    ],
+    forward: {
+      id: 'best-andheri-powai',
+      name: 'BEST bus: Andheri Stn (E) → Saki Naka → Powai → IIT Bombay',
+      curves: PROFILES.metroInbound,
+      peakTags: ['office_in'],
+    },
+    reverse: {
+      id: 'best-powai-andheri',
+      name: 'BEST bus: IIT Bombay → Powai → Saki Naka → Andheri Stn (E)',
       curves: PROFILES.metroOutbound,
       peakTags: ['office_out'],
     },
@@ -426,6 +587,33 @@ export const CORRIDORS: readonly Corridor[] = [
     s('Chembur', 19.062, 72.9),
     s('Vashi', 19.07, 73.0),
     s('Panvel', 18.99, 73.11),
+  ]),
+  road('mumbai', 'road-jvlr', 'JVLR: Jogeshwari–Powai–Vikhroli Link Road', [
+    s('Jogeshwari (WEH)', 19.1385, 72.857),
+    s('SEEPZ', 19.1268, 72.8744),
+    s('IIT Bombay', 19.1257, 72.9168),
+    s('Kanjurmarg', 19.129, 72.933),
+  ]),
+  road('mumbai', 'road-ghodbunder', 'Ghodbunder Road, Thane', [
+    s('Kapurbawdi', 19.2153, 72.9781),
+    s('Manpada', 19.235, 72.973),
+    s('Kasarvadavali', 19.265, 72.966),
+  ]),
+  road('mumbai', 'road-thane-belapur', 'Thane–Belapur Road', [
+    s('Airoli', 19.156, 72.999),
+    s('Ghansoli', 19.118, 73.004),
+    s('Turbhe', 19.075, 73.02),
+    s('CBD Belapur', 19.02, 73.038),
+  ]),
+  road('mumbai', 'road-palm-beach', 'Palm Beach Road, Navi Mumbai', [
+    s('Vashi', 19.07, 73.002),
+    s('Nerul', 19.033, 73.022),
+    s('CBD Belapur', 19.018, 73.038),
+  ]),
+  road('mumbai', 'road-north', 'Western Express Highway to Mira Road', [
+    s('Dahisar Check Naka', 19.26, 72.866),
+    s('Mira Road', 19.28, 72.87),
+    s('Ghodbunder', 19.296, 72.888),
   ]),
   road('pune', 'road-pune-university', 'Ganeshkhind / University Road', [
     s('Shivajinagar', 18.531, 73.847),

@@ -5,6 +5,7 @@ import {
   EMPTY_COUNTERS,
   haversineKm,
   inWindow,
+  planRoutes,
   slotIndex,
 } from '@bheed/core';
 import {
@@ -22,6 +23,7 @@ import {
   GUJARAT,
   HIDDEN_SPOTS,
   holidaysFor,
+  MUMBAI,
   placesIn,
   PROFILES,
 } from '../src';
@@ -161,6 +163,35 @@ describe('catalogue', () => {
     expect(new Set(corridorsIn('mumbai').map((c) => c.mode))).toEqual(
       new Set(['local', 'metro', 'bus', 'road']),
     );
+  });
+
+  it('covers the Mumbai region: Thane, Navi Mumbai, Vasai–Virar, Kalyan and Powai', () => {
+    const stops = (id: string) => getCorridor(id)?.stops.map((s) => s.name) ?? [];
+    expect(stops('wr-south')[0]).toBe('Virar');
+    expect(stops('cr-south')).toEqual(expect.arrayContaining(['Kalyan', 'Thane', 'Kanjurmarg']));
+    expect(stops('thr-panvel')).toEqual(expect.arrayContaining(['Thane', 'Airoli', 'Nerul']));
+    expect(stops('metro7-south')).toContain('Gundavali');
+    expect(getPlace('iit-bombay')).toMatchObject({ cityId: 'mumbai', kind: 'campus' });
+    for (const id of ['upvan-lake', 'dy-patil-stadium', 'vasai-fort', 'kanheri-caves']) {
+      expect(getPlace(id)?.cityId, id).toBe('mumbai');
+    }
+    // Hand-picked places keep their own point; Wikipedia only adds photos and an introduction.
+    expect(getPlace('juhu-beach')).toMatchObject({ lat: 19.0988, lng: 72.8267 });
+    expect(getMedia('juhu-beach')?.photos.length).toBeGreaterThan(0);
+    const mumbaiMedia = MUMBAI.filter((p) => p.photos.length > 0);
+    expect(mumbaiMedia.length / MUMBAI.length).toBeGreaterThan(0.75);
+    expect(HIDDEN_SPOTS.some((s) => s.cityId === 'mumbai')).toBe(true);
+  });
+
+  it('plans IIT Bombay by bus and Navi Mumbai by the Trans-Harbour line', () => {
+    const corridors = corridorsIn('mumbai');
+    const iit = getPlace('iit-bombay')!;
+    const andheri = { lat: 19.1192, lng: 72.8469 };
+    const toIit = planRoutes(andheri, iit, corridors, ['bus', 'road']);
+    expect(toIit.routes.find((r) => r.mode === 'bus')?.corridor.id).toBe('best-andheri-powai');
+    const thane = { lat: 19.1858, lng: 72.9754 };
+    const toNerul = planRoutes(thane, getPlace('dy-patil-stadium')!, corridors, ['local']);
+    expect(toNerul.routes[0]).toMatchObject({ boardStop: 'Thane', alightStop: 'Nerul' });
   });
 
   it('looks targets up by id', () => {

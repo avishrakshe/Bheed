@@ -11,7 +11,7 @@ import { spring } from './motion';
 
 type City = CitiesResponse['cities'][number];
 
-/** Bottom sheet with the Gujarat cities, and "use my location" to pick the nearest. */
+/** Bottom sheet with the offered cities, live ones first, and "use my location" to pick the nearest. */
 export function CityPicker({
   cities,
   value,
@@ -42,7 +42,7 @@ export function CityPicker({
           .map((c) => ({ c, km: haversineKm(point, c) }))
           .sort((a, b) => a.km - b.km)[0];
         if (best && best.km < 120) onPick(best.c.id);
-        else setMessage(t('search.originFar', { city: t('city.gujarat') }));
+        else setMessage(t('city.noneNear'));
       },
       () => {
         setLocating(false);
@@ -51,6 +51,11 @@ export function CityPicker({
       { timeout: 10_000, maximumAge: 300_000 },
     );
   }
+
+  // Live cities (Vadodara, Ahmedabad, Mumbai) first; the order is otherwise the API's.
+  const ordered = [...cities].sort(
+    (a, b) => Number(b.status === 'live') - Number(a.status === 'live'),
+  );
 
   return (
     <>
@@ -93,7 +98,7 @@ export function CityPicker({
           </p>
         ) : null}
         <div className={styles.cityGrid}>
-          {cities.map((c) => (
+          {ordered.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -108,7 +113,7 @@ export function CityPicker({
                   {t('city.live')}
                 </span>
               ) : (
-                <span>{t('city.gujarat')}</span>
+                <span>{c.state === 'Gujarat' ? t('city.gujarat') : t('city.maharashtra')}</span>
               )}
             </button>
           ))}

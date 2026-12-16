@@ -1,6 +1,6 @@
 import type { Curves, Exposure, Place, PlaceKind, SlotWindow } from '@bheed/core';
 import { HOURS, PROFILES } from './curves';
-import { GUJARAT } from './gujarat';
+import { GUJARAT, MUMBAI } from './gujarat';
 
 interface PlaceSeed {
   id: string;
@@ -30,6 +30,7 @@ const KIND_DEFAULTS: Record<PlaceKind, { curves: Curves; exposure: Exposure; ope
     lake: { curves: PROFILES.lake, exposure: 'outdoor', open: HOURS.lake },
     nature: { curves: PROFILES.nature, exposure: 'outdoor', open: HOURS.heritage },
     mosque: { curves: PROFILES.temple, exposure: 'indoor', open: HOURS.temple },
+    campus: { curves: PROFILES.campus, exposure: 'outdoor' },
   };
 
 /** Gujarat places that belong to a city become destinations; size follows how famous they are. */
@@ -363,11 +364,35 @@ const SEEDS: Record<string, readonly PlaceSeed[]> = {
   ],
 };
 
+/** Mumbai region places from Wikipedia that are not destinations above become destinations. */
+const known = new Set(
+  [...Object.values(SEEDS).flat(), ...Object.values(MORE).flatMap((list) => rows(list))].map(
+    (seed) => seed.id,
+  ),
+);
+const MUMBAI_SEEDS: PlaceSeed[] = MUMBAI.filter((p) => !known.has(p.id)).map((p) => {
+  const fame = Math.min(1, p.popularity / 40);
+  return {
+    id: p.id,
+    name: p.name,
+    kind: p.kind,
+    lat: p.lat,
+    lng: p.lng,
+    appCapacity: Math.round(180 + fame * 220),
+    typicalPlansPeak: Math.round(10 + fame * 28),
+  };
+});
+
 const ALL_SEEDS: Record<string, readonly PlaceSeed[]> = Object.fromEntries(
   [...new Set([...Object.keys(SEEDS), ...Object.keys(MORE), ...Object.keys(GUJARAT_SEEDS)])].map(
     (cityId) => [
       cityId,
-      [...(SEEDS[cityId] ?? []), ...rows(MORE[cityId] ?? []), ...(GUJARAT_SEEDS[cityId] ?? [])],
+      [
+        ...(SEEDS[cityId] ?? []),
+        ...rows(MORE[cityId] ?? []),
+        ...(GUJARAT_SEEDS[cityId] ?? []),
+        ...(cityId === 'mumbai' ? MUMBAI_SEEDS : []),
+      ],
     ],
   ),
 );

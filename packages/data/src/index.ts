@@ -10,6 +10,8 @@ export { PROFILES, HOURS, gaussianCurve, closedOutside, type Peak } from './curv
 export { holidaysFor, EXTRA_HOLIDAYS } from './holidays';
 export {
   GUJARAT,
+  MUMBAI,
+  MEDIA,
   HIDDEN_SPOTS,
   HIDDEN_HASHTAGS,
   getMedia,

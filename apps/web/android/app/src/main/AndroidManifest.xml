@@ -44,4 +44,13 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- Haptic tick on reports and plans -->
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- The journey ticket hands off to these apps (src/lib/handoff.ts). Android 11+ hides other
+         installed apps unless they are listed here, so without this the app could not open them. -->
+    <queries>
+        <package android:name="com.ubercab" />
+        <package android:name="com.rapido.passenger" />
+        <package android:name="app.zophop" />
+        <package android:name="com.whereismytrain.android" />
+    </queries>
 </manifest>

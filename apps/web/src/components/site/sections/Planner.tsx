@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { api, type JourneyResponse } from '@/lib/api';
 import { deviceId } from '@/lib/device';
+import { APP_NAME, handoffsFor } from '@/lib/handoff';
 import { arrivalLabel, clockLabel, duration, pct, timeLabel } from '@/lib/format';
 import { DICTIONARIES, type MessageKey } from '@/lib/i18n';
 import { crowdLabelKey, levelLabelKey } from '@/lib/modes';
@@ -16,10 +17,11 @@ import styles from '../site.module.css';
 const EN = DICTIONARIES.en as Record<MessageKey, string>;
 
 const DESTINATIONS = [
-  { id: 'juhu-beach', name: 'Juhu Beach' },
-  { id: 'marine-drive', name: 'Marine Drive' },
-  { id: 'bandstand', name: 'Bandstand, Bandra' },
-  { id: 'siddhivinayak', name: 'Siddhivinayak Temple' },
+  { id: 'iit-bombay', name: 'IIT Bombay', lat: 19.13361, lng: 72.91537 },
+  { id: 'juhu-beach', name: 'Juhu Beach', lat: 19.0988, lng: 72.8267 },
+  { id: 'marine-drive', name: 'Marine Drive', lat: 18.944, lng: 72.8231 },
+  { id: 'bandstand', name: 'Bandstand, Bandra', lat: 19.0465, lng: 72.8197 },
+  { id: 'siddhivinayak', name: 'Siddhivinayak Temple', lat: 19.0169, lng: 72.8302 },
 ];
 
 interface Origin {
@@ -33,6 +35,7 @@ const ORIGINS: [Origin, ...Origin[]] = [
   { name: 'Dadar', lat: 19.0183, lng: 72.8436 },
   { name: 'Churchgate', lat: 18.9353, lng: 72.827 },
   { name: 'Ghatkopar', lat: 19.0864, lng: 72.9081 },
+  { name: 'Thane', lat: 19.1858, lng: 72.9754 },
 ];
 
 const TIMES = ['17:00', '18:00', '19:00'];
@@ -40,7 +43,7 @@ const TIMES = ['17:00', '18:00', '19:00'];
 type State =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'done'; result: JourneyResponse }
+  | { status: 'done'; result: JourneyResponse; from: Origin }
   | { status: 'error'; message: string };
 
 function Counter() {
@@ -88,7 +91,7 @@ function Choice<T extends string>({
 
 /** A small version of the app, on the real API, for Mumbai. */
 export function Planner() {
-  const [destinationId, setDestination] = useState('marine-drive');
+  const [destinationId, setDestination] = useState('iit-bombay');
   const [origin, setOrigin] = useState('Andheri');
   const [time, setTime] = useState('18:00');
   const [state, setState] = useState<State>({ status: 'idle' });
@@ -108,7 +111,7 @@ export function Planner() {
         desired: wanted < now ? now : wanted,
         flexMins: 60,
       });
-      setState({ status: 'done', result });
+      setState({ status: 'done', result, from });
     } catch (error) {
       setState({
         status: 'error',
@@ -119,6 +122,12 @@ export function Planner() {
 
   const result = state.status === 'done' ? state.result : null;
   const s = result?.suggestion;
+  // The hand-off follows the answer's own query, not the form, which may have changed since.
+  const asked = DESTINATIONS.find((d) => d.id === result?.query.destinationId);
+  const handoff =
+    s && asked && state.status === 'done'
+      ? handoffsFor(s.mode, { cityId: 'mumbai', origin: state.from, destination: asked })[0]
+      : undefined;
 
   return (
     <section id="try" className={`${styles.section} ${styles.dark}`} aria-labelledby="try-title">
@@ -240,9 +249,25 @@ export function Planner() {
                     {pct(result.destination.atDesired.occ)}).
                   </p>
                 ) : null}
-                <Link href="/app/" className={`${styles.btn} ${styles.btnGhost}`}>
-                  Open the full app →
-                </Link>
+                <div className={styles.answerActions}>
+                  {handoff ? (
+                    <a
+                      href={handoff.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`${styles.btn} ${styles.btnRed}`}
+                    >
+                      {handoff.app === 'uber'
+                        ? 'Book it on Uber ↗'
+                        : s.boardStop
+                          ? `Live from ${s.boardStop} in ${APP_NAME[handoff.app]} ↗`
+                          : `Open ${APP_NAME[handoff.app]} ↗`}
+                    </a>
+                  ) : null}
+                  <Link href="/app/" className={`${styles.btn} ${styles.btnGhost}`}>
+                    Open the full app →
+                  </Link>
+                </div>
               </motion.div>
             ) : null}
             {result && !s ? (

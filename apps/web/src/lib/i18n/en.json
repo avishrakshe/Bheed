@@ -262,5 +262,19 @@
   "reels.frameTitle": "Instagram reel by @{creator}",
   "reels.by": "Filmed by",
   "reels.swipe": "Swipe up for the next reel",
-  "reels.note": "Reels play from Instagram and belong to their creators. Tap a name to follow them."
+  "reels.note": "Reels play from Instagram and belong to their creators. Tap a name to follow them.",
+  "kind.campus": "Campus",
+  "label.board": "Board",
+  "city.maharashtra": "Maharashtra",
+  "city.noneNear": "None of Bheed’s cities is near you. Pick one from the list.",
+  "handoff.title": "Ride it",
+  "handoff.wimt": "Live trains from {stop}",
+  "handoff.wimtAny": "Live trains and locals",
+  "handoff.chalo": "Live BEST buses from {stop}",
+  "handoff.chaloAny": "Live BEST buses",
+  "handoff.uber": "Book this ride",
+  "handoff.uberSub": "Uber · pickup and drop filled in",
+  "handoff.rapido": "Book an auto or bike taxi",
+  "handoff.rapidoBike": "No scooter? Book a bike taxi",
+  "handoff.note": "Opens the app, or its Play Store page if it isn’t installed. Bheed never books or pays for you."
 }

@@ -4,13 +4,16 @@ import Lenis from 'lenis';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useTrackView } from '@/lib/track';
+import { DownloadSection } from './sections/DownloadSection';
 import { Facts } from './sections/Facts';
 import { Features } from './sections/Features';
 import { Finale } from './sections/Finale';
 import { Fly } from './sections/Fly';
 import { Loader } from './sections/Loader';
+import { PlanPreview } from './sections/PlanPreview';
 import { Planner } from './sections/Planner';
 import { Postcards } from './sections/Postcards';
+import { RideApps } from './sections/RideApps';
 import { Route } from './sections/Route';
 import { Stack } from './sections/Stack';
 import styles from './site.module.css';
@@ -41,8 +44,10 @@ function Nav() {
       </Link>
       <nav className={styles.navLinks} aria-label="Sections">
         <a href="#places">Places</a>
-        <a href="#route">How it works</a>
+        <a href="#how">How it works</a>
         <a href="#try">Try it</a>
+        <a href="#rides">Rides</a>
+        <a href="#download">Download</a>
         <Link href="/app/" className={styles.navCta}>
           Open Bheed <span aria-hidden="true">→</span>
         </Link>
@@ -65,12 +70,15 @@ export function Site() {
       <Nav />
       <main id="main">
         <Fly />
+        <PlanPreview />
         <Stack />
         <Route />
         <Features />
         <Postcards />
         <Planner />
+        <RideApps />
         <Facts />
+        <DownloadSection />
         <Finale />
       </main>
     </div>

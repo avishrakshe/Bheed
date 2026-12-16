@@ -9,6 +9,7 @@ import {
   Crown,
   Footprints,
   Frame,
+  GraduationCap,
   Landmark,
   MapPin,
   Mountain,
@@ -90,6 +91,7 @@ const KIND: Record<PlaceKind, LucideIcon> = {
   nature: Mountain,
   mosque: Landmark,
   heritage: Landmark,
+  campus: GraduationCap,
 };
 
 export function KindIcon({ kind, ...props }: { kind: PlaceKind } & LucideProps) {

@@ -32,7 +32,9 @@ export type PlaceKind =
   | 'lake'
   | 'nature'
   | 'mosque'
-  | 'heritage';
+  | 'heritage'
+  // Universities and campuses: classes on weekdays, fests and open days at weekends.
+  | 'campus';
 
 export const PLACE_KINDS: readonly PlaceKind[] = [
   'beach',
@@ -51,6 +53,7 @@ export const PLACE_KINDS: readonly PlaceKind[] = [
   'nature',
   'mosque',
   'heritage',
+  'campus',
 ];
 
 /** How weather and holidays move a target's crowd. */

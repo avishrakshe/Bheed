@@ -262,5 +262,19 @@
   "reels.frameTitle": "@{creator} ની Instagram રીલ",
   "reels.by": "ફિલ્માંકન",
   "reels.swipe": "આગળની રીલ માટે ઉપર સ્વાઇપ કરો",
-  "reels.note": "રીલ્સ Instagram પરથી ચાલે છે અને તેમના સર્જકોની છે. ફોલો કરવા નામ પર ટૅપ કરો."
+  "reels.note": "રીલ્સ Instagram પરથી ચાલે છે અને તેમના સર્જકોની છે. ફોલો કરવા નામ પર ટૅપ કરો.",
+  "kind.campus": "કેમ્પસ",
+  "label.board": "ચઢો",
+  "city.maharashtra": "મહારાષ્ટ્ર",
+  "city.noneNear": "ભીડનું કોઈ શહેર તમારી નજીક નથી. યાદીમાંથી એક પસંદ કરો.",
+  "handoff.title": "સવારી",
+  "handoff.wimt": "{stop}થી લાઇવ ટ્રેન",
+  "handoff.wimtAny": "લાઇવ ટ્રેન અને લોકલ",
+  "handoff.chalo": "{stop}થી લાઇવ BEST બસ",
+  "handoff.chaloAny": "લાઇવ BEST બસ",
+  "handoff.uber": "આ સવારી બુક કરો",
+  "handoff.uberSub": "Uber · પિકઅપ અને ડ્રોપ ભરેલા",
+  "handoff.rapido": "ઓટો કે બાઇક ટેક્સી બુક કરો",
+  "handoff.rapidoBike": "સ્કૂટર નથી? બાઇક ટેક્સી બુક કરો",
+  "handoff.note": "એપ ખુલશે, અથવા ઇન્સ્ટોલ ન હોય તો તેનું Play Store પેજ. ભીડ તમારા માટે ક્યારેય બુક કે ચુકવણી કરતું નથી."
 }

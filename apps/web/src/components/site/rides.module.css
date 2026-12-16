@@ -1,0 +1,162 @@
+/* "Ride it with the apps you already use": the hand-offs to Where Is My Train, Chalo, Uber and
+   Rapido, each with the button as the app's ticket shows it. Lives on the cream (light) section. */
+.rides {
+  padding-inline: max(var(--pad), calc((100% - 1320px) / 2));
+  border-top: 1px solid rgba(18, 16, 14, 0.1);
+}
+
+.head {
+  max-width: 1180px;
+  margin-bottom: 56px;
+}
+
+.kicker {
+  margin: 0 0 18px;
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 26px 22px 22px;
+  border: 1px solid rgba(18, 16, 14, 0.1);
+  border-radius: 28px;
+  background: var(--card);
+}
+
+.when {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.card h3.app {
+  font-size: clamp(28px, 2.4vw, 36px);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.body {
+  flex: 1;
+  margin: 0;
+  color: var(--muted-dark);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The ticket's hand-off button: ink, like the app's "Your suggestion" ticket. */
+.button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 18px;
+  background: var(--night);
+  color: var(--white);
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--red);
+  color: #fff;
+}
+
+.icon[data-tone='uber'] {
+  background: #fff;
+  color: #000;
+}
+
+.icon[data-tone='rapido'] {
+  background: #f9c932;
+  color: #111;
+}
+
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.text b {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.text small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.where {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(18, 16, 14, 0.1);
+  color: var(--night);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  margin-top: 40px;
+}
+
+.foot p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted-dark);
+}
+
+.foot b {
+  color: var(--night);
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

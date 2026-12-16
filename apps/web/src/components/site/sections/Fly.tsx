@@ -8,8 +8,8 @@ import {
   useTransform,
   type MotionValue,
 } from 'framer-motion';
-import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { APK_URL } from '@/lib/links';
 import { PHOTOS, sized, type PhotoKey } from '../photos';
 import styles from '../site.module.css';
 
@@ -188,10 +188,10 @@ export function Fly() {
             trains, buses and roads across Gujarat and Mumbai.
           </h1>
           <div className={styles.flyCtas}>
-            <Link href="/app/" className={`${styles.btn} ${styles.btnRed}`}>
-              Find a quiet hour <span aria-hidden="true">→</span>
-            </Link>
-            <a href="#route" className={`${styles.btn} ${styles.btnGhost}`}>
+            <a href={APK_URL} className={`${styles.btn} ${styles.btnRed}`} download>
+              Download APK <span aria-hidden="true">↓</span>
+            </a>
+            <a href="#how" className={`${styles.btn} ${styles.btnGhost}`}>
               How it works
             </a>
           </div>

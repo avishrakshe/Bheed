@@ -72,7 +72,7 @@ function loadMapLibre(): Promise<MapLibre> {
 
 /** The crowd scale as literal colours (MapLibre cannot read CSS variables): ink to red.
  *  On the dark map "quiet" is white, so it still stands out. */
-const RED = '#c8281e';
+const RED = '#e1251b';
 function palette(style: MapStyle): Record<CrowdLevel, string> {
   return {
     seats_likely: style === 'dark' ? '#f5f5f5' : '#0c0c0d',
@@ -185,13 +185,13 @@ function addLayers(map: MapLibreMap, style: MapStyle) {
         ['linear'],
         ['heatmap-density'],
         0,
-        'rgba(200,40,30,0)',
+        'rgba(225,37,27,0)',
         0.2,
         'rgba(240,140,135,0.35)',
         0.45,
         'rgba(232,90,80,0.55)',
         0.7,
-        'rgba(200,40,30,0.72)',
+        'rgba(225,37,27,0.72)',
         1,
         dark ? 'rgba(255,70,60,0.9)' : 'rgba(140,13,8,0.85)',
       ],

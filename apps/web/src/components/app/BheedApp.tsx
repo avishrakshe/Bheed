@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, ErrorState, Loading } from '@/components/ui/States';
 import { api, apiConfigured, type JourneyResponse } from '@/lib/api';
 import { deviceId } from '@/lib/device';
+import type { Trip } from '@/lib/handoff';
 import { I18nProvider, useI18n, type MessageKey } from '@/lib/i18n';
 import { availableModes, STARTING_MODES } from '@/lib/modes';
 import { rememberCity, savedCity } from '@/lib/places';
@@ -45,8 +46,11 @@ const CrowdMap = dynamic(() => import('./CrowdMap').then((m) => m.CrowdMap), { s
 /** Built into the Android app (Capacitor) rather than served by the website. */
 const IS_MOBILE = process.env.NEXT_PUBLIC_BHEED_TARGET === 'mobile';
 const DEFAULT_CITY = 'vadodara';
-/** The app is Gujarat-first: other states stay in the data but are not offered here. */
-const STATE = 'Gujarat';
+/**
+ * The app is Gujarat-first, with Mumbai (and Pune) next door in Maharashtra. Other states stay in
+ * the data but are not offered here.
+ */
+const STATES: ReadonlySet<string> = new Set(['Gujarat', 'Maharashtra']);
 
 const TABS: { id: Tab; key: MessageKey; Icon: LucideIcon }[] = [
   { id: 'explore', key: 'nav.explore', Icon: Compass },
@@ -105,6 +109,8 @@ function AppShell() {
     busy: boolean;
     result: JourneyResponse | null;
     error: string | null;
+    /** The trip the result is for, kept for the Uber, Chalo and Where Is My Train links. */
+    trip?: Trip | null;
   }>({ busy: false, result: null, error: null });
 
   // One view per screen the person sees: a tab, a place page, a journey result or the report form.
@@ -175,14 +181,14 @@ function AppShell() {
   const places = useAsync(() => api.places(search.cityId), [search.cityId]);
   const now = useAsync(() => api.map(search.cityId, 1), [search.cityId]);
 
-  const gujarat = useMemo(
+  const offered = useMemo(
     () =>
       cities.state.status === 'success'
-        ? cities.state.data.cities.filter((c) => c.state === STATE && c.status !== 'coming_soon')
+        ? cities.state.data.cities.filter((c) => STATES.has(c.state) && c.status !== 'coming_soon')
         : [],
     [cities.state],
   );
-  const city = gujarat.find((c) => c.id === search.cityId);
+  const city = offered.find((c) => c.id === search.cityId);
   const placesData = places.state.status === 'success' ? places.state.data : null;
 
   function pickCity(cityId: string) {
@@ -199,6 +205,18 @@ function AppShell() {
 
   async function findJourney() {
     if (search.origin.point === null) return;
+    const destination = placesData?.places.find((p) => p.id === search.destinationId);
+    const trip: Trip | null = destination
+      ? {
+          cityId: search.cityId,
+          // From your current location, Uber picks you up where you are.
+          origin:
+            search.origin.kind === 'stop'
+              ? { name: search.origin.name, ...search.origin.point }
+              : null,
+          destination: { name: destination.name, lat: destination.lat, lng: destination.lng },
+        }
+      : null;
     setJourney({ busy: true, result: null, error: null });
     try {
       const result = await api.journey({
@@ -210,7 +228,7 @@ function AppShell() {
         flexMins: search.flexMins,
         modes: availableModes(search.modes, city?.modes ?? []),
       });
-      setJourney({ busy: false, result, error: null });
+      setJourney({ busy: false, result, error: null, trip });
       window.scrollTo({ top: 0 });
     } catch (error) {
       setJourney({
@@ -236,6 +254,7 @@ function AppShell() {
       return (
         <JourneyResult
           result={journey.result}
+          trip={journey.trip ?? null}
           onBack={() => setJourney({ busy: false, result: null, error: null })}
         />
       );
@@ -262,7 +281,7 @@ function AppShell() {
     return (
       <>
         <SearchForm
-          cities={gujarat}
+          cities={offered}
           places={placesData}
           value={search}
           onChange={setSearch}
@@ -334,7 +353,7 @@ function AppShell() {
       case 'map':
         return <CrowdMap cityId={search.cityId} onPlan={planTo} onOpen={setDetail} />;
       case 'hidden':
-        return <HiddenScreen cityId={search.cityId} cities={gujarat} onOpen={setDetail} />;
+        return <HiddenScreen cityId={search.cityId} cities={offered} onOpen={setDetail} />;
       case 'more':
         return renderMore();
     }
@@ -367,7 +386,7 @@ function AppShell() {
           className={styles.cityButton}
           onClick={() => setPicker(true)}
           aria-label={t('explore.changeCity')}
-          disabled={gujarat.length === 0}
+          disabled={offered.length === 0}
         >
           <MapPin size={16} strokeWidth={2} aria-hidden="true" />
           <span>{city?.name ?? '…'}</span>
@@ -416,7 +435,7 @@ function AppShell() {
         {picker ? (
           <CityPicker
             key="picker"
-            cities={gujarat}
+            cities={offered}
             value={search.cityId}
             onPick={pickCity}
             onClose={() => setPicker(false)}

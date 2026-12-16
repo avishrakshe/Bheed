@@ -14,20 +14,9 @@
   --muted-dark: #6b6158;
   --line: rgba(245, 246, 241, 0.12);
   --pad: max(22px, 6.5vw);
-  --head: var(--display);
-  --text: var(--body);
+  --head: var(--font-bricolage), 'Arial Narrow', system-ui, sans-serif;
+  --text: var(--font-hanken), system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Bone on the night background is 15.9:1. Light sections switch to night. */
-  --focus: var(--bone);
-  /* The crowd scale on dark surfaces. */
-  --crowd-quiet-stroke: #a39b90;
-  --crowd-busy-fill: #4a211d;
-  --crowd-busy-stroke: #e0675c;
-  --crowd-packed-fill: var(--brand-red);
-  --crowd-packed-stroke: #e2453a;
-  --crowd-avoid-fill: var(--brand-red);
-  --crowd-avoid-stroke: #ff8a7f;
-  --crowd-hatch: rgba(18, 16, 14, 0.7);
 
   background: var(--night);
   color: var(--white);
@@ -554,7 +543,6 @@
 }
 
 .light {
-  --focus: var(--night);
   background: var(--paper);
   color: var(--night);
 }
@@ -1179,6 +1167,12 @@
 
 .answer .btn {
   justify-self: start;
+}
+
+.answerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .answerKicker {

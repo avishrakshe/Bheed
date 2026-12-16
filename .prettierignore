@@ -13,3 +13,4 @@ release
 .vercel
 apps/web/public/maplibre
 packages/data/src/gujarat.generated.json
+packages/data/src/mumbai.generated.json

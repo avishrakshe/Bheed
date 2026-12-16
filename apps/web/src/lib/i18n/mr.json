@@ -170,5 +170,19 @@
   "kind.monument": "स्मारक",
   "kind.museum": "संग्रहालय",
   "map.busiestNow": "आत्ता सर्वाधिक गर्दी",
-  "map.quietestNow": "आत्ता सर्वात शांत"
+  "map.quietestNow": "आत्ता सर्वात शांत",
+  "kind.campus": "कॅम्पस",
+  "label.board": "चढा",
+  "city.maharashtra": "महाराष्ट्र",
+  "city.noneNear": "भीडचं कोणतंही शहर तुमच्या जवळ नाही. यादीतून एक निवडा.",
+  "handoff.title": "प्रवास",
+  "handoff.wimt": "{stop} पासून लाइव्ह ट्रेन",
+  "handoff.wimtAny": "लाइव्ह ट्रेन आणि लोकल",
+  "handoff.chalo": "{stop} पासून लाइव्ह BEST बस",
+  "handoff.chaloAny": "लाइव्ह BEST बस",
+  "handoff.uber": "ही राइड बुक करा",
+  "handoff.uberSub": "Uber · पिकअप आणि ड्रॉप भरलेले",
+  "handoff.rapido": "रिक्षा किंवा बाइक टॅक्सी बुक करा",
+  "handoff.rapidoBike": "स्कूटर नाही? बाइक टॅक्सी बुक करा",
+  "handoff.note": "ॲप उघडेल, किंवा इन्स्टॉल नसेल तर त्याचं Play Store पेज. भीड तुमच्यासाठी कधीही बुकिंग किंवा पैसे भरत नाही."
 }

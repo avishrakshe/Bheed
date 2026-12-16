@@ -283,6 +283,17 @@ export const PROFILES = {
     ),
     HOURS.heritage,
   ),
+  /** Campuses: lectures from mid-morning, the evening crowd of clubs, canteens and fests. */
+  campus: curves(
+    [
+      { at: 10.5, width: 1.6, height: 0.5 },
+      { at: 18, width: 2, height: 0.48 },
+    ],
+    [
+      { at: 12.5, width: 2.5, height: 0.3 },
+      { at: 19, width: 2, height: 0.45 },
+    ],
+  ),
   /** Stadiums only fill on match days, which the baseline cannot know: kept low and flat. */
   stadium: curves([{ at: 19, width: 2, height: 0.22 }], [{ at: 18, width: 2.5, height: 0.3 }]),
   /** Interchange stations feel both office peaks. */

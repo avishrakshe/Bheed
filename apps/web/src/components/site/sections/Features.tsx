@@ -1,8 +1,10 @@
 'use client';
 
+/* eslint-disable @next/next/no-img-element -- local screenshots in a static export */
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
+import add from '../addons.module.css';
 import { PHOTOS, sized, type PhotoKey } from '../photos';
 import styles from '../site.module.css';
 
@@ -49,6 +51,40 @@ const FEATURES: Feature[] = [
     body: 'Tell Bheed how full your train or place really was. Every report sharpens the next person’s forecast.',
     tags: ['From riders', 'No login'],
     photo: 'gir',
+  },
+];
+
+/** Real screens of the app, captured by scripts/screens.mjs into public/screens. */
+const SCREENS = [
+  {
+    file: 'explore',
+    label: 'Explore',
+    alt: 'The Explore screen: Discover Vadodara, with places and how crowded they are right now',
+  },
+  {
+    file: 'place',
+    label: 'A place, hour by hour',
+    alt: 'The page for Chimnabai Clock Tower, with how full it is now and its quietest time today',
+  },
+  {
+    file: 'plan',
+    label: 'Your plan',
+    alt: 'A planner answer: how busy the place will be when you arrive, and when to leave by city bus',
+  },
+  {
+    file: 'map',
+    label: 'Crowd map',
+    alt: 'The crowd map of Vadodara, with places marked from quiet to packed',
+  },
+  {
+    file: 'reels',
+    label: 'Reels',
+    alt: 'The Reels screen, Hidden Gujarat, showing a reel of Mandan Lake',
+  },
+  {
+    file: 'report',
+    label: 'Report the crowd',
+    alt: 'The report screen: How crowded is it right now? with Got a seat, Standing and Packed',
   },
 ];
 
@@ -130,6 +166,31 @@ export function Features() {
           ) : null}
         </AnimatePresence>
       </ul>
+
+      <div className={add.screens}>
+        <p className={add.screensNote}>
+          <b>Inside the app.</b> Real screens from Bheed, captured in Vadodara.
+        </p>
+        <ul className={add.screenGrid}>
+          {SCREENS.map((s) => (
+            <li key={s.file}>
+              <figure className={add.frame}>
+                <div className={add.frameBezel}>
+                  <img
+                    src={`/screens/${s.file}.webp`}
+                    alt={s.alt}
+                    width={720}
+                    height={1520}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <figcaption>{s.label}</figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

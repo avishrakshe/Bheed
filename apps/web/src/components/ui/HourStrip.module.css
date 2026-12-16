@@ -1,0 +1,191 @@
+/* The crowd-by-hour strip. Colours come from the --crowd-* tokens of the surface it sits on
+   (globals.css for light, .site for dark), so one component serves the website and the app. */
+.strip {
+  --plot-h: 72px;
+  --row-h: 26px;
+  --stroke: 1.5px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+}
+
+.sm {
+  --plot-h: 48px;
+  --row-h: 24px;
+}
+
+.caption {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.plot {
+  position: relative;
+  padding-top: calc(var(--rows) * var(--row-h));
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(2px, 0.6vw, 4px);
+  height: var(--plot-h);
+  border-bottom: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+}
+
+.bar {
+  height: calc(var(--h) * 100%);
+  border-radius: 3px 3px 0 0;
+  transform-origin: 50% 100%;
+}
+
+.bar[data-state='quiet'],
+.legend i[data-state='quiet'] {
+  background: var(--crowd-quiet-fill);
+  box-shadow: inset 0 0 0 var(--stroke) var(--crowd-quiet-stroke);
+}
+
+.bar[data-state='busy'],
+.legend i[data-state='busy'] {
+  background: var(--crowd-busy-fill);
+  box-shadow: inset 0 0 0 var(--stroke) var(--crowd-busy-stroke);
+}
+
+.bar[data-state='packed'],
+.legend i[data-state='packed'] {
+  background: var(--crowd-packed-fill);
+  box-shadow: inset 0 0 0 var(--stroke) var(--crowd-packed-stroke);
+}
+
+.bar[data-state='avoid'],
+.legend i[data-state='avoid'] {
+  background:
+    repeating-linear-gradient(135deg, var(--crowd-hatch) 0 2px, transparent 2px 5px),
+    var(--crowd-avoid-fill);
+  box-shadow: inset 0 0 0 var(--stroke) var(--crowd-avoid-stroke);
+}
+
+/* Closed: a dotted stub on the baseline, never a short "quiet" bar. */
+.bar[data-state='closed'] {
+  height: 3px;
+  border-radius: 0;
+  background: radial-gradient(circle, var(--crowd-quiet-stroke) 1px, transparent 1.5px) 0 50% / 5px
+    3px repeat-x;
+}
+
+.legend i[data-state='closed'] {
+  background: radial-gradient(circle, var(--crowd-quiet-stroke) 1px, transparent 1.5px) 0 100% / 5px
+    3px repeat-x;
+}
+
+/* A marked time: a line down to its bar and a label above, one row per mark. */
+.mark {
+  position: absolute;
+  top: calc(var(--row) * var(--row-h));
+  bottom: 0;
+  left: calc((var(--i) + 0.5) / var(--n) * 100%);
+  width: 0;
+  border-left: 1.5px solid var(--mark-line, var(--brand-red));
+  pointer-events: none;
+}
+
+.mark b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark[data-edge='start'] b {
+  transform: translateX(-10px);
+}
+
+.mark[data-edge='end'] b {
+  transform: translateX(calc(-100% + 10px));
+}
+
+.mark[data-tone='go'] b {
+  background: var(--brand-red);
+  color: #fff;
+}
+
+.mark[data-tone='you'] {
+  --mark-line: color-mix(in oklab, currentColor 55%, transparent);
+  border-left-style: dashed;
+}
+
+.mark[data-tone='you'] b {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 55%, transparent);
+  color: inherit;
+}
+
+.axis {
+  position: relative;
+  height: 1.1em;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.axis span {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.axis span:first-child {
+  transform: none;
+}
+
+.axis span:last-child:not(:first-child) {
+  transform: translateX(-100%);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  display: block;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px 2px 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--k) * 14ms);
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}

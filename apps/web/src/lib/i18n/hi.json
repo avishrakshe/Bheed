@@ -170,5 +170,19 @@
   "kind.monument": "स्मारक",
   "kind.museum": "संग्रहालय",
   "map.busiestNow": "अभी सबसे ज़्यादा भीड़",
-  "map.quietestNow": "अभी सबसे शांत"
+  "map.quietestNow": "अभी सबसे शांत",
+  "kind.campus": "कैंपस",
+  "label.board": "चढ़ें",
+  "city.maharashtra": "महाराष्ट्र",
+  "city.noneNear": "भीड़ का कोई शहर आपके पास नहीं है। सूची से एक चुनें।",
+  "handoff.title": "सफ़र",
+  "handoff.wimt": "{stop} से लाइव ट्रेनें",
+  "handoff.wimtAny": "लाइव ट्रेनें और लोकल",
+  "handoff.chalo": "{stop} से लाइव BEST बसें",
+  "handoff.chaloAny": "लाइव BEST बसें",
+  "handoff.uber": "यह राइड बुक करें",
+  "handoff.uberSub": "Uber · पिकअप और ड्रॉप भरे हुए",
+  "handoff.rapido": "ऑटो या बाइक टैक्सी बुक करें",
+  "handoff.rapidoBike": "स्कूटर नहीं है? बाइक टैक्सी बुक करें",
+  "handoff.note": "ऐप खुलेगा, या इंस्टॉल न हो तो उसका Play Store पेज। भीड़ आपके लिए कभी बुकिंग या भुगतान नहीं करता।"
 }

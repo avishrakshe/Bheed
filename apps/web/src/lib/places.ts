@@ -19,7 +19,11 @@ export const CATEGORIES: {
   { id: 'stepwell', key: 'explore.cat.stepwell', kinds: ['stepwell'] },
   { id: 'nature', key: 'explore.cat.nature', kinds: ['lake', 'nature', 'park', 'beach'] },
   { id: 'museum', key: 'explore.cat.museum', kinds: ['museum'] },
-  { id: 'city', key: 'explore.cat.city', kinds: ['market', 'mall', 'stadium', 'station'] },
+  {
+    id: 'city',
+    key: 'explore.cat.city',
+    kinds: ['market', 'mall', 'stadium', 'station', 'campus'],
+  },
 ];
 
 const SAVED_KEY = 'bheed.saved';

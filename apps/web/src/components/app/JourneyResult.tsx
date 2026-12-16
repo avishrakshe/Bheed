@@ -8,11 +8,13 @@ import { CrowdChip } from '@/components/ui/CrowdChip';
 import { Ticket } from '@/components/ui/Ticket';
 import { api, ApiError, type JourneyResponse, type OptionView } from '@/lib/api';
 import { deviceId } from '@/lib/device';
+import { handoffsFor, type Trip } from '@/lib/handoff';
 import { arrivalLabel, duration, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { crowdLabelKey, levelLabelKey } from '@/lib/modes';
 import styles from './app.module.css';
 import { DayTimeline } from './DayTimeline';
+import { HandoffLinks } from './Handoff';
 import { ModeIcon } from './icons';
 import { reveal, revealAt } from './motion';
 
@@ -72,7 +74,7 @@ function Verdict({ result }: { result: JourneyResponse }) {
   );
 }
 
-function ModeCard({ option, i }: { option: OptionView; i: number }) {
+function ModeCard({ option, i, trip }: { option: OptionView; i: number; trip: Trip | null }) {
   const { t } = useI18n();
   const onFoot = option.mode === 'walk' || option.mode === 'cycle';
   return (
@@ -111,11 +113,23 @@ function ModeCard({ option, i }: { option: OptionView; i: number }) {
           ))}
         </ul>
       ) : null}
+      {trip ? (
+        <HandoffLinks mode={option.mode} trip={trip} boardStop={option.boardStop} tone="plain" />
+      ) : null}
     </motion.li>
   );
 }
 
-export function JourneyResult({ result, onBack }: { result: JourneyResponse; onBack: () => void }) {
+export function JourneyResult({
+  result,
+  trip,
+  onBack,
+}: {
+  result: JourneyResponse;
+  /** Where the trip runs from and to, for handing it off to Uber, Chalo or Where Is My Train. */
+  trip: Trip | null;
+  onBack: () => void;
+}) {
   const { t } = useI18n();
   const [showTimes, setShowTimes] = useState(false);
   const [going, setGoing] = useState<GoingState>('idle');
@@ -201,6 +215,17 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
               </>
             }
             rows={[
+              ...(suggestion.boardStop && suggestion.alightStop
+                ? [
+                    {
+                      label: t('label.board'),
+                      value: t('ticket.board', {
+                        from: suggestion.boardStop,
+                        to: suggestion.alightStop,
+                      }),
+                    },
+                  ]
+                : []),
               {
                 label: t(crowdLabelKey(suggestion.mode)),
                 value: t(levelLabelKey(suggestion.mode, suggestion.originLevel)),
@@ -220,13 +245,25 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
             ]}
             stub={timeLabel(suggestion.depart)}
             footer={
-              result.lessCrowdedPct && result.lessCrowdedPct >= 5 ? (
-                <p className={styles.lessCrowded}>
-                  {t('ticket.lessCrowded', { pct: result.lessCrowdedPct })}
-                </p>
-              ) : null
+              <>
+                {result.lessCrowdedPct && result.lessCrowdedPct >= 5 ? (
+                  <p className={styles.lessCrowded}>
+                    {t('ticket.lessCrowded', { pct: result.lessCrowdedPct })}
+                  </p>
+                ) : null}
+                {trip ? (
+                  <HandoffLinks
+                    mode={suggestion.mode}
+                    trip={trip}
+                    boardStop={suggestion.boardStop}
+                  />
+                ) : null}
+              </>
             }
           />
+          {trip && handoffsFor(suggestion.mode, trip).length > 0 ? (
+            <p className={styles.hint}>{t('handoff.note')}</p>
+          ) : null}
           <p className={styles.hint}>{t('result.why')}</p>
           <div className={styles.actions}>
             <button
@@ -300,7 +337,7 @@ export function JourneyResult({ result, onBack }: { result: JourneyResponse; onB
           </h2>
           <ul className={styles.modes}>
             {modes.map((option, i) => (
-              <ModeCard key={option.id} option={option} i={i} />
+              <ModeCard key={option.id} option={option} i={i} trip={trip} />
             ))}
           </ul>
         </section>

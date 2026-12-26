@@ -195,7 +195,16 @@ describe('funny nudges', () => {
   const plan = (mode: NudgeMode, lang: Lang = 'en', gems = places) =>
     planNudges({ now, mode, lang, city: 'Dholka', places: gems });
 
-  it('sends one an hour, by day only, starting after the app was left', () => {
+  it('sends one every half hour, by day only', () => {
+    const nudges = plan('half');
+    expect(nudges[0]?.at).toEqual(new Date(2026, 11, 28, 14, 30));
+    expect(nudges[1]?.at).toEqual(new Date(2026, 11, 28, 15));
+    expect(nudges.at(-1)?.at).toEqual(new Date(2027, 0, 3, 21));
+    expect(nudges).toHaveLength(14 + 6 * 25);
+    expect(new Set(nudges.map((n) => n.id)).size).toBe(nudges.length);
+  });
+
+  it('sends less often when asked, starting after the app was left', () => {
     const nudges = plan('hourly');
     expect(nudges[0]?.at).toEqual(new Date(2026, 11, 28, 15));
     expect(nudges).toHaveLength(7 + 6 * 13);
@@ -208,7 +217,7 @@ describe('funny nudges', () => {
   it('fills in every line and never tells the same joke twice in a day', () => {
     for (const lang of ['en', 'gu', 'hi', 'mr'] as const) {
       for (const gems of [places, []]) {
-        const nudges = plan('hourly', lang, gems);
+        const nudges = plan('half', lang, gems);
         const byDay = new Map<string, string[]>();
         for (const n of nudges) {
           expect(`${n.title}${n.body}`).not.toMatch(/[{}]|undefined/);

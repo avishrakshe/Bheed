@@ -54,7 +54,7 @@ that tag with their own version and offer the update.
 
 The app plans its own notifications a week ahead each time it opens (`src/lib/useNudges.ts`), with no
 server. The jokes are in `src/lib/nudgeLines.ts`, the hours in `src/lib/nudges.ts`. People choose
-every hour, 3 a day or off under More.
+every 30 minutes (the default), every hour, 3 a day or off under More.
 
 ## Wireless debugging (Android 11+)
 

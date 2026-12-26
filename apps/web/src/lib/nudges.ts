@@ -2,8 +2,8 @@ import type { Lang } from './i18n';
 import { interpolate } from './i18n/interpolate';
 import { NUDGE_LINES, type Slot } from './nudgeLines';
 
-export type NudgeMode = 'hourly' | 'few' | 'off';
-export const NUDGE_MODES: readonly NudgeMode[] = ['hourly', 'few', 'off'];
+export type NudgeMode = 'half' | 'hourly' | 'few' | 'off';
+export const NUDGE_MODES: readonly NudgeMode[] = ['half', 'hourly', 'few', 'off'];
 
 export interface Nudge {
   id: number;
@@ -13,19 +13,21 @@ export interface Nudge {
   placeId: string | null;
 }
 
-/** Every hour from 9 AM to 9 PM: nobody wants a joke at 3 AM. */
+/** Hours of the day, 9 AM to 9 PM (9.5 is 9:30): nobody wants a joke at 3 AM. */
 const HOURS: Record<NudgeMode, readonly number[]> = {
+  half: Array.from({ length: 25 }, (_, i) => 9 + i / 2),
   hourly: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
   few: [9, 13, 18],
   off: [],
 };
 /** These hours suggest a real hidden gem of the person's city instead. */
-const PLACE_HOURS: readonly number[] = [11, 15, 18];
+const PLACE_HOURS: readonly number[] = [11, 13.5, 15, 18, 20];
 /** Planned again whenever the app opens. Someone who stays away this long is left alone. */
 const DAYS = 7;
 /** Not while the person has just had the app open. */
-const QUIET_MS = 30 * 60_000;
-const HOUR_MS = 3_600_000;
+const QUIET_MS = 10 * 60_000;
+const HALF_HOUR_MS = 30 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 
 /** A steady mix: places are listed area by area, and three gates of one town in a day is dull. */
 export function mixed<T extends { id: string }>(places: readonly T[]): T[] {
@@ -63,10 +65,16 @@ export function planNudges({
   for (let d = 0; d < DAYS; d++) {
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
     const day = Math.round(
-      Date.UTC(midnight.getFullYear(), midnight.getMonth(), midnight.getDate()) / (24 * HOUR_MS),
+      Date.UTC(midnight.getFullYear(), midnight.getMonth(), midnight.getDate()) / DAY_MS,
     );
     for (const hour of hours) {
-      const at = new Date(midnight.getFullYear(), midnight.getMonth(), midnight.getDate(), hour);
+      const at = new Date(
+        midnight.getFullYear(),
+        midnight.getMonth(),
+        midnight.getDate(),
+        0,
+        hour * 60,
+      );
       if (at.getTime() < now.getTime() + QUIET_MS) continue;
       const aboutPlace = places.length > 0 && PLACE_HOURS.includes(hour);
       const kind = aboutPlace ? 'place' : slotOf(hour);
@@ -81,7 +89,7 @@ export function planNudges({
       const place = aboutPlace ? places[turn % places.length] : undefined;
       const vars = { city, place: place?.name ?? '' };
       plan.push({
-        id: Math.floor(at.getTime() / HOUR_MS),
+        id: Math.floor(at.getTime() / HALF_HOUR_MS),
         title: interpolate(line[0], vars),
         body: interpolate(line[1], vars),
         at,

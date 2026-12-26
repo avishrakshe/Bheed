@@ -21,9 +21,9 @@ export interface Nudges {
 function savedMode(): NudgeMode {
   try {
     const saved = localStorage.getItem(MODE_KEY);
-    return NUDGE_MODES.find((m) => m === saved) ?? 'hourly';
+    return NUDGE_MODES.find((m) => m === saved) ?? 'half';
   } catch {
-    return 'hourly';
+    return 'half';
   }
 }
 
@@ -147,9 +147,9 @@ export function useNudges({
     try {
       localStorage.setItem(MODE_KEY, next);
     } catch {
-      // Private mode: it goes back to every hour next time.
+      // Private mode: it goes back to every 30 minutes next time.
     }
   }, []);
 
-  return { mode: mode ?? 'hourly', setMode, blocked };
+  return { mode: mode ?? 'half', setMode, blocked };
 }

@@ -26,7 +26,7 @@ const app = createApp(
     now,
     reels,
     liveRoads: liveRoadsFromEnv(process.env, { store, log, now }),
-    analyticsKey: process.env.ANALYTICS_KEY || undefined,
+    analyticsKey: process.env.ANALYTICS_KEY?.trim() || undefined,
   }),
   log,
 );

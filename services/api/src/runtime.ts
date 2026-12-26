@@ -17,6 +17,6 @@ export function awsRuntime() {
       : typicalTraffic;
   const reels = reelsFromEnv(process.env, { store, log, now });
   const liveRoads = liveRoadsFromEnv(process.env, { store, log, now });
-  const analyticsKey = process.env.ANALYTICS_KEY || undefined;
+  const analyticsKey = process.env.ANALYTICS_KEY?.trim() || undefined;
   return { store, log, now, traffic, reels, liveRoads, analyticsKey };
 }

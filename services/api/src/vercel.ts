@@ -52,7 +52,7 @@ export function createVercelApi({
       now,
       reels,
       liveRoads: liveRoadsFromEnv(env, { store, log, now }),
-      analyticsKey: env.ANALYTICS_KEY || undefined,
+      analyticsKey: env.ANALYTICS_KEY?.trim() || undefined,
     }),
     log,
   );

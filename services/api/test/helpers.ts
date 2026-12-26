@@ -1,4 +1,5 @@
 import { createApp, type ApiResponse } from '../src/app';
+import type { LiveRoads } from '../src/liveRoads';
 import { silentLogger } from '../src/log';
 import { createService } from '../src/service';
 import { MemoryStore } from '../src/store/memory';
@@ -16,7 +17,12 @@ export function device(n: number): string {
 export const ANALYTICS_KEY = 'test-analytics-key';
 
 export function testApi(
-  options: { now?: Date; traffic?: RoadTraffic; analyticsKey?: string | null } = {},
+  options: {
+    now?: Date;
+    traffic?: RoadTraffic;
+    liveRoads?: LiveRoads;
+    analyticsKey?: string | null;
+  } = {},
 ) {
   const clock = { now: options.now ?? NOON_SATURDAY };
   const now = () => clock.now;
@@ -26,7 +32,9 @@ export function testApi(
       store,
       traffic: options.traffic ?? typicalTraffic,
       now,
-      analyticsKey: options.analyticsKey === null ? undefined : (options.analyticsKey ?? ANALYTICS_KEY),
+      liveRoads: options.liveRoads,
+      analyticsKey:
+        options.analyticsKey === null ? undefined : (options.analyticsKey ?? ANALYTICS_KEY),
     }),
     silentLogger,
   );

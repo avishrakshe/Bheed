@@ -185,7 +185,7 @@ export function Fly() {
         <div className={styles.flyIntro}>
           <h1 className={styles.flyLede}>
             Everyone had the same idea. Bheed tells you when the crowd isn’t there, for places,
-            trains, buses and roads across Gujarat and Mumbai.
+            trains, buses and roads across Gujarat and Maharashtra.
           </h1>
           <div className={styles.flyCtas}>
             <a href={APK_URL} className={`${styles.btn} ${styles.btnRed}`} download>

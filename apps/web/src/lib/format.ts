@@ -1,4 +1,4 @@
-import { slotDate, slotKeyAt, addSlots, type CrowdLevel, type SlotKey } from '@bheed/core';
+import { slotDate, type CrowdLevel, type SlotKey } from '@bheed/core';
 
 /** "6:05 PM" for minutes since midnight (wraps past midnight). */
 export function clockLabel(minutesOfDay: number): string {
@@ -31,14 +31,6 @@ export function dateLabel(slot: SlotKey): string {
     month: 'short',
     timeZone: 'UTC',
   });
-}
-
-export function isToday(slot: SlotKey, now = new Date()): boolean {
-  return slotDate(slot) === slotDate(slotKeyAt(now));
-}
-
-export function isTomorrow(slot: SlotKey, now = new Date()): boolean {
-  return slotDate(slot) === slotDate(addSlots(slotKeyAt(now), 48));
 }
 
 export const pct = (x: number): string => `${Math.round(x * 100)}%`;

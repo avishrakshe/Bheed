@@ -24,7 +24,7 @@ export const LANGS: { id: Lang; label: string; script: 'latin' | 'gu' | 'deva' }
   { id: 'mr', label: 'मराठी', script: 'deva' },
 ];
 
-/** English and Gujarati are complete; Hindi and Marathi fall back to English for newer strings. */
+/** Every language has every key (a test checks it); a missing one would fall back to English. */
 export const DICTIONARIES: Record<Lang, Partial<Record<MessageKey, string>>> = { en, gu, hi, mr };
 
 const STORAGE_KEY = 'bheed.lang';

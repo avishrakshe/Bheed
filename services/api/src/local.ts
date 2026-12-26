@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { createApp } from './app';
 import { reelsFromEnv } from './instagram';
+import { liveRoadsFromEnv } from './liveRoads';
 import { jsonLogger } from './log';
 import { createService } from './service';
 import { MemoryStore } from './store/memory';
@@ -24,6 +25,7 @@ const app = createApp(
     traffic: typicalTraffic,
     now,
     reels,
+    liveRoads: liveRoadsFromEnv(process.env, { store, log, now }),
     analyticsKey: process.env.ANALYTICS_KEY || undefined,
   }),
   log,

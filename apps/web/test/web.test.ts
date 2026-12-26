@@ -1,3 +1,4 @@
+import { CITIES, getPlace, HIDDEN_HASHTAGS } from '@bheed/data';
 import { describe, expect, it } from 'vitest';
 import en from '../src/lib/i18n/en.json';
 import gu from '../src/lib/i18n/gu.json';
@@ -5,28 +6,161 @@ import hi from '../src/lib/i18n/hi.json';
 import mr from '../src/lib/i18n/mr.json';
 import { arrivalLabel, clockLabel, duration, pct, timeLabel } from '../src/lib/format';
 import { handoffsFor, playStoreUrl, uberUrl } from '../src/lib/handoff';
+import { CURATED_REELS, mentionsCity, reelsFor } from '../src/lib/reels';
+import type { MapResponse } from '../src/lib/api';
+import { citiesNear, distanceLabel, hasMovedTo, nearby } from '../src/lib/near';
+import { DEFAULT_CITY, gemTags, isOffered, regionOf } from '../src/lib/region';
 import { desiredSlot, nextWeekendDate } from '../src/lib/when';
 import simulation from '../src/data/simulation.json';
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('dictionaries', () => {
-  it('Gujarati has every English key with the same placeholders', () => {
-    const dict = gu as Record<string, string>;
-    expect(Object.keys(dict).sort()).toEqual(Object.keys(en).sort());
-    for (const [key, value] of Object.entries(en)) {
-      expect(placeholders(dict[key] ?? ''), key).toEqual(placeholders(value));
+  it('every language has every English key with the same placeholders', () => {
+    for (const [lang, dict] of Object.entries({ gu, hi, mr }) as [
+      string,
+      Record<string, string>,
+    ][]) {
+      expect(Object.keys(dict).sort(), lang).toEqual(Object.keys(en).sort());
+      for (const [key, value] of Object.entries(en)) {
+        expect(placeholders(dict[key] ?? ''), `${lang} ${key}`).toEqual(placeholders(value));
+      }
+    }
+  });
+});
+
+describe('region', () => {
+  it('offers every city of Gujarat and Maharashtra, and no other', () => {
+    const offered = CITIES.filter(isOffered);
+    expect(offered.map((c) => c.id)).toEqual(
+      expect.arrayContaining([DEFAULT_CITY, 'ahmedabad', 'mumbai']),
+    );
+    expect(new Set(offered.map((c) => c.state))).toEqual(new Set(['Gujarat', 'Maharashtra']));
+    for (const c of offered) expect(regionOf(c.id), c.id).toBe(c.state.toLowerCase());
+  });
+
+  it('uses hashtags the API accepts', () => {
+    for (const city of CITIES.filter(isOffered)) {
+      for (const { tag } of gemTags(city.id)) expect(HIDDEN_HASHTAGS).toContain(tag);
+    }
+    expect(gemTags('mumbai')[0]).toEqual({ tag: 'hiddengemsofmumbai', own: true });
+    // Instagram allows 30 different hashtags per account per week.
+    expect(HIDDEN_HASHTAGS.length).toBeLessThanOrEqual(30);
+    expect(new Set(HIDDEN_HASHTAGS).size).toBe(HIDDEN_HASHTAGS.length);
+  });
+});
+
+describe('hidden gems', () => {
+  it('lists each reel once, credited, in a city the app offers', () => {
+    expect(new Set(CURATED_REELS.map((r) => r.code)).size).toBe(CURATED_REELS.length);
+    const offered = CITIES.filter(isOffered).map((c) => c.id);
+    for (const reel of CURATED_REELS) {
+      expect(reel.creator, reel.code).not.toBe('');
+      if (reel.cityId) expect(offered).toContain(reel.cityId);
+      if (reel.placeId) expect(getPlace(reel.placeId)?.cityId, reel.code).toBe(reel.cityId);
     }
   });
 
-  it('Hindi and Marathi keys exist in English, with the same placeholders', () => {
-    const english = en as Record<string, string>;
-    for (const dict of [hi, mr] as Record<string, string>[]) {
-      for (const [key, value] of Object.entries(dict)) {
-        expect(english[key], key).toBeDefined();
-        expect(placeholders(value), key).toEqual(placeholders(english[key] ?? ''));
-      }
+  it('shows only the city itself in Mumbai and Vadodara', () => {
+    for (const city of ['mumbai', 'vadodara']) {
+      const reels = reelsFor(city);
+      expect(reels.length).toBeGreaterThanOrEqual(9);
+      expect(reels.every((r) => r.cityId === city)).toBe(true);
     }
+  });
+
+  it('fills a city with few reels from its own state, the nearest first', () => {
+    const reels = reelsFor('ektanagar');
+    expect(reels[0]?.cityId).toBe('ektanagar');
+    expect(reels.length).toBeGreaterThan(5);
+    expect(reels.some((r) => r.cityId && regionOf(r.cityId) !== 'gujarat')).toBe(false);
+    // Wardha has none of its own: Nagpur is next door.
+    const wardha = reelsFor('wardha', CURATED_REELS, CITIES);
+    expect(wardha[0]?.cityId).toBe('nagpur');
+    expect(wardha.every((r) => r.cityId && regionOf(r.cityId) === 'maharashtra')).toBe(true);
+  });
+
+  it('knows the older names of a city in a caption', () => {
+    const vadodara = { id: 'vadodara', name: 'Vadodara' };
+    expect(mentionsCity('Hidden spot in Baroda #hiddengem', vadodara)).toBe(true);
+    expect(mentionsCity('Hidden cafe in Kochi #hiddengem', vadodara)).toBe(false);
+    const nashik = { id: 'nashik', name: 'Nashik & Trimbak' };
+    expect(mentionsCity('Hidden waterfall near Nashik', nashik)).toBe(true);
+  });
+});
+
+describe('near you', () => {
+  const offered = CITIES.filter(isOffered);
+  const place = (id: string, lng: number, occ: number, extra: object = {}) => ({
+    id,
+    name: id,
+    kind: 'park',
+    lat: 18.52,
+    lng,
+    open: null,
+    occ: [occ],
+    signals: 0,
+    hidden: false,
+    photo: null,
+    ...extra,
+  });
+  const map = (places: object[], lines: object[] = []) =>
+    ({ cityId: 'pune', slots: ['2026-12-26T18:00'], places, lines }) as unknown as MapResponse;
+  const here = { lat: 18.52, lng: 73.85 };
+
+  it('finds the nearest city, and its neighbour near a border', () => {
+    expect(citiesNear(offered, here)[0]?.id).toBe('pune');
+    expect(citiesNear(offered, { lat: 19.076, lng: 72.8777 })[0]?.id).toBe('mumbai');
+    expect(citiesNear(offered, { lat: 22.3, lng: 73.2 })[0]?.id).toBe('vadodara');
+    expect(citiesNear(offered, { lat: 18.65, lng: 73.6 }).map((c) => c.id)).toEqual(
+      expect.arrayContaining(['pune', 'lonavala']),
+    );
+    expect(citiesNear(offered, { lat: 28.6, lng: 77.2 })).toEqual([]);
+  });
+
+  it('changes city only after clearly leaving it', () => {
+    const [a, b] = [
+      { lat: 18, lng: 73 },
+      { lat: 18, lng: 73.4 },
+    ];
+    expect(hasMovedTo(b, a, { lat: 18, lng: 73.21 })).toBe(false);
+    expect(hasMovedTo(b, a, { lat: 18, lng: 73.3 })).toBe(true);
+    expect(hasMovedTo(b, undefined, a)).toBe(true);
+  });
+
+  it('sorts what is around into quiet, busy and lesser-known', () => {
+    const result = nearby(
+      [
+        map(
+          [
+            place('far-quiet', 73.89, 0.2),
+            place('near-quiet', 73.851, 0.2),
+            place('packed', 73.86, 0.9),
+            place('closed', 73.855, 0.1, { open: { from: 10, to: 20 } }),
+            place('gem', 73.87, 0.5, { hidden: true }),
+            place('platform', 73.852, 0.1, { kind: 'station' }),
+          ],
+          [
+            { id: 'r', name: 'Road', mode: 'road', occ: [0.8], live: null, stops: [here] },
+            { id: 't', name: 'Train', mode: 'local', occ: [0.9], live: null, stops: [here] },
+          ],
+        ),
+      ],
+      here,
+    );
+    expect(result.quiet.map((p) => p.id)).toEqual(['near-quiet', 'far-quiet']);
+    expect(result.busy.map((p) => p.id)).toEqual(['packed']);
+    expect(result.roads.map((r) => r.id)).toEqual(['r']);
+    expect(result.lesser.map((p) => p.id)).toEqual(['gem']);
+  });
+
+  it('writes distances the way people say them', () => {
+    expect([0.02, 0.83, 3.44, 27.4].map(distanceLabel)).toEqual([
+      '100 m',
+      '800 m',
+      '3.4 km',
+      '27 km',
+    ]);
   });
 });
 

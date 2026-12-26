@@ -46,6 +46,7 @@ import {
 import { contextLookup } from './context';
 import { badRequest, HttpError, notFound } from './errors';
 import { noReels, type ReelSource } from './instagram';
+import { blendLive, LIVE_WEIGHTS, noLiveRoads, type LiveRoads } from './liveRoads';
 import type { JourneyBody, PlanBody, ReportBody, ViewBody } from './schemas';
 import type { Platform, Stats, Store, ViewDay } from './store/types';
 import type { RoadTraffic } from './traffic';
@@ -63,6 +64,8 @@ export interface ServiceDeps {
   now: () => Date;
   /** Instagram reels for the Hidden spots feed; off unless configured. */
   reels?: ReelSource;
+  /** Measured road speeds and traffic tiles; off unless configured. */
+  liveRoads?: LiveRoads;
   /** Secret for GET /analytics; when unset the analytics are not readable at all. */
   analyticsKey?: string;
 }
@@ -144,11 +147,20 @@ const hashtag = (name: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 
+/** Instagram hashtags for a place's state; hidden spots outside every city are all in Gujarat. */
+const STATE_TAGS: Record<string, { tourism: string; gems: string }> = {
+  Gujarat: { tourism: 'gujarattourism', gems: 'hiddengemsofgujarat' },
+  Maharashtra: { tourism: 'maharashtratourism', gems: 'hiddengemsofmaharashtra' },
+};
+const stateTags = (cityId: string | null) =>
+  STATE_TAGS[cityId ? (getCity(cityId)?.state ?? '') : 'Gujarat'];
+
 export function createService({
   store,
   traffic,
   now,
   reels = noReels,
+  liveRoads = noLiveRoads,
   analyticsKey,
 }: ServiceDeps) {
   const currentSlot = (): SlotKey => slotKeyAt(now());
@@ -273,7 +285,10 @@ export function createService({
     const first = departures[0] as SlotKey;
     const span = slotsBetween(first, departures[departures.length - 1] as SlotKey) + 8; // + 4 h of travel
     const slots = Array.from({ length: span + 1 }, (_, i) => addSlots(first, i));
-    const context = await contextFor(city.id);
+    const [context, readings] = await Promise.all([
+      contextFor(city.id),
+      liveRoads.read(city.id, corridorsIn(city.id)),
+    ]);
 
     const targets = new Map<string, ForecastTarget>([[destination.id, destination]]);
     for (const route of plan.routes) targets.set(route.corridor.id, route.corridor);
@@ -283,7 +298,12 @@ export function createService({
     await Promise.all(
       [...targets.values()].map(async (target) => {
         const { forecasts } = await series(target, slots, context);
-        occ.set(target.id, new Map(forecasts.map((f) => [f.slot, f.occ])));
+        const values = blendLive(
+          forecasts.map((f) => f.occ),
+          readings?.roads[target.id],
+          slotsBetween(current, first),
+        );
+        occ.set(target.id, new Map(forecasts.map((f, i) => [f.slot, values[i] ?? f.occ])));
       }),
     );
     const occAt = (id: string, slot: SlotKey): number =>
@@ -387,6 +407,13 @@ export function createService({
       baseline: result.baseline ? toOptionView(result.baseline) : null,
       lessCrowdedPct: lessCrowdedPct(suggestion, result.baseline),
       traffic: traffic.source,
+      /** When this trip's road was last measured, if it leaves soon enough for that to count. */
+      roadsMeasuredAt:
+        readings &&
+        slotsBetween(current, desired) < LIVE_WEIGHTS.length &&
+        [...targets.keys()].some((id) => readings.roads[id])
+          ? readings.at
+          : null,
       recorded,
     };
   }
@@ -453,7 +480,10 @@ export function createService({
       lead,
       slots[slots.length - 1] as SlotKey,
     );
-    const context = await contextFor(city.id);
+    const [context, readings] = await Promise.all([
+      contextFor(city.id),
+      liveRoads.read(city.id, corridors),
+    ]);
     const occOf = (target: ForecastTarget): number[] =>
       forecastSeries(
         target,
@@ -479,6 +509,8 @@ export function createService({
         stops: { name: string; lat: number; lng: number }[];
         occ: number[];
         signals: number;
+        /** The speed measured on this road just now, when there is one. */
+        live: { speedKmh: number; freeFlowKmh: number; closed: boolean } | null;
       }
     >();
     for (const corridor of corridors) {
@@ -486,7 +518,8 @@ export function createService({
         .map((s) => s.name)
         .sort()
         .join('|')}`;
-      const occ = occOf(corridor);
+      const reading = readings?.roads[corridor.id];
+      const occ = blendLive(occOf(corridor), reading).map(round2);
       const existing = lines.get(key);
       if (existing) {
         existing.occ = existing.occ.map((v, i) => Math.max(v, occ[i] ?? 0));
@@ -501,6 +534,7 @@ export function createService({
         stops: corridor.stops.map(({ name, lat, lng }) => ({ name, lat, lng })),
         occ,
         signals: signals(corridor.id),
+        live: reading ?? null,
       });
     }
 
@@ -522,6 +556,12 @@ export function createService({
         photo: cover(p.id),
       })),
       lines: [...lines.values()],
+      /** Where the road colours come from: speeds measured just now, or the usual pattern. */
+      traffic: {
+        source: readings ? ('live' as const) : ('typical' as const),
+        updatedAt: readings?.at ?? null,
+        tiles: liveRoads.tiles,
+      },
     };
   }
 
@@ -547,13 +587,17 @@ export function createService({
       description: media?.description ?? null,
       summary: media?.summary ?? null,
       wikipedia: media?.wikipedia ?? null,
-      tags: [hashtag(place?.name ?? media?.name ?? id), 'gujarattourism'],
+      tags: [hashtag(place?.name ?? media?.name ?? id), stateTags(cityId)?.tourism].filter(
+        (tag): tag is string => Boolean(tag),
+      ),
       photos: media?.photos ?? [],
     };
   }
 
-  /** Hidden gems for the reels feed: a city's first, then the rest of Gujarat. */
+  /** Hidden gems with photos: a city's own first, then the rest, nearest to that city first. */
   function hiddenSpots(cityId: string | undefined) {
+    const city = cityId ? getCity(cityId) : undefined;
+    if (cityId && !city) throw notFound(`No city called "${cityId}".`);
     const spots = HIDDEN_SPOTS.map((s) => ({
       id: s.id,
       name: s.name,
@@ -567,11 +611,17 @@ export function createService({
       description: s.description,
       summary: s.summary,
       wikipedia: s.wikipedia,
-      tags: [hashtag(s.name), 'hiddengemsofgujarat'],
+      tags: [hashtag(s.name), stateTags(s.cityId)?.gems].filter((tag): tag is string =>
+        Boolean(tag),
+      ),
       photos: s.photos.slice(0, 4),
+      /** From the centre of the chosen city, in a straight line. */
+      distanceKm: city ? Math.round(haversineKm(city, s)) : null,
     }));
     const here = cityId ? spots.filter((s) => s.cityId === cityId) : [];
-    const rest = spots.filter((s) => !cityId || s.cityId !== cityId);
+    const rest = spots
+      .filter((s) => !cityId || s.cityId !== cityId)
+      .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
     return { cityId: cityId ?? null, spots: [...here, ...rest], hashtags: HIDDEN_HASHTAGS };
   }
 

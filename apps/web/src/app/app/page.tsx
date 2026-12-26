@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import { BheedApp } from '@/components/app/BheedApp';
 
 export const metadata: Metadata = {
-  title: 'Explore Gujarat · Bheed',
+  title: 'Explore Gujarat and Maharashtra · Bheed',
   description:
-    'Gujarat’s heritage, temples and hidden gems with big photos, and how crowded each will be before you go.',
+    'Heritage, temples and hidden gems across Gujarat and Maharashtra with big photos, and how crowded each will be before you go.',
 };
 
 export const viewport: Viewport = {

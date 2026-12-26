@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Clapperboard, Clock, Route, Ticket, type LucideIcon } from 'lucide-react';
+import { Clock, Gem, Route, Ticket, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import styles from './app.module.css';
@@ -12,7 +12,7 @@ const KEY = 'bheed.onboarded';
 const STEPS: { Icon: LucideIcon; title: MessageKey; body: MessageKey }[] = [
   { Icon: Clock, title: 'onboard.1.title', body: 'onboard.1.body' },
   { Icon: Route, title: 'onboard.2.title', body: 'onboard.2.body' },
-  { Icon: Clapperboard, title: 'onboard.3.title', body: 'onboard.3.body' },
+  { Icon: Gem, title: 'onboard.3.title', body: 'onboard.3.body' },
   { Icon: Ticket, title: 'onboard.4.title', body: 'onboard.4.body' },
 ];
 

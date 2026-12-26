@@ -1,6 +1,13 @@
 'use client';
 
-import { crowdLevel, inWindow, slotDate, slotIndex, type CrowdLevel } from '@bheed/core';
+import {
+  crowdLevel,
+  haversineKm,
+  inWindow,
+  slotDate,
+  slotIndex,
+  type CrowdLevel,
+} from '@bheed/core';
 import type * as MapLibreModule from 'maplibre-gl';
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -22,6 +29,7 @@ import { ErrorState, Loading } from '@/components/ui/States';
 import { api, type MapResponse } from '@/lib/api';
 import { dateLabel, LEVEL_COLOR, pct, timeLabel } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import type { LiveLocation } from '@/lib/useLiveLocation';
 import styles from './app.module.css';
 import { KindIcon } from './icons';
 import { reveal, revealAt, spring } from './motion';
@@ -40,13 +48,16 @@ const STYLE_LABEL = {
   dark: 'map.styleDark',
   detailed: 'map.styleDetailed',
 } as const;
-type LayerKey = 'heat' | 'places' | 'transit';
+type LayerKey = 'traffic' | 'heat' | 'places' | 'transit';
 const LAYER_IDS: Record<LayerKey, string[]> = {
+  traffic: ['traffic'],
   heat: ['crowd-heat'],
   places: ['place-halo', 'place-dots', 'place-labels', 'place-selected'],
   transit: ['roads', 'transit'],
 };
 const REFRESH_MS = 60_000;
+/** The map opens on the city itself; forts and falls further out are a pinch away. */
+const CITY_KM = 18;
 /**
  * MapLibre is served as static files (scripts/copy-map-worker.mjs) and imported natively at
  * runtime, not bundled: bundled, it cannot find its web worker and the map stays blank.
@@ -288,12 +299,35 @@ function addLayers(map: MapLibreMap, style: MapStyle) {
   });
 }
 
+/** Every road coloured by its speed right now, under the crowd layers. Off without a key. */
+function addTraffic(map: MapLibreMap, style: MapStyle, tiles: MapResponse['traffic']['tiles']) {
+  if (!tiles || map.getSource('traffic') || !map.getLayer('crowd-heat')) return;
+  map.addSource('traffic', {
+    type: 'raster',
+    tiles: [style === 'dark' ? tiles.dark : tiles.light],
+    tileSize: 512,
+    maxzoom: 20,
+    attribution: '<a href="https://www.tomtom.com" target="_blank">© TomTom</a>',
+  });
+  map.addLayer({ id: 'traffic', type: 'raster', source: 'traffic' }, 'crowd-heat');
+}
+
+/** Clock time in India of an ISO instant: "6:42 pm". */
+const istTime = (iso: string): string =>
+  new Date(iso).toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
 export function CrowdMap({
   cityId,
+  location,
   onPlan,
   onOpen,
 }: {
   cityId: string;
+  location: LiveLocation;
   onPlan: (placeId: string) => void;
   onOpen: (placeId: string) => void;
 }) {
@@ -311,6 +345,7 @@ export function CrowdMap({
   const [mapStyle, setMapStyle] = useState<MapStyle>('light');
   const styleRef = useRef<MapStyle>('light');
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>({
+    traffic: true,
     heat: true,
     places: true,
     transit: true,
@@ -320,23 +355,33 @@ export function CrowdMap({
   const libRef = useRef<MapLibre | null>(null);
   const userMarker = useRef<{ remove: () => void } | null>(null);
 
+  // Only the latest request may answer: a slow one for the last city must not replace this one.
+  const run = useRef(0);
   const load = useCallback(async () => {
+    const id = ++run.current;
     try {
-      setData(await api.map(cityId));
+      const next = await api.map(cityId);
+      if (id !== run.current) return;
+      setData(next);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('state.error'));
+      if (id === run.current) setError(e instanceof Error ? e.message : '');
     }
-  }, [cityId, t]);
+  }, [cityId]);
 
   // Data: on open, on city change, and every minute so "Now" stays live.
   useEffect(() => {
     setData(null);
+    setError(null);
     setSelected(null);
+    setPlaying(false);
     setIndex(0);
     void load();
     const timer = window.setInterval(() => void load(), REFRESH_MS);
-    return () => window.clearInterval(timer);
+    return () => {
+      run.current += 1;
+      window.clearInterval(timer);
+    };
   }, [load]);
 
   // The map itself, created once per visit to the tab.
@@ -410,8 +455,10 @@ export function CrowdMap({
       map.jumpTo({ center: [data.center.lng, data.center.lat], zoom: 11 });
       return;
     }
-    const lngs = data.places.map((p) => p.lng);
-    const lats = data.places.map((p) => p.lat);
+    const inCity = data.places.filter((p) => haversineKm(data.center, p) <= CITY_KM);
+    const shown = inCity.length >= 3 ? inCity : data.places;
+    const lngs = shown.map((p) => p.lng);
+    const lats = shown.map((p) => p.lat);
     map.fitBounds(
       [
         [Math.min(...lngs), Math.min(...lats)],
@@ -427,14 +474,16 @@ export function CrowdMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || !data) return;
+    addTraffic(map, styleRef.current, data.traffic.tiles);
     const geo = layersAt(data, index);
     (map.getSource('heat') as GeoJSONSource | undefined)?.setData(geo.heat);
     (map.getSource('lines') as GeoJSONSource | undefined)?.setData(geo.lines);
     (map.getSource('places') as GeoJSONSource | undefined)?.setData(geo.places);
     for (const [key, ids] of Object.entries(LAYER_IDS) as [LayerKey, string[]][]) {
       for (const id of ids) {
-        if (map.getLayer(id))
-          map.setLayoutProperty(id, 'visibility', layers[key] ? 'visible' : 'none');
+        // Traffic is measured, so it only belongs to "Now".
+        const shown = layers[key] && (key !== 'traffic' || index === 0);
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown ? 'visible' : 'none');
       }
     }
   }, [data, index, ready, styleTick, layers]);
@@ -453,23 +502,28 @@ export function CrowdMap({
     mapRef.current?.setStyle(STYLES[next]);
   }
 
-  function locate() {
+  // The person's dot follows them; the map only moves to it when they ask.
+  const { point: me, ask: askLocation } = location;
+  const wantsMe = useRef(false);
+  useEffect(() => {
     const map = mapRef.current;
     const lib = libRef.current;
-    if (!map || !lib || !('geolocation' in navigator)) return;
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const el = document.createElement('div');
-        el.className = styles.userDot ?? '';
-        userMarker.current?.remove();
-        userMarker.current = new lib.Marker({ element: el })
-          .setLngLat([coords.longitude, coords.latitude])
-          .addTo(map);
-        map.flyTo({ center: [coords.longitude, coords.latitude], zoom: 13.5, duration: 900 });
-      },
-      () => undefined,
-      { timeout: 10_000, maximumAge: 120_000 },
-    );
+    if (!map || !lib || !ready || !me) return;
+    const el = document.createElement('div');
+    el.className = styles.userDot ?? '';
+    userMarker.current?.remove();
+    userMarker.current = new lib.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
+    if (wantsMe.current) map.flyTo({ center: [me.lng, me.lat], zoom: 13.5, duration: 900 });
+    wantsMe.current = false;
+  }, [me, ready]);
+
+  function locate() {
+    if (me) {
+      mapRef.current?.flyTo({ center: [me.lng, me.lat], zoom: 13.5, duration: 900 });
+      return;
+    }
+    wantsMe.current = true;
+    askLocation();
   }
 
   // "Play the day": step through the hours.
@@ -489,15 +543,34 @@ export function CrowdMap({
     return { busiest: open.slice(0, 5), quietest: open.slice(-5).reverse() };
   }, [data, index, slot]);
 
+  const busyRoads = useMemo(
+    () =>
+      (data?.lines ?? [])
+        .filter((l) => l.mode === 'road')
+        .map((road) => ({ road, occ: road.occ[index] ?? 0 }))
+        .sort((a, b) => b.occ - a.occ)
+        .slice(0, 5),
+    [data, index],
+  );
+
+  function focusRoad(stops: MapResponse['lines'][number]['stops']) {
+    const lngs = stops.map((s) => s.lng);
+    const lats = stops.map((s) => s.lat);
+    frame.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    mapRef.current?.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 60, maxZoom: 14, duration: 900 },
+    );
+  }
+
   function focus(place: MapPlace) {
     setSelected(place.id);
     // The lists sit below the map: bring the map (and the place card on it) into view.
     frame.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     mapRef.current?.flyTo({ center: [place.lng, place.lat], zoom: 14, duration: 900 });
-  }
-
-  if (error && !data) {
-    return <ErrorState message={error} retryLabel={t('state.retry')} onRetry={() => void load()} />;
   }
 
   const chosen = data?.places.find((p) => p.id === selected) ?? null;
@@ -538,7 +611,15 @@ export function CrowdMap({
         )}
         {!data ? (
           <div className={styles.mapLoading}>
-            <Loading label={t('state.loading')} lines={2} />
+            {error !== null ? (
+              <ErrorState
+                message={error || t('state.error')}
+                retryLabel={t('state.retry')}
+                onRetry={() => void load()}
+              />
+            ) : (
+              <Loading label={t('state.loading')} lines={2} />
+            )}
           </div>
         ) : null}
 
@@ -587,6 +668,7 @@ export function CrowdMap({
               <p className={styles.mapLayersTitle}>{t('map.layers')}</p>
               {(
                 [
+                  ...(data?.traffic.tiles ? [['traffic', 'map.traffic'] as const] : []),
                   ['heat', 'map.heat'],
                   ['places', 'map.places'],
                   ['transit', 'map.transit'],
@@ -776,6 +858,46 @@ export function CrowdMap({
               </ol>
             </motion.div>
           ))}
+          {busyRoads.length > 0 ? (
+            <motion.div className={styles.rankCard} {...reveal}>
+              <h2 className={styles.rankTitle}>
+                {index === 0 ? t('map.roadsNow') : t('map.roadsAt', { time: timeText })}
+              </h2>
+              <p className={styles.sectionHint}>
+                {data.traffic.updatedAt && index === 0
+                  ? t('map.roadsLive', { time: istTime(data.traffic.updatedAt) })
+                  : t('map.roadsTypical')}
+              </p>
+              <ol className={styles.rankList}>
+                {busyRoads.map(({ road, occ }, i) => (
+                  <motion.li key={road.id} {...revealAt(i)}>
+                    <button type="button" onClick={() => focusRoad(road.stops)}>
+                      <span className={styles.rankNo}>{String(i + 1).padStart(2, '0')}</span>
+                      <span className={styles.rankName}>
+                        <strong>{road.name}</strong>
+                        <span className={styles.rankBar}>
+                          <motion.i
+                            style={{ background: LEVEL_COLOR[crowdLevel(occ)] }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.max(4, Math.round(occ * 100))}%` }}
+                            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                          />
+                        </span>
+                      </span>
+                      <span className={styles.rankPct}>
+                        {road.live && index === 0
+                          ? road.live.closed
+                            ? t('map.roadClosed')
+                            : t('map.kmh', { n: Math.round(road.live.speedKmh) })
+                          : t(`traffic.${crowdLevel(occ)}`)}
+                      </span>
+                      <ArrowRight size={16} className={styles.chev} aria-hidden="true" />
+                    </button>
+                  </motion.li>
+                ))}
+              </ol>
+            </motion.div>
+          ) : null}
         </div>
       ) : null}
     </section>

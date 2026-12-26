@@ -37,6 +37,20 @@ describe('Gujarat places', () => {
     const lastHere = res.json.spots.map((s: any) => s.cityId).lastIndexOf('vadodara');
     if (lastHere >= 0 && firstOther >= 0) expect(lastHere).toBeLessThan(firstOther);
     for (const spot of res.json.spots) expect(spot.photos.length).toBeGreaterThan(0);
+    // After the city's own gems, the nearest come first.
+    const rest = res.json.spots.slice(firstOther).map((s: any) => s.distanceKm);
+    expect(rest).toEqual([...rest].sort((a: number, b: number) => a - b));
+    expect((await get('/hidden?cityId=atlantis')).status).toBe(404);
+  });
+
+  it('tags places with their own state', async () => {
+    const { get } = testApi();
+    expect((await get('/place?id=laxmi-vilas-palace')).json.tags).toContain('gujarattourism');
+    const mumbai = (await get('/place?id=banganga-tank')).json.tags;
+    expect(mumbai).toEqual(['bangangatank', 'maharashtratourism']);
+    const first = (await get('/hidden?cityId=mumbai')).json.spots[0];
+    expect(first).toMatchObject({ cityId: 'mumbai' });
+    expect(first.tags).toContain('hiddengemsofmaharashtra');
   });
 });
 

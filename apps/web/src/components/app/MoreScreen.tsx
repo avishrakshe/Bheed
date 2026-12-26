@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
   BookOpen,
+  Clapperboard,
   ChevronRight,
   CircleQuestionMark,
   Download,
@@ -11,16 +12,44 @@ import {
   Megaphone,
   ShieldCheck,
 } from 'lucide-react';
-import type { PlacesResponse } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { api, type PlaceResponse, type PlacesResponse } from '@/lib/api';
 import { LANGS, useI18n } from '@/lib/i18n';
 import { APK_URL } from '@/lib/links';
 import { useSaved } from '@/lib/places';
+import { CURATED_REELS, reelUrl } from '@/lib/reels';
 import styles from './app.module.css';
 import { reveal, revealAt, spring } from './motion';
 import { PlacePhoto } from './PlacePhoto';
 
 const IS_MOBILE = process.env.NEXT_PUBLIC_BHEED_TARGET === 'mobile';
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
+
+const REEL = 'reel:';
+/** Each saved place of another city is one request, so only the newest are looked up. */
+const ELSEWHERE_MAX = 24;
+
+/** Saved places outside the chosen city, looked up one by one; any that fail are left out. */
+function useSavedElsewhere(ids: string[]): PlaceResponse[] {
+  const [found, setFound] = useState<Record<string, PlaceResponse>>({});
+  const missing = ids.filter((id) => !(id in found)).join(' ');
+  useEffect(() => {
+    if (!missing) return;
+    let cancelled = false;
+    void Promise.allSettled(missing.split(' ').map((id) => api.place(id))).then((results) => {
+      if (cancelled) return;
+      const next = results.flatMap((r) =>
+        r.status === 'fulfilled' ? [[r.value.id, r.value]] : [],
+      );
+      if (next.length > 0)
+        setFound((f) => ({ ...f, ...(Object.fromEntries(next) as Record<string, PlaceResponse>) }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [missing]);
+  return ids.flatMap((id) => found[id] ?? []);
+}
 
 export function MoreScreen({
   places,
@@ -36,6 +65,23 @@ export function MoreScreen({
   const { t, lang, setLang } = useI18n();
   const { saved } = useSaved();
   const savedHere = (places?.places ?? []).filter((p) => saved.includes(p.id));
+  const hereIds = new Set(savedHere.map((p) => p.id));
+  const elsewhere = useSavedElsewhere(
+    places
+      ? saved.filter((id) => !id.startsWith(REEL) && !hereIds.has(id)).slice(0, ELSEWHERE_MAX)
+      : [],
+  );
+  const rows = [
+    ...savedHere.map((p) => ({ ...p, photo: p.photo?.small, cityName: null })),
+    ...elsewhere.map((p) => ({ ...p, photo: p.photos[0]?.small })),
+  ];
+  const reels = saved
+    .filter((id) => id.startsWith(REEL))
+    .map((id) => {
+      const code = id.slice(REEL.length);
+      return { code, reel: CURATED_REELS.find((r) => r.code === code) };
+    });
+  const savedCount = rows.length + reels.length;
   const storyUrl = IS_MOBILE ? (SITE_URL ? `${SITE_URL}/` : null) : '/';
 
   return (
@@ -75,9 +121,9 @@ export function MoreScreen({
       <motion.div {...reveal}>
         <div className={styles.groupHead}>
           <h2>{t('more.saved')}</h2>
-          {savedHere.length > 0 ? <span className={styles.count}>{savedHere.length}</span> : null}
+          {savedCount > 0 ? <span className={styles.count}>{savedCount}</span> : null}
         </div>
-        {savedHere.length === 0 ? (
+        {savedCount === 0 ? (
           <div className={styles.emptyCard}>
             <span aria-hidden="true">
               <Heart size={20} strokeWidth={1.9} />
@@ -86,18 +132,40 @@ export function MoreScreen({
           </div>
         ) : (
           <ul className={styles.group}>
-            {savedHere.map((p, i) => (
+            {rows.map((p, i) => (
               <motion.li key={p.id} {...revealAt(i)}>
                 <button type="button" className={styles.groupRow} onClick={() => onOpen(p.id)}>
                   <span className={styles.groupThumb}>
-                    <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
+                    <PlacePhoto src={p.photo} alt="" kind={p.kind} />
                   </span>
                   <span className={styles.groupText}>
                     <strong>{lang === 'gu' && p.nameGu ? p.nameGu : p.name}</strong>
-                    <span>{t(`kind.${p.kind}`)}</span>
+                    <span>
+                      {t(`kind.${p.kind}`)}
+                      {p.cityName ? ` · ${p.cityName}` : ''}
+                    </span>
                   </span>
                   <ChevronRight size={18} className={styles.chev} aria-hidden="true" />
                 </button>
+              </motion.li>
+            ))}
+            {reels.map(({ code, reel }, i) => (
+              <motion.li key={code} {...revealAt(rows.length + i)}>
+                <a
+                  className={styles.groupRow}
+                  href={reelUrl(code)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className={styles.groupIcon} aria-hidden="true">
+                    <Clapperboard size={19} strokeWidth={1.9} />
+                  </span>
+                  <span className={styles.groupText}>
+                    <strong>{reel?.title ?? t('more.savedReel')}</strong>
+                    <span>{reel ? `@${reel.creator}` : 'Instagram'}</span>
+                  </span>
+                  <ChevronRight size={18} className={styles.chev} aria-hidden="true" />
+                </a>
               </motion.li>
             ))}
           </ul>

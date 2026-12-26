@@ -48,7 +48,7 @@ const AWS =
 
 function run(cmd, list, opts = {}) {
   console.log(
-    `\n> ${[cmd, ...list].join(' ').replace(/(IgToken|InstagramToken|AnalyticsKey)=\S+/g, '$1=***')}`,
+    `\n> ${[cmd, ...list].join(' ').replace(/(IgToken|InstagramToken|AnalyticsKey|TomTomKey|TomTomTilesKey)=\S+/g, '$1=***')}`,
   );
   const result = spawnSync(cmd, list, {
     stdio: opts.capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
@@ -117,6 +117,8 @@ const keyFile = join(REPO, 'infra', '.analytics-key');
 const analyticsKey =
   flag('analytics-key') ?? (existsSync(keyFile) ? readFileSync(keyFile, 'utf8').trim() : '');
 if (analyticsKey) overrides.push(`AnalyticsKey=${analyticsKey}`);
+if (flag('tomtom-key')) overrides.push(`TomTomKey=${flag('tomtom-key')}`);
+if (flag('tomtom-tiles-key')) overrides.push(`TomTomTilesKey=${flag('tomtom-tiles-key')}`);
 if (flag('ig-token')) overrides.push(`InstagramToken=${flag('ig-token')}`);
 if (flag('ig-user')) overrides.push(`InstagramUserId=${flag('ig-user')}`);
 aws([
@@ -194,13 +196,27 @@ if (AMPLIFY && !has('skip-web')) {
     ]).app;
   }
   const BRANCH = 'main';
-  if (!aws(['amplify', 'get-branch', '--app-id', app.appId, '--branch-name', BRANCH], {
-    allowFail: true,
-    capture: true,
-  }).ok) {
-    aws(['amplify', 'create-branch', '--app-id', app.appId, '--branch-name', BRANCH, '--stage', 'PRODUCTION'], {
+  if (
+    !aws(['amplify', 'get-branch', '--app-id', app.appId, '--branch-name', BRANCH], {
+      allowFail: true,
       capture: true,
-    });
+    }).ok
+  ) {
+    aws(
+      [
+        'amplify',
+        'create-branch',
+        '--app-id',
+        app.appId,
+        '--branch-name',
+        BRANCH,
+        '--stage',
+        'PRODUCTION',
+      ],
+      {
+        capture: true,
+      },
+    );
   }
   outputs.WebUrl = `https://${BRANCH}.${app.defaultDomain}`;
 
@@ -229,9 +245,21 @@ if (AMPLIFY && !has('skip-web')) {
     body: readFileSync(zip),
   });
   if (!put.ok) throw new Error(`Amplify upload failed: ${put.status} ${await put.text()}`);
-  aws(['amplify', 'start-deployment', '--app-id', app.appId, '--branch-name', BRANCH, '--job-id', deployment.jobId], {
-    capture: true,
-  });
+  aws(
+    [
+      'amplify',
+      'start-deployment',
+      '--app-id',
+      app.appId,
+      '--branch-name',
+      BRANCH,
+      '--job-id',
+      deployment.jobId,
+    ],
+    {
+      capture: true,
+    },
+  );
   for (;;) {
     await new Promise((r) => setTimeout(r, 5000));
     const status = awsJson([

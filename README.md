@@ -30,20 +30,24 @@
 
 Ask _"Juhu Beach, today at 6 PM, from Andheri"_ and Bheed answers in one screen:
 
-| Feature                    | What you get                                                                                                                                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Verdict**                | Good time to go, busy but manageable, or packed, with how much quieter another time is.                                                                                                                                          |
-| **Destination on arrival** | Crowd level and confidence, plus a _weekend-paradox_ badge when a day is busier or quieter than people expect.                                                                                                                   |
-| **Every way to get there** | Local train, metro, BEST bus and cab, plus your own car, bike, cycle or walking: crowd on board (or traffic, or street crowd), delay, door-to-door time, and the reasons (e.g. _office return rush 5:30–8:30_, _rain likely_).   |
-| **A personal suggestion**  | e.g. _Leave 7:00 PM by cycle, reach 7:20_. Someone else asking the same question may be told 5:30, **on purpose**.                                                                                                               |
-| **Live crowd map**         | The city coloured by crowd, now and for the next 12 hours, with _Play the day_, busiest and quietest places, and _Plan a trip here_.                                                                                             |
-| **One-tap reports**        | _Got a seat / standing / packed_ feeds the forecast for everyone behind you.                                                                                                                                                     |
-| **Explore Gujarat**        | 13 Gujarat cities, from Vadodara and Ahmedabad to Kutch, Somnath and Saputara: heritage sites, stepwells, forts, palaces, temples, lakes and museums with big photos, history, opening hours, and how crowded each is right now. |
-| **Hidden spots**           | A full-screen reels feed of hidden gems most maps miss (caves, stepwells, ruins, wild places), with Instagram reels for hashtags like _#hiddengemsofgujarat_ once an Instagram Business account is connected.                    |
+| Feature                             | What you get                                                                                                                                                                                                                                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Verdict**                         | Good time to go, busy but manageable, or packed, with how much quieter another time is.                                                                                                                                                                                                                    |
+| **Destination on arrival**          | Crowd level and confidence, plus a _weekend-paradox_ badge when a day is busier or quieter than people expect.                                                                                                                                                                                             |
+| **Every way to get there**          | Local train, metro, BEST bus and cab, plus your own car, bike, cycle or walking: crowd on board (or traffic, or street crowd), delay, door-to-door time, and the reasons (e.g. _office return rush 5:30–8:30_, _rain likely_).                                                                             |
+| **A personal suggestion**           | e.g. _Leave 7:00 PM by cycle, reach 7:20_. Someone else asking the same question may be told 5:30, **on purpose**.                                                                                                                                                                                         |
+| **Live crowd map**                  | The city coloured by crowd, now and for the next 12 hours, with _Play the day_, busiest and quietest places, and _Plan a trip here_.                                                                                                                                                                       |
+| **One-tap reports**                 | _Got a seat / standing / packed_ feeds the forecast for everyone behind you.                                                                                                                                                                                                                               |
+| **Explore Gujarat and Maharashtra** | 13 Gujarat cities, from Vadodara and Ahmedabad to Kutch, Somnath and Saputara, and 40 in Maharashtra that cover every district, from Mumbai and Pune to Gadchiroli: heritage sites, forts, palaces, temples, lakes and museums with big photos, history, opening hours, and how crowded each is right now. |
+| **Near you**                        | With location on, the app opens on your nearest city and shows what is around you: one place to go now, quiet places, crowds and roads to avoid, and lesser-known spots by distance. Your position is matched on your device.                                                                              |
+| **Live roads**                      | With a free TomTom key, road speeds measured now colour the map and correct road times. Without one, roads show the usual traffic for the hour, and the app says so.                                                                                                                                       |
+| **Hidden gems**                     | Instagram reels posted under the chosen city's hidden-gem hashtags (_#hiddengemsofmumbai_, _#hiddengemsofvadodara_), one per screen, credited to their creator, with directions. A checked list ships with the app; new posts are added live once an Instagram Business account is connected.              |
 
 No login, and nothing personal is kept. It works in **English, ગુજરાતી, हिंदी and मराठी**, on the web (installable PWA) and as an **Android app**.
 
-Place data comes from Wikidata and Wikipedia, and every photo is a freely licensed Wikimedia Commons file (up to 3840 px), shown with its author and licence. `node scripts/gujarat/fetch.mjs` rebuilds them.
+Place data comes from Wikidata and Wikipedia, and every photo is a freely licensed Wikimedia Commons file (up to 3840 px), shown with its author and licence. `node scripts/gujarat/fetch.mjs`, `node scripts/mumbai/fetch.mjs` and `node scripts/maharashtra/fetch.mjs` rebuild them.
+
+**What is live and what is estimated.** Road speeds (with a TomTom key), rain and people's reports are live. How full a place is, is a forecast: a typical curve for its kind, day and hour, corrected by rain, holidays, plans and reports. No free service publishes live crowd counts for places in India.
 
 <p align="center"><img src="docs/images/app-screens.png" alt="Bheed on Android: planning a trip, the journey answer, the live crowd map, and the app in Hindi" width="100%"></p>
 
@@ -112,12 +116,14 @@ pnpm dev
 - Planner: <http://localhost:3000/app/>
 - API: <http://localhost:8787>, an in-memory store with the same TTL behaviour, and real Open-Meteo rain forecasts
 
-| Variable                                       | Purpose                                                                                                                                                 |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`                          | API base URL for local development (`http://localhost:8787`). Leave unset on Vercel, where the site calls its own `/api`.                               |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN`         | Upstash Redis credentials (server only). Without them the API uses an in-memory store.                                                                  |
-| `NEXT_PUBLIC_REPO_URL`, `NEXT_PUBLIC_DEMO_URL` | Links shown in the site footer.                                                                                                                         |
-| `IG_ACCESS_TOKEN`, `IG_USER_ID`                | Instagram Graph API token and Business/Creator account id for live hashtag reels (server only). Without them the Hidden tab links to Instagram instead. |
+| Variable                                       | Purpose                                                                                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                          | API base URL for local development (`http://localhost:8787`). Leave unset on Vercel, where the site calls its own `/api`.                                       |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN`         | Upstash Redis credentials (server only). Without them the API uses an in-memory store.                                                                          |
+| `NEXT_PUBLIC_REPO_URL`, `NEXT_PUBLIC_DEMO_URL` | Links shown in the site footer.                                                                                                                                 |
+| `IG_ACCESS_TOKEN`, `IG_USER_ID`                | Instagram Graph API token and Business/Creator account id for live hashtag reels (server only). Without them the Hidden tab links to Instagram instead.         |
+| `TOMTOM_KEY`                                   | [TomTom](https://developer.tomtom.com) key for measured road speeds (server only). The free plan needs no card; the API stays under its 20,000 lookups a month. |
+| `TOMTOM_TILES_KEY`                             | A second TomTom key for the live traffic layer on the map (200,000 free tiles a month). Browsers see this one, so keep it separate from `TOMTOM_KEY`.           |
 
 ## Testing and quality
 
@@ -162,7 +168,7 @@ sam deploy --guided --region ap-south-1 \
   --parameter-overrides AlertEmail=you@example.com AllowedOrigins=https://main.<appid>.amplifyapp.com,http://localhost:3000
 ```
 
-Connect the repository in AWS Amplify (`amplify.yml` is included) and set `NEXT_PUBLIC_API_URL` to the stack's `ApiUrl`. To use traffic-aware road times from Amazon Location Service, redeploy with `TrafficProvider=amazon`.
+Connect the repository in AWS Amplify (`amplify.yml` is included) and set `NEXT_PUBLIC_API_URL` to the stack's `ApiUrl`. To use traffic-aware road times from Amazon Location Service, redeploy with `TrafficProvider=amazon`. For live roads, pass `--tomtom-key` and `--tomtom-tiles-key` to `scripts/aws.mjs`.
 
 </details>
 
@@ -170,7 +176,7 @@ Connect the repository in AWS Amplify (`amplify.yml` is included) and set `NEXT_
 
 - **No accounts and no personal data.** The browser keeps a random device UUID, never linked to a person.
 - **Everything expires.** Every record stored against a device (reports, plans, suggestion markers) expires within **72 hours**. Aggregate counters expire a day after their time slot.
-- **Location is used, not kept.** Your starting point is sent with a journey request to plan the route, and isn't stored. The optional live-traffic mode caches routes by a coarse ~1 km grid cell only.
+- **Location is used, not kept.** What is near you is worked out on your device. Your starting point is sent with a journey request to plan the route, and isn't stored. The optional live-traffic mode caches routes by a coarse ~1 km grid cell only.
 
 ## Documentation
 
@@ -189,7 +195,7 @@ Connect the repository in AWS Amplify (`amplify.yml` is included) and set `NEXT_
 - Pilot with a group of daily riders to seed real reports on key lines
 - Live train positions where open data allows
 - Festival modes (e.g. Ganpati visarjan routes) built with organisers
-- Deeper coverage for Delhi, Bengaluru, Pune, Chennai and Hyderabad, then the cities marked _coming soon_
+- Deeper coverage for Delhi, Bengaluru, Chennai and Hyderabad, then the cities marked _coming soon_
 
 ## License
 

@@ -1,61 +1,64 @@
 'use client';
 
-import { haversineKm } from '@bheed/core';
 import { motion } from 'framer-motion';
-import { LocateFixed } from 'lucide-react';
-import { useState } from 'react';
+import { LocateFixed, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { CitiesResponse } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import type { LiveLocation } from '@/lib/useLiveLocation';
 import styles from './app.module.css';
 import { spring } from './motion';
 
 type City = CitiesResponse['cities'][number];
 
-/** Bottom sheet with the offered cities, live ones first, and "use my location" to pick the nearest. */
+/** Bottom sheet with the offered cities by state, a search, and "use my location" for the nearest. */
 export function CityPicker({
   cities,
   value,
+  nearestId,
+  location,
   onPick,
   onClose,
 }: {
   cities: City[];
   value: string;
+  /** The person's nearest city, once their position is known. */
+  nearestId: string | null;
+  location: LiveLocation;
   onPick: (cityId: string) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const [message, setMessage] = useState<string | null>(null);
-  const [locating, setLocating] = useState(false);
-
-  function nearest() {
-    setMessage(null);
-    if (!('geolocation' in navigator)) {
-      setMessage(t('search.locationDenied'));
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        const point = { lat: coords.latitude, lng: coords.longitude };
-        const best = cities
-          .map((c) => ({ c, km: haversineKm(point, c) }))
-          .sort((a, b) => a.km - b.km)[0];
-        if (best && best.km < 120) onPick(best.c.id);
-        else setMessage(t('city.noneNear'));
-      },
-      () => {
-        setLocating(false);
-        setMessage(t('search.locationDenied'));
-      },
-      { timeout: 10_000, maximumAge: 300_000 },
-    );
-  }
+  const [query, setQuery] = useState('');
+  const { status, point, ask } = location;
+  // The city is picked when the position arrives, and only if it was asked for here.
+  const asked = useRef(false);
+  const useMine = () => {
+    asked.current = true;
+    if (point && nearestId) onPick(nearestId);
+    else if (!point) ask();
+  };
+  useEffect(() => {
+    if (asked.current && point && nearestId) onPick(nearestId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [point, nearestId]);
+  const message =
+    status === 'denied'
+      ? t('near.denied')
+      : status === 'failed'
+        ? t('near.failed')
+        : point && !nearestId
+          ? t('city.noneNear')
+          : null;
 
   // Live cities (Vadodara, Ahmedabad, Mumbai) first; the order is otherwise the API's.
-  const ordered = [...cities].sort(
-    (a, b) => Number(b.status === 'live') - Number(a.status === 'live'),
-  );
+  const q = query.trim().toLowerCase();
+  const matches = cities
+    .filter((c) => c.name.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.status === 'live') - Number(a.status === 'live'));
+  // The state of the city on screen comes first.
+  const here = cities.find((c) => c.id === value)?.state;
+  const states = ['Gujarat', 'Maharashtra'].sort((a, b) => Number(b === here) - Number(a === here));
 
   return (
     <>
@@ -87,9 +90,14 @@ export function CityPicker({
           <h2 id="city-title" className={styles.sectionTitle}>
             {t('city.pick')}
           </h2>
-          <button type="button" className="btn btn-quiet" onClick={nearest} disabled={locating}>
+          <button
+            type="button"
+            className="btn btn-quiet"
+            onClick={useMine}
+            disabled={status === 'asking'}
+          >
             <LocateFixed size={17} strokeWidth={2} aria-hidden="true" />
-            {locating ? t('search.locating') : t('search.cityDetect')}
+            {status === 'asking' ? t('search.locating') : t('search.cityDetect')}
           </button>
         </div>
         {message ? (
@@ -97,27 +105,46 @@ export function CityPicker({
             {message}
           </p>
         ) : null}
-        <div className={styles.cityGrid}>
-          {ordered.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className={`${styles.cityOption} ${c.id === value ? styles.cityOptionOn : ''}`}
-              onClick={() => onPick(c.id)}
-              aria-pressed={c.id === value}
-            >
-              <strong>{c.name}</strong>
-              {c.status === 'live' ? (
-                <span className={styles.cityLive}>
-                  <i aria-hidden="true" />
-                  {t('city.live')}
-                </span>
-              ) : (
-                <span>{c.state === 'Gujarat' ? t('city.gujarat') : t('city.maharashtra')}</span>
-              )}
-            </button>
-          ))}
+        <div className={styles.searchBox}>
+          <Search size={19} strokeWidth={1.9} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('city.search')}
+            aria-label={t('city.search')}
+          />
         </div>
+        {matches.length === 0 ? <p className={styles.hint}>{t('city.none')}</p> : null}
+        {states.map((state) => {
+          const list = matches.filter((c) => c.state === state);
+          return list.length === 0 ? null : (
+            <section key={state}>
+              <h3 className={styles.nearHead}>
+                {state === 'Gujarat' ? t('city.gujarat') : t('city.maharashtra')}
+              </h3>
+              <div className={styles.cityGrid}>
+                {list.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className={`${styles.cityOption} ${c.id === value ? styles.cityOptionOn : ''}`}
+                    onClick={() => onPick(c.id)}
+                    aria-pressed={c.id === value}
+                  >
+                    <strong>{c.name}</strong>
+                    {c.status === 'live' ? (
+                      <span className={styles.cityLive}>
+                        <i aria-hidden="true" />
+                        {t('city.live')}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </motion.div>
     </>
   );

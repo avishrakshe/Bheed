@@ -1,5 +1,5 @@
 /**
- * Shared Wikimedia helpers for the place imports (scripts/gujarat, scripts/mumbai).
+ * Shared Wikimedia helpers for the place imports (scripts/gujarat, mumbai and maharashtra).
  *
  *   Wikidata   coordinates, English and Gujarati names, description, Commons category
  *   Wikipedia  a two-sentence introduction
@@ -12,12 +12,15 @@
 const UA = 'BheedDataFetcher/1.0 (open-source crowd planner; place import script)';
 const PHOTOS_PER_PLACE = 6;
 const MIN_WIDTH = 1600;
+/** Accepted only for a place that has nothing larger. */
+const SMALL_WIDTH = 900;
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function getJson(url, init = {}) {
   for (let attempt = 0; attempt < 6; attempt++) {
     let status = 'network error';
+    let retryAfter = 0;
     try {
       const res = await fetch(url, {
         ...init,
@@ -27,10 +30,11 @@ export async function getJson(url, init = {}) {
       const text = await res.text();
       if (res.ok && text.startsWith('{')) return JSON.parse(text);
       status = String(res.status);
+      retryAfter = Number(res.headers.get('retry-after')) || 0;
     } catch (error) {
       status = error?.name === 'TimeoutError' ? 'timeout' : String(error?.message ?? error);
     }
-    const wait = 5000 * 2 ** attempt;
+    const wait = Math.max(5000 * 2 ** attempt, retryAfter * 1000 + 1000);
     console.warn(`  ${status} from ${new URL(url).host}, retrying in ${wait / 1000}s`);
     await sleep(wait);
   }
@@ -82,8 +86,17 @@ export async function qidsForTitles(titles) {
   return out;
 }
 
-/** 1. Wikidata: one SPARQL query for every item. */
+/** 1. Wikidata: every item, 150 per SPARQL query (a longer one does not fit in a URL). */
 export async function wikidata(qids) {
+  const byId = new Map();
+  for (let i = 0; i < qids.length; i += 150) {
+    for (const [id, item] of await wikidataBatch(qids.slice(i, i + 150))) byId.set(id, item);
+    await sleep(500);
+  }
+  return byId;
+}
+
+async function wikidataBatch(qids) {
   const q = `SELECT ?item ?en ?gu ?desc ?coord ?img ?cat ?article ?links WHERE {
     VALUES ?item { ${qids.map((id) => `wd:${id}`).join(' ')} }
     OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
@@ -149,18 +162,21 @@ export async function extracts(titles) {
 }
 
 const COMMONS = 'https://commons.wikimedia.org/w/api.php?action=query&format=json';
-const II =
+const AWARDS = [
+  'Category:Featured pictures on Wikimedia Commons',
+  'Category:Quality images',
+  'Category:Valued images',
+];
+/** File details to ask for, with which of the awards and the given categories each file is in. */
+const details = (categories = []) =>
   '&prop=imageinfo|categories&iiprop=url|size|mime|extmetadata&iiurlwidth=1920' +
-  '&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit' +
-  '&clcategories=' +
-  encodeURIComponent(
-    'Category:Featured pictures on Wikimedia Commons|Category:Quality images|Category:Valued images',
-  );
+  '&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit&cllimit=500' +
+  `&clcategories=${encodeURIComponent([...AWARDS, ...categories].join('|'))}`;
 const SKIP = /\b(map|plan|logo|sign|board|ticket|diagram|inscription|plaque|poster|panorama)\b/i;
 
 function photoOf(page) {
   const info = page.imageinfo?.[0];
-  if (!info || info.mime !== 'image/jpeg' || info.width < MIN_WIDTH) return null;
+  if (!info || info.mime !== 'image/jpeg' || info.width < SMALL_WIDTH) return null;
   if (SKIP.test(page.title)) return null;
   const meta = info.extmetadata ?? {};
   const cats = (page.categories ?? []).map((c) => c.title);
@@ -189,34 +205,89 @@ function photoOf(page) {
   };
 }
 
-/** 3. Commons: the item's own image, then the best files of its category. */
-export async function photos(entry) {
-  const found = [];
-  if (entry.image) {
+/** Several places share a request: Commons allows only a few a minute. */
+const IMAGES_AT_ONCE = 50;
+const CATEGORIES_AT_ONCE = 6;
+
+/**
+ * 3. Commons: for each Wikidata id, the item's own image, then the best files of its category.
+ * `onProgress` gets the photos so far after every request, so an interrupted run loses little.
+ */
+export async function photos(entries, onProgress = () => {}) {
+  const found = new Map([...entries.keys()].map((qid) => [qid, []]));
+  const best = (qid) =>
+    found
+      .get(qid)
+      .filter((p, _, all) => p.w >= MIN_WIDTH || !all.some((other) => other.w >= MIN_WIDTH))
+      .sort((a, b) => b.rank - a.rank || b.w * b.h - a.w * a.h)
+      .slice(0, PHOTOS_PER_PLACE)
+      .map(({ rank: _rank, ...photo }) => photo);
+  const add = (qid, photo) => {
+    const list = found.get(qid);
+    if (photo && !list.some((f) => f.title === photo.title)) list.push(photo);
+  };
+
+  /** One known file per place: [Wikidata id, file name]. */
+  const addFiles = async (files) => {
+    for (let i = 0; i < files.length; i += IMAGES_AT_ONCE) {
+      const batch = files.slice(i, i + IMAGES_AT_ONCE);
+      const titles = batch.map(([, file]) => `File:${file}`).join('|');
+      const json = await getJson(`${COMMONS}${details()}&titles=${encodeURIComponent(titles)}`);
+      const pages = new Map(Object.values(json.query?.pages ?? {}).map((p) => [p.title, p]));
+      for (const [qid, file] of batch) {
+        const page = pages.get(`File:${file}`);
+        const photo = page ? photoOf(page) : null;
+        add(qid, photo && { ...photo, rank: 10 });
+      }
+      await sleep(1000);
+    }
+  };
+  await addFiles([...entries].filter(([, e]) => e.image).map(([qid, e]) => [qid, e.image]));
+
+  const withCategory = [...entries].filter(([, e]) => e.category);
+  for (let i = 0; i < withCategory.length; i += CATEGORIES_AT_ONCE) {
+    const batch = withCategory.slice(i, i + CATEGORIES_AT_ONCE);
+    const search = `filetype:bitmap incategory:"${batch.map(([, e]) => e.category).join('|')}"`;
     const json = await getJson(
-      `${COMMONS}${II}&titles=${encodeURIComponent(`File:${entry.image}`)}`,
+      `${COMMONS}${details(batch.map(([, e]) => `Category:${e.category}`))}` +
+        `&generator=search&gsrnamespace=6&gsrlimit=50&gsrsearch=${encodeURIComponent(search)}`,
     );
     for (const page of Object.values(json.query?.pages ?? {})) {
-      const p = photoOf(page);
-      if (p) found.push({ ...p, rank: 10 });
+      const cats = new Set((page.categories ?? []).map((c) => c.title));
+      const photo = photoOf(page);
+      for (const [qid, e] of batch) if (cats.has(`Category:${e.category}`)) add(qid, photo);
     }
-    await sleep(500);
+    const done = Math.min(i + CATEGORIES_AT_ONCE, withCategory.length);
+    console.log(`  Commons categories: ${done} of ${withCategory.length}`);
+    onProgress(new Map(batch.map(([qid]) => [qid, best(qid)])));
+    await sleep(1000);
   }
-  if (entry.category) {
+
+  // Still nothing: the picture its Wikipedia article opens with, when that is on Commons.
+  const bare = [...entries].filter(([qid, e]) => found.get(qid).length === 0 && e.article);
+  const pictures = await articlePictures(bare.map(([, e]) => e.article.replace(/_/g, ' ')));
+  await addFiles(
+    bare
+      .map(([qid, e]) => [qid, pictures.get(e.article.replace(/_/g, ' '))])
+      .filter(([, file]) => file),
+  );
+  return new Map([...entries.keys()].map((qid) => [qid, best(qid)]));
+}
+
+/** File names of the freely licensed pictures that lead Wikipedia articles, by title. */
+async function articlePictures(titles) {
+  const out = new Map();
+  for (let i = 0; i < titles.length; i += 50) {
     const json = await getJson(
-      `${COMMONS}${II}&generator=categorymembers&gcmtype=file&gcmlimit=60` +
-        `&gcmtitle=${encodeURIComponent(`Category:${entry.category}`)}`,
+      'https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=name' +
+        `&pilicense=free&pilimit=50&titles=${encodeURIComponent(titles.slice(i, i + 50).join('|'))}`,
     );
-    for (const page of Object.values(json.query?.pages ?? {})) {
-      const p = photoOf(page);
-      if (p && !found.some((f) => f.title === p.title)) found.push(p);
+    for (const page of Object.values(json.query.pages ?? {})) {
+      if (page.pageimage) out.set(page.title, page.pageimage.replace(/_/g, ' '));
     }
-    await sleep(700);
+    await sleep(1000);
   }
-  return found
-    .sort((a, b) => b.rank - a.rank || b.w * b.h - a.w * a.h)
-    .slice(0, PHOTOS_PER_PLACE)
-    .map(({ rank: _rank, ...photo }) => photo);
+  return out;
 }
 
 /** The Wikipedia link for an article title. */

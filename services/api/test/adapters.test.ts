@@ -172,13 +172,37 @@ describe('DynamoDB store', () => {
     const { client, calls } = fakeClient(() => ({}));
     const store = new DynamoStore('BheedTable', client as never, () => NOON_SATURDAY);
     await store.addCounters('juhu-beach', '2026-11-28T18:00', { packed: 1, plans: 0 }, 123);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]?.input).toMatchObject({
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.input.Item).toEqual({
+      PK: 'SLOT#2026-11-28T18:00',
+      SK: 'juhu-beach',
+      ttl: 123,
+    });
+    expect(calls[1]?.input).toMatchObject({
       Key: { PK: 'P#juhu-beach', SK: 'S#2026-11-28T18:00' },
       UpdateExpression: 'ADD #packed :packed SET #ttl = :ttl',
     });
     await store.addCounters('juhu-beach', '2026-11-28T18:00', {}, 123);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('reads counters only for the targets the slot index lists', async () => {
+    const { client, calls } = fakeClient((_, input) => {
+      const pk = input.ExpressionAttributeValues[':pk'];
+      if (pk === 'SLOT#2026-11-28T18:30') return { Items: [{ SK: 'juhu-beach' }, { SK: 'other' }] };
+      if (pk === 'P#juhu-beach') return { Items: [{ SK: 'S#2026-11-28T18:30', plans: 2 }] };
+      return { Items: [] };
+    });
+    const store = new DynamoStore('BheedTable', client as never, () => NOON_SATURDAY);
+    const many = await store.slotCountersMany(
+      ['juhu-beach', 'aksa-beach', 'bandstand'],
+      '2026-11-28T18:00',
+      '2026-11-28T18:30',
+    );
+    expect(many.get('juhu-beach')?.get('2026-11-28T18:30')?.plans).toBe(2);
+    expect(many.get('aksa-beach')?.size).toBe(0);
+    // Two slots looked up in the index, then the one target that has counters.
+    expect(calls).toHaveLength(3);
   });
 
   it('claims markers conditionally and returns the existing value', async () => {

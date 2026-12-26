@@ -1,6 +1,7 @@
 import { epochSeconds, slotKeyAt } from '@bheed/core';
 import { createApp } from './app';
 import { reelsFromEnv } from './instagram';
+import { liveRoadsFromEnv } from './liveRoads';
 import { jsonLogger } from './log';
 import { createService } from './service';
 import { MemoryStore } from './store/memory';
@@ -50,6 +51,7 @@ export function createVercelApi({
       traffic: typicalTraffic,
       now,
       reels,
+      liveRoads: liveRoadsFromEnv(env, { store, log, now }),
       analyticsKey: env.ANALYTICS_KEY || undefined,
     }),
     log,

@@ -31,6 +31,20 @@ Parameters:
     Type: String
     Default: ''
     Description: Instagram Business or Creator account id used for hashtag search.
+  TomTomKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: >
+      TomTom API key for measured road speeds (free plan, no card). Kept on the server. Empty keeps
+      the typical-traffic model.
+  TomTomTilesKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: >
+      A second TomTom key for the live traffic layer on the map. Browsers see it in the tile URLs,
+      so make it a separate key.
   AnalyticsKey:
     Type: String
     Default: ''
@@ -125,6 +139,8 @@ Resources:
           IG_ACCESS_TOKEN: !Ref InstagramToken
           IG_USER_ID: !Ref InstagramUserId
           ANALYTICS_KEY: !Ref AnalyticsKey
+          TOMTOM_KEY: !Ref TomTomKey
+          TOMTOM_TILES_KEY: !Ref TomTomTilesKey
       Events:
         # One greedy route: the router in the Lambda knows every path (/cities, /places, /place,
         # /hidden, /reels, /map, /forecast, /stats, /journey, /report, /plan, /view, /analytics),

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Bheed: everyone had the same idea',
     description:
-      'Be the one who didn’t. Crowd-aware trips across Gujarat and Mumbai, with advice that stays true.',
+      'Be the one who didn’t. Crowd-aware trips across Gujarat and Maharashtra, with advice that stays true.',
     type: 'website',
   },
 };

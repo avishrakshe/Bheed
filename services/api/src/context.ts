@@ -1,4 +1,4 @@
-import { slotDate, slotInstant, type SlotContext, type SlotKey } from '@bheed/core';
+import { slotDate, type SlotContext, type SlotKey } from '@bheed/core';
 import { holidaysFor } from '@bheed/data';
 import type { WeatherRecord } from './store/types';
 
@@ -12,7 +12,7 @@ export function contextLookup(
 ): (slot: SlotKey) => SlotContext {
   return (slot) => {
     const date = slotDate(slot);
-    const holidays = weather?.holidays ?? holidaysFor(cityId, slotInstant(slot).getUTCFullYear());
+    const holidays = weather?.holidays ?? holidaysFor(cityId, Number(date.slice(0, 4)));
     return {
       rainMmPerHour: weather?.rainByHour[hourKey(slot)] ?? 0,
       holiday: holidays.includes(date),

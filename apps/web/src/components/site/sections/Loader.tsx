@@ -61,7 +61,7 @@ function cardInsets(): { x: number; y: number } {
 }
 
 /**
- * Opening: a wide photo flashes through places across Gujarat and Mumbai, speeding up and then
+ * Opening: a wide photo flashes through places across Gujarat and Maharashtra, speeding up and then
  * slowing down onto Marine Drive at night, while the counter runs to 100. That photo then opens
  * out to fill the screen and becomes the first frame of the page.
  */

@@ -351,7 +351,13 @@ export function JourneyResult({
       />
 
       <ul className={styles.notes}>
-        <li>{result.traffic === 'live' ? t('result.liveTraffic') : t('result.typicalTraffic')}</li>
+        <li>
+          {result.traffic === 'live'
+            ? t('result.liveTraffic')
+            : result.roadsMeasuredAt
+              ? t('result.measuredRoads')
+              : t('result.typicalTraffic')}
+        </li>
         <li>{t('result.seeded')}</li>
       </ul>
     </div>

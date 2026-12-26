@@ -4,8 +4,8 @@ import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'framer-motio
 import {
   ArrowLeft,
   ChevronDown,
-  Clapperboard,
   Compass,
+  Gem,
   LayoutGrid,
   Map as MapIcon,
   MapPin,
@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { haversineKm } from '@bheed/core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, ErrorState, Loading } from '@/components/ui/States';
 import { api, apiConfigured, type JourneyResponse } from '@/lib/api';
 import { deviceId } from '@/lib/device';
@@ -22,8 +23,11 @@ import type { Trip } from '@/lib/handoff';
 import { I18nProvider, useI18n, type MessageKey } from '@/lib/i18n';
 import { availableModes, STARTING_MODES } from '@/lib/modes';
 import { rememberCity, savedCity } from '@/lib/places';
+import { DEFAULT_CITY, isOffered } from '@/lib/region';
 import { useTrackView } from '@/lib/track';
+import { citiesNear, hasMovedTo } from '@/lib/near';
 import { useAsync } from '@/lib/useAsync';
+import { useLiveLocation } from '@/lib/useLiveLocation';
 import { defaultTime, desiredSlot } from '@/lib/when';
 import styles from './app.module.css';
 import { CityPicker } from './CityPicker';
@@ -45,18 +49,16 @@ const CrowdMap = dynamic(() => import('./CrowdMap').then((m) => m.CrowdMap), { s
 
 /** Built into the Android app (Capacitor) rather than served by the website. */
 const IS_MOBILE = process.env.NEXT_PUBLIC_BHEED_TARGET === 'mobile';
-const DEFAULT_CITY = 'vadodara';
-/**
- * The app is Gujarat-first, with Mumbai (and Pune) next door in Maharashtra. Other states stay in
- * the data but are not offered here.
- */
-const STATES: ReadonlySet<string> = new Set(['Gujarat', 'Maharashtra']);
+/** How often the "right now" crowd on Explore and Hidden gems is brought up to date. */
+const NOW_REFRESH_MS = 5 * 60_000;
+/** The API plans trips that start this close to the city. */
+const ORIGIN_MAX_KM = 60;
 
 const TABS: { id: Tab; key: MessageKey; Icon: LucideIcon }[] = [
   { id: 'explore', key: 'nav.explore', Icon: Compass },
   { id: 'plan', key: 'nav.plan', Icon: Route },
   { id: 'map', key: 'nav.map', Icon: MapIcon },
-  { id: 'hidden', key: 'nav.hidden', Icon: Clapperboard },
+  { id: 'hidden', key: 'nav.hidden', Icon: Gem },
   { id: 'more', key: 'nav.more', Icon: LayoutGrid },
 ];
 
@@ -147,6 +149,13 @@ function AppShell() {
     window.scrollTo({ top: 0 });
   }
 
+  /** Forget the journey on screen, and ignore the answer to one still being worked out. */
+  const journeyRun = useRef(0);
+  const clearJourney = useCallback(() => {
+    journeyRun.current += 1;
+    setJourney({ busy: false, result: null, error: null });
+  }, []);
+
   // Android back button: close what is on top first, then go back to Explore, then leave.
   const backState = useRef({ hasResult: false, tab, detail, picker, reporting });
   useEffect(() => {
@@ -162,7 +171,7 @@ function AppShell() {
         if (s.detail) setDetail(null);
         else if (s.picker) setPicker(false);
         else if (s.reporting) setReporting(false);
-        else if (s.hasResult) setJourney({ busy: false, result: null, error: null });
+        else if (s.hasResult) clearJourney();
         else if (s.tab !== 'explore') {
           setDirection(-1);
           setTab('explore');
@@ -175,23 +184,84 @@ function AppShell() {
       cancelled = true;
       remove?.();
     };
-  }, []);
+  }, [clearJourney]);
 
   const cities = useAsync(() => api.cities(), []);
   const places = useAsync(() => api.places(search.cityId), [search.cityId]);
   const now = useAsync(() => api.map(search.cityId, 1), [search.cityId]);
 
   const offered = useMemo(
-    () =>
-      cities.state.status === 'success'
-        ? cities.state.data.cities.filter((c) => STATES.has(c.state) && c.status !== 'coming_soon')
-        : [],
+    () => (cities.state.status === 'success' ? cities.state.data.cities.filter(isOffered) : []),
     [cities.state],
   );
   const city = offered.find((c) => c.id === search.cityId);
+
+  // Where the person is: their nearest city, and its neighbour near a border.
+  const location = useLiveLocation();
+  const { point } = location;
+  const [nearest, neighbour] = useMemo(
+    () => (point ? citiesNear(offered, point) : []),
+    [offered, point],
+  );
+  const neighbourId = neighbour?.id;
+  const nextDoor = useAsync(neighbourId ? () => api.map(neighbourId, 1) : null, [neighbourId]);
+
+  const refreshNow = now.refresh;
+  const refreshNextDoor = nextDoor.refresh;
+  useEffect(() => {
+    const update = () => {
+      if (document.visibilityState !== 'visible') return;
+      refreshNow();
+      refreshNextDoor();
+    };
+    const timer = window.setInterval(update, NOW_REFRESH_MS);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [refreshNow, refreshNextDoor]);
+
+  // A city remembered from an older version may no longer be offered.
+  useEffect(() => {
+    if (offered.length > 0 && !city) setSearch((s) => ({ ...s, cityId: DEFAULT_CITY }));
+  }, [offered, city]);
+  const nowData = now.state.status === 'success' ? now.state.data : null;
+  const nextDoorData = nextDoor.state.status === 'success' ? nextDoor.state.data : null;
+  const nearMaps = useMemo(
+    () => [nowData, nextDoorData].filter((m) => m !== null),
+    [nowData, nextDoorData],
+  );
   const placesData = places.state.status === 'success' ? places.state.data : null;
 
+  /** A city chosen from the list stays until the app is opened again, wherever the person is. */
+  const chosenByHand = useRef(false);
+  function chooseCity(cityId: string) {
+    chosenByHand.current = cityId !== nearest?.id;
+    pickCity(cityId);
+  }
+
+  // Follow the person to their nearest city, but never pull it from under a trip being planned.
+  const nearestId = nearest?.id;
+  const planning = search.destinationId !== '' || journey.busy || journey.result !== null;
+  useEffect(() => {
+    if (!nearest || !point || planning || chosenByHand.current) return;
+    if (nearest.id !== search.cityId && hasMovedTo(nearest, city, point)) pickCity(nearest.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nearestId, point, planning, search.cityId]);
+
+  // "My current location" in the trip form fills itself in while location is on.
+  const fromHere = search.origin.kind === 'current';
+  useEffect(() => {
+    if (!point || !fromHere || !city || haversineKm(point, city) > ORIGIN_MAX_KM) return;
+    setSearch((s) =>
+      s.origin.kind === 'current' ? { ...s, origin: { kind: 'current', point } } : s,
+    );
+  }, [point, fromHere, city]);
+
   function pickCity(cityId: string) {
+    setPicker(false);
+    if (cityId === search.cityId) return;
     rememberCity(cityId);
     setSearch((s) => ({
       ...s,
@@ -199,8 +269,8 @@ function AppShell() {
       destinationId: '',
       origin: { kind: 'current', point: null },
     }));
-    setJourney({ busy: false, result: null, error: null });
-    setPicker(false);
+    clearJourney();
+    window.scrollTo({ top: 0 });
   }
 
   async function findJourney() {
@@ -217,6 +287,7 @@ function AppShell() {
           destination: { name: destination.name, lat: destination.lat, lng: destination.lng },
         }
       : null;
+    const run = ++journeyRun.current;
     setJourney({ busy: true, result: null, error: null });
     try {
       const result = await api.journey({
@@ -228,9 +299,11 @@ function AppShell() {
         flexMins: search.flexMins,
         modes: availableModes(search.modes, city?.modes ?? []),
       });
+      if (run !== journeyRun.current) return;
       setJourney({ busy: false, result, error: null, trip });
       window.scrollTo({ top: 0 });
     } catch (error) {
+      if (run !== journeyRun.current) return;
       setJourney({
         busy: false,
         result: null,
@@ -239,10 +312,11 @@ function AppShell() {
     }
   }
 
-  /** "Plan a trip here" from a place page or the map. */
-  function planTo(placeId: string) {
+  /** "Plan a trip here" from a place page or the map; the place may be in a neighbouring city. */
+  function planTo(placeId: string, cityId: string | null = null) {
+    if (cityId && cityId !== search.cityId) pickCity(cityId);
     setSearch((s) => ({ ...s, destinationId: placeId }));
-    setJourney({ busy: false, result: null, error: null });
+    clearJourney();
     setDetail(null);
     setDirection(1);
     setTab('plan');
@@ -252,11 +326,7 @@ function AppShell() {
   function renderPlan() {
     if (journey.result) {
       return (
-        <JourneyResult
-          result={journey.result}
-          trip={journey.trip ?? null}
-          onBack={() => setJourney({ busy: false, result: null, error: null })}
-        />
+        <JourneyResult result={journey.result} trip={journey.trip ?? null} onBack={clearJourney} />
       );
     }
     if (cities.state.status === 'error')
@@ -342,18 +412,40 @@ function AppShell() {
           );
         return (
           <ExploreScreen
+            // A new city starts afresh: no search or filter left over from the last one.
+            key={search.cityId}
+            cityId={search.cityId}
             cityName={city?.name ?? ''}
             places={placesData}
-            map={now.state.status === 'success' ? now.state.data : null}
+            map={nowData}
+            location={location}
+            nearMaps={nearMaps}
+            nearCity={
+              nearest && nearest.id !== search.cityId && neighbour?.id !== search.cityId
+                ? nearest.name
+                : null
+            }
+            onNearCity={() => nearest && chooseCity(nearest.id)}
             onOpen={setDetail}
+            onReels={() => go('hidden')}
           />
         );
       case 'plan':
         return renderPlan();
       case 'map':
-        return <CrowdMap cityId={search.cityId} onPlan={planTo} onOpen={setDetail} />;
+        return (
+          <CrowdMap cityId={search.cityId} location={location} onPlan={planTo} onOpen={setDetail} />
+        );
       case 'hidden':
-        return <HiddenScreen cityId={search.cityId} cities={offered} onOpen={setDetail} />;
+        return (
+          <HiddenScreen
+            // A new city starts at its first reel.
+            key={search.cityId}
+            cityId={search.cityId}
+            cities={offered}
+            onOpen={setDetail}
+          />
+        );
       case 'more':
         return renderMore();
     }
@@ -437,7 +529,9 @@ function AppShell() {
             key="picker"
             cities={offered}
             value={search.cityId}
-            onPick={pickCity}
+            nearestId={nearest?.id ?? null}
+            location={location}
+            onPick={chooseCity}
             onClose={() => setPicker(false)}
           />
         ) : null}

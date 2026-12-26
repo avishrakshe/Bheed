@@ -7,10 +7,11 @@ export { CITIES } from './cities';
 export { CORRIDORS } from './corridors';
 export { PLACES } from './places';
 export { PROFILES, HOURS, gaussianCurve, closedOutside, type Peak } from './curves';
-export { holidaysFor, EXTRA_HOLIDAYS } from './holidays';
+export { holidaysFor } from './holidays';
 export {
   GUJARAT,
   MUMBAI,
+  MAHARASHTRA,
   MEDIA,
   HIDDEN_SPOTS,
   HIDDEN_HASHTAGS,

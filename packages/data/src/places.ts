@@ -1,6 +1,6 @@
 import type { Curves, Exposure, Place, PlaceKind, SlotWindow } from '@bheed/core';
 import { HOURS, PROFILES } from './curves';
-import { GUJARAT, MUMBAI } from './gujarat';
+import { GUJARAT, MAHARASHTRA, MUMBAI, type PlaceMedia } from './gujarat';
 
 interface PlaceSeed {
   id: string;
@@ -10,6 +10,8 @@ interface PlaceSeed {
   lng: number;
   appCapacity: number;
   typicalPlansPeak: number;
+  /** How full it gets next to a famous place of its kind, 0..1; 1 when left out. */
+  busyness?: number;
 }
 
 const KIND_DEFAULTS: Record<PlaceKind, { curves: Curves; exposure: Exposure; open?: SlotWindow }> =
@@ -33,12 +35,14 @@ const KIND_DEFAULTS: Record<PlaceKind, { curves: Curves; exposure: Exposure; ope
     campus: { curves: PROFILES.campus, exposure: 'outdoor' },
   };
 
-/** Gujarat places that belong to a city become destinations; size follows how famous they are. */
-const GUJARAT_SEEDS: Record<string, PlaceSeed[]> = {};
-for (const p of GUJARAT) {
-  if (!p.cityId) continue;
+/**
+ * An imported place as a destination. Its size and how full it gets follow how well known it is
+ * (the number of Wikipedia languages that cover it), and hidden gems are quieter still: a forgotten
+ * tomb does not fill up like a famous palace. These are starting points that reports correct.
+ */
+function importedSeed(p: PlaceMedia): PlaceSeed {
   const fame = Math.min(1, p.popularity / 40);
-  (GUJARAT_SEEDS[p.cityId] ??= []).push({
+  return {
     id: p.id,
     name: p.name,
     kind: p.kind,
@@ -46,8 +50,14 @@ for (const p of GUJARAT) {
     lng: p.lng,
     appCapacity: p.kind === 'station' ? 600 : Math.round(180 + fame * 220),
     typicalPlansPeak: Math.round(10 + fame * 28),
-  });
+    busyness: p.kind === 'station' ? 1 : p.hidden ? 0.5 + fame * 0.3 : 0.75 + fame * 0.25,
+  };
 }
+
+const scaled = (curves: Curves, by: number): Curves => ({
+  weekday: curves.weekday.map((x) => x * by),
+  weekend: curves.weekend.map((x) => x * by),
+});
 
 /** Compact seed: id, name, kind, lat, lng, app capacity, typical plans at peak. */
 type Row = [string, string, PlaceKind, number, number, number, number];
@@ -98,7 +108,7 @@ const MORE: Record<string, readonly Row[]> = {
     ['churchgate-station', 'Churchgate Station', 'station', 18.9353, 72.827, 600, 26],
   ],
   pune: [
-    ['shaniwar-wada', 'Shaniwar Wada', 'monument', 18.5195, 73.8553, 260, 20],
+    ['shaniwar-wada', 'Shaniwar Wada', 'fort', 18.5195, 73.8553, 260, 20],
     ['aga-khan-palace', 'Aga Khan Palace', 'museum', 18.5524, 73.9015, 200, 12],
     ['saras-baug', 'Saras Baug', 'park', 18.5003, 73.8526, 240, 18],
     ['fc-road', 'FC Road', 'market', 18.5236, 73.8411, 240, 18],
@@ -364,39 +374,41 @@ const SEEDS: Record<string, readonly PlaceSeed[]> = {
   ],
 };
 
-/** Mumbai region places from Wikipedia that are not destinations above become destinations. */
+/** Ids of the hand-picked destinations above: they keep their own point, name and size. */
 const known = new Set(
   [...Object.values(SEEDS).flat(), ...Object.values(MORE).flatMap((list) => rows(list))].map(
     (seed) => seed.id,
   ),
 );
-const MUMBAI_SEEDS: PlaceSeed[] = MUMBAI.filter((p) => !known.has(p.id)).map((p) => {
-  const fame = Math.min(1, p.popularity / 40);
-  return {
-    id: p.id,
-    name: p.name,
-    kind: p.kind,
-    lat: p.lat,
-    lng: p.lng,
-    appCapacity: Math.round(180 + fame * 220),
-    typicalPlansPeak: Math.round(10 + fame * 28),
-  };
-});
+
+/** Imported places that belong to a city become destinations. */
+const IMPORTED: Record<string, PlaceSeed[]> = {};
+for (const p of [...GUJARAT, ...MUMBAI, ...MAHARASHTRA]) {
+  if (p.cityId && !known.has(p.id)) (IMPORTED[p.cityId] ??= []).push(importedSeed(p));
+}
 
 const ALL_SEEDS: Record<string, readonly PlaceSeed[]> = Object.fromEntries(
-  [...new Set([...Object.keys(SEEDS), ...Object.keys(MORE), ...Object.keys(GUJARAT_SEEDS)])].map(
+  [...new Set([...Object.keys(SEEDS), ...Object.keys(MORE), ...Object.keys(IMPORTED)])].map(
     (cityId) => [
       cityId,
-      [
-        ...(SEEDS[cityId] ?? []),
-        ...rows(MORE[cityId] ?? []),
-        ...(GUJARAT_SEEDS[cityId] ?? []),
-        ...(cityId === 'mumbai' ? MUMBAI_SEEDS : []),
-      ],
+      [...(SEEDS[cityId] ?? []), ...rows(MORE[cityId] ?? []), ...(IMPORTED[cityId] ?? [])],
     ],
   ),
 );
 
+/** Gated sites whose kind (statues, gates, squares) is otherwise open all day, in half-hour slots. */
+const OPEN: Record<string, SlotWindow> = { 'statue-of-unity': { from: 16, to: 36 } };
+
 export const PLACES: readonly Place[] = Object.entries(ALL_SEEDS).flatMap(([cityId, seeds]) =>
-  seeds.map((seed) => ({ ...KIND_DEFAULTS[seed.kind], ...seed, cityId })),
+  seeds.map(({ busyness = 1, ...seed }) => {
+    const defaults = KIND_DEFAULTS[seed.kind];
+    const open = OPEN[seed.id] ?? defaults.open;
+    return {
+      ...defaults,
+      ...seed,
+      ...(open ? { open } : {}),
+      cityId,
+      curves: scaled(defaults.curves, busyness),
+    };
+  }),
 );

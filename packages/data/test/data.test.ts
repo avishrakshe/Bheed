@@ -23,6 +23,7 @@ import {
   GUJARAT,
   HIDDEN_SPOTS,
   holidaysFor,
+  MAHARASHTRA,
   MUMBAI,
   placesIn,
   PROFILES,
@@ -88,13 +89,14 @@ describe('catalogue', () => {
     expect(CITIES.filter((c) => c.state === 'Gujarat').length).toBeGreaterThanOrEqual(13);
   });
 
-  it('places every destination and stop inside its own city', () => {
+  it('places every destination and stop close enough to its city to plan from', () => {
     for (const place of PLACES) {
-      expect(haversineKm(place, getCity(place.cityId)!), place.id).toBeLessThan(50);
+      // The hill towns of Maharashtra gather forts from further out.
+      expect(haversineKm(place, getCity(place.cityId)!), place.id).toBeLessThan(75);
     }
     for (const corridor of CORRIDORS) {
       for (const stop of corridor.stops) {
-        expect(haversineKm(stop, getCity(corridor.cityId)!), stop.name).toBeLessThan(50);
+        expect(haversineKm(stop, getCity(corridor.cityId)!), stop.name).toBeLessThan(60);
       }
     }
   });
@@ -149,6 +151,55 @@ describe('catalogue', () => {
       expect(getPlace(place.id)?.cityId, place.id).toBe(place.cityId);
       expect(getMedia(place.id)).toBe(place);
     }
+  });
+
+  it('has a deep list of hidden gems for Vadodara and Mumbai', () => {
+    const gems = (cityId: string) =>
+      [...GUJARAT, ...MUMBAI].filter((p) => p.hidden && p.cityId === cityId);
+    expect(gems('vadodara').length).toBeGreaterThanOrEqual(35);
+    expect(gems('mumbai').length).toBeGreaterThanOrEqual(60);
+    for (const id of ['khotachiwadi', 'ambernath-shiv-temple', 'sahar-ki-masjid-champaner']) {
+      expect(getMedia(id)?.hidden, id).toBe(true);
+    }
+    // Page-view names are "place/<id>" and at most 64 characters.
+    for (const p of [...GUJARAT, ...MUMBAI]) expect(`place/${p.id}`.length).toBeLessThanOrEqual(64);
+    // The importer once lost nearly every Gujarat introduction.
+    const withArticle = GUJARAT.filter((p) => p.wikipedia);
+    const withSummary = withArticle.filter((p) => p.summary);
+    expect(withSummary.length / withArticle.length).toBeGreaterThan(0.9);
+  });
+
+  it('covers all of Maharashtra with places, photos and hidden gems', () => {
+    const cities = CITIES.filter((c) => c.state === 'Maharashtra');
+    expect(cities).toHaveLength(40);
+    for (const city of cities) {
+      expect(city.status, city.id).not.toBe('coming_soon');
+      expect(placesIn(city.id).length, city.id).toBeGreaterThanOrEqual(5);
+      expect(
+        placesIn(city.id).some((p) => getMedia(p.id)?.hidden),
+        city.id,
+      ).toBe(true);
+    }
+    expect(MAHARASHTRA.length).toBeGreaterThan(500);
+    const share = (test: (p: (typeof MAHARASHTRA)[number]) => boolean) =>
+      MAHARASHTRA.filter(test).length / MAHARASHTRA.length;
+    expect(share((p) => p.photos.length > 0)).toBeGreaterThan(0.6);
+    expect(share((p) => p.summary !== null)).toBeGreaterThan(0.9);
+    for (const p of MAHARASHTRA) {
+      expect(`place/${p.id}`.length, p.id).toBeLessThanOrEqual(64);
+      expect(getPlace(p.id)?.cityId, p.id).toBe(p.cityId);
+      for (const photo of p.photos) expect(photo.license, photo.title).not.toBe('');
+    }
+    // Every point is in or right beside the state.
+    for (const p of MAHARASHTRA) {
+      expect(p.lat > 15.6 && p.lat < 22.1 && p.lng > 72.6 && p.lng < 80.9, p.id).toBe(true);
+    }
+  });
+
+  it('expects a hidden gem to be quieter than a famous place of the same kind', () => {
+    const peak = (id: string) => Math.max(...(getPlace(id)?.curves.weekend ?? []));
+    expect(peak('kevada-masjid-champaner')).toBeLessThan(peak('jama-masjid-champaner') * 0.85);
+    expect(peak('hazira-maqbara')).toBeGreaterThan(0.1);
   });
 
   it('runs the Ahmedabad Metro and Vadodara city buses', () => {
@@ -211,14 +262,35 @@ describe('catalogue', () => {
 });
 
 describe('holidays', () => {
-  it('lists national and state fixed-date holidays', () => {
-    expect(holidaysFor('mumbai', 2027)).toEqual([
-      '2027-01-26',
-      '2027-05-01',
-      '2027-08-15',
-      '2027-10-02',
-      '2027-12-25',
+  it('falls back to fixed dates for a year that is not notified yet', () => {
+    expect(holidaysFor('mumbai', 2031)).toEqual([
+      '2031-01-26',
+      '2031-02-19',
+      '2031-04-14',
+      '2031-05-01',
+      '2031-08-15',
+      '2031-10-02',
+      '2031-12-25',
     ]);
+  });
+
+  it('knows the 2027 festivals of each state', () => {
+    const vadodara = holidaysFor('vadodara', 2027);
+    const mumbai = holidaysFor('mumbai', 2027);
+    // Uttarayan, Janmashtami and Bestu Varas are Gujarat's; Shivaji Jayanti is Maharashtra's.
+    for (const date of ['2027-01-14', '2027-08-25', '2027-10-30']) {
+      expect(vadodara, date).toContain(date);
+      expect(mumbai, date).not.toContain(date);
+    }
+    expect(mumbai).toContain('2027-02-19');
+    expect(vadodara).not.toContain('2027-02-19');
+    for (const list of [vadodara, mumbai]) {
+      expect(list).toEqual(expect.arrayContaining(['2027-03-23', '2027-09-04', '2027-10-29']));
+      expect(new Set(list).size).toBe(list.length);
+    }
+  });
+
+  it('covers other states', () => {
     expect(holidaysFor('bengaluru', 2027)).toContain('2027-11-01');
     expect(holidaysFor('unknown', 2027)).toHaveLength(4);
   });

@@ -1,75 +1,30 @@
 'use client';
 
-import { crowdLevel, inWindow, slotIndex, type CrowdLevel } from '@bheed/core';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowUpRight, ChevronRight, Gem, Search } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Compass, LocateFixed, Search } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Loading } from '@/components/ui/States';
 import type { MapResponse, PlacesResponse } from '@/lib/api';
 import { LEVEL_COLOR, pct } from '@/lib/format';
 import { useI18n, type Lang } from '@/lib/i18n';
 import { CATEGORIES } from '@/lib/places';
+import { regionOf } from '@/lib/region';
+import type { LiveLocation } from '@/lib/useLiveLocation';
 import styles from './app.module.css';
+import { Crowd, nowByPlace, type CrowdNow } from './Crowd';
 import { KindIcon } from './icons';
 import { reveal, revealAt } from './motion';
+import { LocationPrompt, NearYou } from './NearYou';
 import { PlacePhoto } from './PlacePhoto';
+import { SectionHead } from './SectionHead';
 
 type Place = PlacesResponse['places'][number];
 
-interface Now {
-  occ: number;
-  level: CrowdLevel;
-  open: boolean;
-}
+/** Lesser-known places in the carousel; the filter of the same name has them all. */
+const LESSER_SHOWN = 12;
+const LESSER = 'lesser';
 
 const LOCALE: Record<Lang, string> = { en: 'en-IN', gu: 'gu-IN', hi: 'hi-IN', mr: 'mr-IN' };
-
-/** Crowd right now per place, from the map forecast (first slot). */
-function nowByPlace(map: MapResponse | null): Map<string, Now> {
-  const out = new Map<string, Now>();
-  if (!map) return out;
-  const slot = map.slots[0] ?? '';
-  for (const p of map.places) {
-    const occ = p.occ[0] ?? 0;
-    const open = !p.open || inWindow(slotIndex(slot), p.open);
-    out.set(p.id, { occ, level: crowdLevel(occ), open });
-  }
-  return out;
-}
-
-/** A small crowd pill: a coloured dot and the word for the level. */
-function Crowd({ now, onPhoto = false }: { now: Now | undefined; onPhoto?: boolean }) {
-  const { t } = useI18n();
-  if (!now) return null;
-  const cls = `${styles.crowd} ${onPhoto ? styles.crowdOnPhoto : ''}`;
-  if (!now.open) return <span className={cls}>{t('place.closedNow')}</span>;
-  return (
-    <span className={cls}>
-      <i className={styles.dot} style={{ background: LEVEL_COLOR[now.level] }} />
-      {t(`street.${now.level}`)}
-    </span>
-  );
-}
-
-function SectionHead({
-  title,
-  hint,
-  aside,
-}: {
-  title: string;
-  hint?: string;
-  aside?: React.ReactNode;
-}) {
-  return (
-    <motion.div className={styles.sectionHead} {...reveal}>
-      <div>
-        <h2 className={styles.sectionTitle}>{title}</h2>
-        {hint ? <p className={styles.sectionHint}>{hint}</p> : null}
-      </div>
-      {aside}
-    </motion.div>
-  );
-}
 
 /** The featured place: a full-bleed photo that drifts slower than the page (parallax). */
 function Hero({
@@ -80,7 +35,7 @@ function Hero({
   onOpen,
 }: {
   place: Place;
-  now: Now | undefined;
+  now: CrowdNow | undefined;
   label: string;
   name: string;
   onOpen: () => void;
@@ -123,15 +78,29 @@ function Hero({
 }
 
 export function ExploreScreen({
+  cityId,
   cityName,
   places,
   map,
+  location,
+  nearMaps,
+  nearCity,
+  onNearCity,
   onOpen,
+  onReels,
 }: {
+  cityId: string;
   cityName: string;
   places: PlacesResponse | null;
   map: MapResponse | null;
+  location: LiveLocation;
+  /** Forecasts of the cities around the person, this one included. */
+  nearMaps: MapResponse[];
+  /** The person's nearest city, when another one is on screen. */
+  nearCity: string | null;
+  onNearCity: () => void;
   onOpen: (id: string) => void;
+  onReels: () => void;
 }) {
   const { t, lang } = useI18n();
   const [category, setCategory] = useState('all');
@@ -157,6 +126,7 @@ export function ExploreScreen({
     return all.filter(
       (p) =>
         (!kinds || kinds.includes(p.kind)) &&
+        (category !== LESSER || p.hidden) &&
         (!q || p.name.toLowerCase().includes(q) || (p.nameGu ?? '').includes(q)),
     );
   }, [all, category, query]);
@@ -170,7 +140,12 @@ export function ExploreScreen({
       return n?.open && n.occ < 0.45 && p.photo;
     })
     .slice(0, 10);
-  const gems = filtered.filter((p) => p.hidden);
+  const lesser = all.filter((p) => p.hidden);
+  // Only the filters this city has places for: Mumbai has no stepwells, for example.
+  const categories = [
+    ...CATEGORIES.filter((c) => !c.kinds || all.some((p) => c.kinds?.includes(p.kind))),
+    ...(lesser.length > 0 ? [{ id: LESSER, key: 'explore.cat.lesser' as const }] : []),
+  ];
   const listed = showAll ? filtered : filtered.slice(0, 12);
   const browsing = category !== 'all' || query.trim() !== '';
   const ticker = all.filter((p) => now.get(p.id)?.open).slice(0, 8);
@@ -210,7 +185,10 @@ export function ExploreScreen({
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       >
         <span className={styles.kicker}>
-          {t('explore.greeting')} <b aria-hidden="true">/</b> {dateLine}
+          {t(
+            regionOf(cityId) === 'maharashtra' ? 'explore.greetingMaharashtra' : 'explore.greeting',
+          )}{' '}
+          <b aria-hidden="true">/</b> {dateLine}
         </span>
         <h1 id="explore-title" className={styles.screenTitle}>
           {before}
@@ -232,7 +210,7 @@ export function ExploreScreen({
       </div>
 
       <div className={styles.chips} role="tablist" aria-label={t('explore.search')}>
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <button
             key={c.id}
             type="button"
@@ -252,6 +230,17 @@ export function ExploreScreen({
           </button>
         ))}
       </div>
+
+      {browsing ? null : !location.point ? (
+        <LocationPrompt location={location} />
+      ) : nearCity ? (
+        <button type="button" className={`btn ${styles.nearSwitch}`} onClick={onNearCity}>
+          <LocateFixed size={17} strokeWidth={2} aria-hidden="true" />
+          {t('near.otherCity', { city: nearCity })}
+        </button>
+      ) : nearMaps.length > 0 ? (
+        <NearYou maps={nearMaps} point={location.point} onOpen={onOpen} onReels={onReels} />
+      ) : null}
 
       {ticker.length > 0 && !browsing ? (
         <motion.div
@@ -343,11 +332,27 @@ export function ExploreScreen({
         </div>
       ) : null}
 
-      {gems.length > 0 && !browsing ? (
+      {lesser.length > 0 && !browsing ? (
         <div>
-          <SectionHead title={t('explore.gems')} hint={t('explore.gemsHint')} />
+          <SectionHead
+            title={t('explore.lesser', { city: cityName })}
+            hint={t('explore.lesserHint')}
+            aside={
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={() => {
+                  setCategory(LESSER);
+                  window.scrollTo({ top: 0 });
+                }}
+              >
+                {t('explore.seeAll', { n: lesser.length })}
+                <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            }
+          />
           <div className={`${styles.carousel} ${styles.carouselWide}`}>
-            {gems.map((p, i) => (
+            {lesser.slice(0, LESSER_SHOWN).map((p, i) => (
               <motion.button
                 key={p.id}
                 type="button"
@@ -358,10 +363,6 @@ export function ExploreScreen({
               >
                 <span className={styles.cardPhoto}>
                   <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
-                  <span className={`${styles.cardBadge} ${styles.gemBadge}`}>
-                    <Gem size={13} strokeWidth={2} aria-hidden="true" />
-                    {t('place.hiddenGem')}
-                  </span>
                   <span className={styles.cardOver}>
                     <span>
                       <KindIcon kind={p.kind} size={14} />
@@ -392,7 +393,7 @@ export function ExploreScreen({
                 <span className={styles.rowText}>
                   <strong>{name(p)}</strong>
                   <span>
-                    {p.hidden ? <Gem size={12} strokeWidth={2} aria-hidden="true" /> : null}
+                    {p.hidden ? <Compass size={12} strokeWidth={2} aria-hidden="true" /> : null}
                     {t(`kind.${p.kind}`)}
                   </span>
                 </span>

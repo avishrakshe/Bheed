@@ -1,14 +1,14 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- remote Wikimedia photos in a static export */
-import { slotDate, slotKeyAt } from '@bheed/core';
+import { slotDate, slotIndex, slotKeyAt } from '@bheed/core';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowUpRight,
   Camera,
   Clock,
-  Gem,
+  Compass,
   Heart,
   MapPin,
   Navigation,
@@ -26,6 +26,10 @@ import styles from './app.module.css';
 import { DayTimeline } from './DayTimeline';
 import { KindIcon } from './icons';
 import { reveal, spring } from './motion';
+
+/** "Quietest today" only looks at hours people go out: 6 AM to 11 PM. */
+const DAY_FROM = 12;
+const DAY_TO = 46;
 
 /** Full-resolution viewer: the 3840 px rendition (or the original when smaller). */
 function Lightbox({ photo, onClose }: { photo: Photo; onClose: () => void }) {
@@ -74,7 +78,7 @@ export function PlaceDetail({
 }: {
   id: string;
   onClose: () => void;
-  onPlan: (id: string) => void;
+  onPlan: (id: string, cityId: string | null) => void;
 }) {
   const { t, lang } = useI18n();
   const { state, retry } = useAsync(() => api.place(id), [id]);
@@ -105,13 +109,17 @@ export function PlaceDetail({
 
   const place = state.status === 'success' ? state.data : null;
   const photos = place?.photos ?? [];
+  const tag = place?.tags[0];
 
   const now = slotKeyAt(new Date());
   const slots =
     forecast.state.status === 'success' && forecast.state.data ? forecast.state.data.slots : [];
   const current = slots.find((s) => s.slot === now);
   const quietest = slots
-    .filter((s) => s.slot >= now && s.occ > 0.02)
+    .filter((s) => {
+      const i = slotIndex(s.slot);
+      return s.slot >= now && s.occ > 0.02 && i >= DAY_FROM && i < DAY_TO;
+    })
     .sort((a, b) => a.occ - b.occ)[0];
 
   return (
@@ -236,7 +244,8 @@ export function PlaceDetail({
                   </span>
                   {place.hidden ? (
                     <span className={`${styles.tag} ${styles.tagGem}`}>
-                      <Gem size={13} strokeWidth={2} aria-hidden="true" /> {t('place.hiddenGem')}
+                      <Compass size={13} strokeWidth={2} aria-hidden="true" />{' '}
+                      {t('explore.cat.lesser')}
                     </span>
                   ) : null}
                   {place.cityName ? (
@@ -275,7 +284,9 @@ export function PlaceDetail({
                   </div>
                   <div className={styles.stat}>
                     <span className={styles.eyebrow}>{t('place.bestTime')}</span>
-                    <strong>{quietest ? timeLabel(quietest.slot) : '…'}</strong>
+                    <strong>
+                      {quietest ? timeLabel(quietest.slot) : slots.length ? '–' : '…'}
+                    </strong>
                     {quietest ? <span className={styles.hint}>{pct(quietest.occ)}</span> : null}
                   </div>
                 </motion.div>
@@ -298,7 +309,7 @@ export function PlaceDetail({
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => onPlan(place.id)}
+                    onClick={() => onPlan(place.id, place.cityId)}
                   >
                     {t('place.plan')}
                   </button>
@@ -323,15 +334,17 @@ export function PlaceDetail({
                     <Navigation size={19} strokeWidth={1.9} />
                   </a>
                 ) : null}
-                <a
-                  className="btn"
-                  href={instagramTagUrl(place.tags[0] ?? 'gujarattourism')}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={t('place.instagram', { tag: place.tags[0] ?? '' })}
-                >
-                  <Camera size={19} strokeWidth={1.9} />
-                </a>
+                {tag ? (
+                  <a
+                    className="btn"
+                    href={instagramTagUrl(tag)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={t('place.instagram', { tag })}
+                  >
+                    <Camera size={19} strokeWidth={1.9} />
+                  </a>
+                ) : null}
               </motion.div>
 
               {place.summary ? (
@@ -345,7 +358,7 @@ export function PlaceDetail({
                         className={styles.linkBtn}
                         onClick={() => setMore(true)}
                       >
-                        …
+                        {t('place.readMore')}
                       </button>
                     ) : null}
                     {place.wikipedia ? (
@@ -369,17 +382,19 @@ export function PlaceDetail({
                 </motion.div>
               ) : null}
 
-              <motion.a
-                className={styles.linkBtn}
-                href={instagramTagUrl(place.tags[0] ?? 'gujarattourism')}
-                target="_blank"
-                rel="noreferrer"
-                {...reveal}
-              >
-                <Camera size={16} strokeWidth={1.9} aria-hidden="true" />
-                {t('place.instagram', { tag: place.tags[0] ?? '' })}
-                <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
-              </motion.a>
+              {tag ? (
+                <motion.a
+                  className={styles.linkBtn}
+                  href={instagramTagUrl(tag)}
+                  target="_blank"
+                  rel="noreferrer"
+                  {...reveal}
+                >
+                  <Camera size={16} strokeWidth={1.9} aria-hidden="true" />
+                  {t('place.instagram', { tag })}
+                  <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
+                </motion.a>
+              ) : null}
 
               {photos.length > 0 ? (
                 <div className={styles.credits}>

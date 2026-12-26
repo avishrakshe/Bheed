@@ -1,9 +1,10 @@
 import type { City } from '@bheed/core';
+import { MAHARASHTRA_CITIES } from './maharashtra';
 
 /**
- * Gujarat is the focus: Vadodara (city buses) and Ahmedabad–Gandhinagar (metro) are live, and the
- * heritage and pilgrimage towns are "starter" cities: road traffic, weather and typical patterns.
- * Mumbai ships fully; the other metros are starters; the rest are listed as coming soon.
+ * Gujarat and Maharashtra are the focus. Vadodara (city buses), Ahmedabad–Gandhinagar (metro) and
+ * Mumbai (trains, metro, buses) are live; the other towns of both states are "starter" cities: road
+ * traffic, weather and typical patterns. A few metros elsewhere are starters or coming soon.
  */
 const GUJARAT_CITIES: readonly City[] = [
   {
@@ -95,15 +96,7 @@ export const CITIES: readonly City[] = [
     modes: ['local', 'metro', 'bus', 'road'],
     status: 'live',
   },
-  {
-    id: 'pune',
-    name: 'Pune',
-    state: 'Maharashtra',
-    lat: 18.5204,
-    lng: 73.8567,
-    modes: ['road'],
-    status: 'starter',
-  },
+  ...MAHARASHTRA_CITIES,
   {
     id: 'delhi',
     name: 'Delhi',
@@ -121,15 +114,6 @@ export const CITIES: readonly City[] = [
     lng: 77.5946,
     modes: ['road'],
     status: 'starter',
-  },
-  {
-    id: 'nagpur',
-    name: 'Nagpur',
-    state: 'Maharashtra',
-    lat: 21.1458,
-    lng: 79.0882,
-    modes: [],
-    status: 'coming_soon',
   },
   {
     id: 'chennai',

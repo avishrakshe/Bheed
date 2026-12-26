@@ -26,7 +26,7 @@ const PAGE_NAMES: Record<string, string> = {
   plan: 'Plan',
   'plan/result': 'Journey result',
   map: 'Map',
-  reels: 'Reels',
+  reels: 'Hidden gems',
   more: 'More',
   'more/report': 'Crowd report',
 };
@@ -294,7 +294,9 @@ export function Insights() {
           }}
         >
           <h1>Bheed insights</h1>
-          <p>Page views for the website and the Android app. Enter the analytics key to open them.</p>
+          <p>
+            Page views for the website and the Android app. Enter the analytics key to open them.
+          </p>
           <label htmlFor="analytics-key">Analytics key</label>
           <input
             id="analytics-key"

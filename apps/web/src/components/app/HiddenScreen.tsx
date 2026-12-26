@@ -5,18 +5,19 @@ import { ArrowUpRight, Heart, Info, MapPin, Navigation } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import { useSaved } from '@/lib/places';
+import { instagramTagUrl, useSaved } from '@/lib/places';
 import {
   CURATED_REELS,
   mapsSearchUrl,
+  mentionsCity,
   reelEmbedUrl,
   reelsFor,
   reelUrl,
   shortcodeOf,
   type CuratedReel,
 } from '@/lib/reels';
+import { gemTags } from '@/lib/region';
 import styles from './app.module.css';
-import { spring } from './motion';
 
 /**
  * Instagram's embed: a 54 px creator bar, a 4:5 media box, then a 44 px "View more on
@@ -35,13 +36,16 @@ const VIDEO_SHARE = (EMBED_RATIO * 9) / 16;
 const EMBED_W = 400;
 /** Space around the card inside its slide, so two reels never touch. */
 const GAP = 10;
-const LIVE_TAG = 'hiddengemsofgujarat';
 /** Space kept clear at the bottom for the floating tab bar. */
 const TAB_BAR = 92;
+/** Live reels added after the listed ones. */
+const LIVE_MAX = 30;
 
 interface City {
   id: string;
   name: string;
+  lat: number;
+  lng: number;
 }
 
 /** Index of the slide that fills most of the scroller, and the size of one slide. */
@@ -211,7 +215,7 @@ function ReelSlide({
         <div className={styles.reelInfo}>
           <span className={styles.reelPlace}>
             <MapPin size={13} strokeWidth={2.2} aria-hidden="true" />
-            {cityName ?? t('hidden.gujarat')}
+            {cityName ?? t('city.gujarat')}
           </span>
           <h2>{reel.title}</h2>
           {reel.creator ? (
@@ -252,34 +256,55 @@ function ReelSlide({
   );
 }
 
-/** Live hashtag reels from the API, when an Instagram Graph token is configured there. */
-function useLiveReels(): CuratedReel[] {
+/**
+ * Live reels under the city's hashtags, when an Instagram Graph token is configured on the API.
+ * The main hashtag is asked first; without a token there is nothing more to ask for.
+ */
+function useLiveReels(city: City | undefined): CuratedReel[] {
   const [live, setLive] = useState<CuratedReel[]>([]);
+  const id = city?.id;
+  const name = city?.name;
   useEffect(() => {
+    if (!id || !name) return;
     let cancelled = false;
-    api
-      .reels(LIVE_TAG)
-      .then((res) => {
-        if (cancelled || !res.configured) return;
-        const known = new Set(CURATED_REELS.map((r) => r.code));
-        const reels: CuratedReel[] = [];
-        for (const r of res.reels) {
-          const code = shortcodeOf(r.permalink);
-          if (!code || known.has(code) || r.mediaType !== 'VIDEO') continue;
+    const load = async () => {
+      const [main, ...others] = gemTags(id);
+      if (!main) return;
+      const first = await api.reels(main.tag);
+      if (cancelled || !first.configured) return;
+      const rest = await Promise.all(
+        others.map((o) =>
+          api.reels(o.tag).then(
+            (r) => r.reels,
+            () => [],
+          ),
+        ), // one tag may fail
+      );
+      if (cancelled) return;
+      const known = new Set(CURATED_REELS.map((r) => r.code));
+      const reels: CuratedReel[] = [];
+      [first.reels, ...rest].forEach((posts, i) => {
+        const source = [main, ...others][i];
+        for (const post of posts) {
+          const code = shortcodeOf(post.permalink);
+          if (!code || known.has(code) || post.mediaType !== 'VIDEO') continue;
+          if (!source?.own && !mentionsCity(post.caption, { id, name })) continue;
           known.add(code);
-          const title = r.caption.split('\n')[0]?.trim().slice(0, 80) || `#${LIVE_TAG}`;
-          reels.push({ code, creator: '', title, cityId: null });
+          const title = post.caption.split('\n')[0]?.trim().slice(0, 80) || `#${source?.tag}`;
+          reels.push({ code, creator: '', title, cityId: id });
         }
-        setLive(reels.slice(0, 20));
-      })
-      .catch(() => undefined);
+      });
+      setLive(reels.slice(0, LIVE_MAX));
+    };
+    load().catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [id, name]);
   return live;
 }
 
+/** Hidden gems of the chosen city: Instagram reels from its hidden-gem hashtags, one per screen. */
 export function HiddenScreen({
   cityId,
   cities,
@@ -290,55 +315,36 @@ export function HiddenScreen({
   onOpen: (id: string) => void;
 }) {
   const { t } = useI18n();
-  const live = useLiveReels();
-  const [onlyHere, setOnlyHere] = useState(false);
-  const cityName = (id: string | null) => cities.find((c) => c.id === id)?.name ?? null;
-  const here = CURATED_REELS.filter((r) => r.cityId === cityId).length;
-  const reels = useMemo(() => {
-    const ordered = reelsFor(cityId, [...CURATED_REELS, ...live]);
-    return onlyHere ? ordered.filter((r) => r.cityId === cityId) : ordered;
-  }, [cityId, live, onlyHere]);
+  const city = cities.find((c) => c.id === cityId);
+  const cityName = city?.name ?? '';
+  const live = useLiveReels(city);
+  const reels = useMemo(
+    () => reelsFor(cityId, [...CURATED_REELS, ...live], cities),
+    [cityId, live, cities],
+  );
   const { root, active, size } = useFeed(reels.length);
   const fit = player(size);
-
-  useEffect(() => {
-    root.current?.scrollTo({ top: 0 });
-  }, [cityId, onlyHere, root]);
-
-  const filters = [
-    { id: false, label: t('reels.all', { n: CURATED_REELS.length + live.length }) },
-    ...(here > 0
-      ? [{ id: true, label: t('reels.near', { city: cityName(cityId) ?? '', n: here }) }]
-      : []),
-  ];
+  const tag = gemTags(cityId)[0]?.tag ?? 'hiddengem';
 
   return (
-    <section className={styles.reelsScreen} aria-labelledby="reels-title">
+    <section className={styles.reelsScreen} aria-labelledby="hidden-title">
       <div className={styles.reelsTop}>
-        <h1 id="reels-title" className={styles.reelsTitle}>
-          {t('reels.title')} <em>{t('reels.titleAccent')}</em>
+        <h1 id="hidden-title" className={styles.reelsTitle}>
+          {t('reels.title')} <em>{cityName}</em>
         </h1>
-        <div className={styles.reelsFilter} role="tablist">
-          {filters.map((f) => (
-            <button
-              key={String(f.id)}
-              type="button"
-              role="tab"
-              aria-selected={onlyHere === f.id}
-              className={onlyHere === f.id ? styles.reelsFilterOn : undefined}
-              onClick={() => setOnlyHere(f.id)}
-            >
-              {onlyHere === f.id ? (
-                <motion.span
-                  layoutId="reels-filter"
-                  className={styles.segPill}
-                  transition={spring}
-                />
-              ) : null}
-              <span>{f.label}</span>
-            </button>
-          ))}
-        </div>
+        <a
+          className={styles.linkBtn}
+          href={instagramTagUrl(tag)}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t('place.instagram', { tag })}
+        >
+          #{tag}
+          <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
+        </a>
+        {reels[0]?.cityId !== cityId ? (
+          <p className={styles.hint}>{t('reels.noneHere', { city: cityName })}</p>
+        ) : null}
       </div>
       <div ref={root} className={styles.reels}>
         {reels.map((reel, i) => (
@@ -349,7 +355,7 @@ export function HiddenScreen({
             mounted={Math.abs(i - active) <= 1}
             current={i === active}
             size={fit}
-            cityName={cityName(reel.cityId)}
+            cityName={cities.find((c) => c.id === reel.cityId)?.name ?? null}
             onOpen={onOpen}
           />
         ))}

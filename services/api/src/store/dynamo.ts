@@ -8,8 +8,10 @@ import {
   type QueryCommandOutput,
 } from '@aws-sdk/lib-dynamodb';
 import {
+  addSlots,
   EMPTY_COUNTERS,
   epochSeconds,
+  slotsBetween,
   type Counters,
   type SlotKey,
   type TrafficEstimate,
@@ -22,6 +24,7 @@ const STAT_FIELDS: (keyof Stats)[] = ['reports', 'plans', 'journeys'];
 /**
  * Single-table layout (PK, SK, ttl):
  *   P#<targetId>   S#<slot>              counters seat/standing/packed/plans/views/assigned
+ *   SLOT#<slot>    <targetId>            read index: targets with counters in that slot
  *   D#<deviceId>   R|P|A#<id>#<slot>     once-per-device markers;  RL#<minute> rate limit
  *   ROUTE#<hash>   S#<slot>              cached road estimate (10 min)
  *   META           WEATHER#<cityId>      rain by hour + holidays
@@ -88,15 +91,45 @@ export class DynamoStore implements Store {
     return result;
   }
 
+  /**
+   * A city has a couple of hundred places and lines, and most have no counters. The per-slot index
+   * says which do, so a map costs one small query per slot instead of one per target.
+   */
   async slotCountersMany(
     targetIds: readonly string[],
     from: SlotKey,
     to: SlotKey,
   ): Promise<Map<string, Map<SlotKey, Counters>>> {
-    const entries = await Promise.all(
-      targetIds.map(async (id) => [id, await this.slotCounters(id, from, to)] as const),
+    const result = new Map(targetIds.map((id) => [id, new Map<SlotKey, Counters>()]));
+    const slots = Array.from({ length: Math.max(0, slotsBetween(from, to) + 1) }, (_, i) =>
+      addSlots(from, i),
     );
-    return new Map(entries);
+    const active = new Set((await Promise.all(slots.map((s) => this.targetsIn(s)))).flat());
+    await Promise.all(
+      targetIds
+        .filter((id) => active.has(id))
+        .map(async (id) => result.set(id, await this.slotCounters(id, from, to))),
+    );
+    return result;
+  }
+
+  /** Ids of the targets that have counters in a slot, from the read index. */
+  private async targetsIn(slot: SlotKey): Promise<string[]> {
+    const ids: string[] = [];
+    let start: QueryCommandOutput['LastEvaluatedKey'];
+    do {
+      const page: QueryCommandOutput = await this.doc.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'PK = :pk',
+          ExpressionAttributeValues: { ':pk': `SLOT#${slot}` },
+          ExclusiveStartKey: start,
+        }),
+      );
+      for (const item of page.Items ?? []) ids.push(String(item.SK));
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return ids;
   }
 
   async addCounters(
@@ -107,6 +140,13 @@ export class DynamoStore implements Store {
   ): Promise<void> {
     const fields = COUNTER_FIELDS.filter((f) => (delta[f] ?? 0) !== 0);
     if (fields.length === 0) return;
+    // Index first: an indexed target without counters is harmless, the reverse would be hidden.
+    await this.doc.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { PK: `SLOT#${slot}`, SK: targetId, ttl },
+      }),
+    );
     await this.doc.send(
       new UpdateCommand({
         TableName: this.table,

@@ -36,18 +36,18 @@ The DynamoDB store (AWS deployment) uses the same layout as partition and sort k
 
 ## API
 
-| Method | Path                  | Notes                                                                                          |
-| ------ | --------------------- | ---------------------------------------------------------------------------------------------- |
-| GET    | `/cities`             | Cities with state, status (live / starter / coming soon) and transit modes                     |
-| GET    | `/places?cityId=`     | Destinations and corridors with stops                                                          |
-| GET    | `/forecast?id=&date=` | 48 slots: occupancy, level, confidence, reports, plans, weekend-paradox badge                  |
-| GET    | `/map?cityId=&hours=` | Every place and line for the crowd map, half-hourly for the next hours, plus rain              |
-| POST   | `/journey`            | Per-mode options, ranked options, the personal suggestion, destination crowd on arrival, badge |
-| POST   | `/report`             | Current slot only, one per device per place per slot                                           |
-| POST   | `/plan`               | Within the next 72 hours, one per device per place per slot                                    |
-| GET    | `/stats`              | Totals for the live counter on the site                                                        |
-| POST   | `/view`               | One page view: `web` or `app`, page name, anonymous device; counted per platform per IST day   |
-| GET    | `/analytics?key=&days=` | Website and app page views, kept apart: daily views and visitors, top pages (key required)   |
+| Method | Path                    | Notes                                                                                          |
+| ------ | ----------------------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/cities`               | Cities with state, status (live / starter / coming soon) and transit modes                     |
+| GET    | `/places?cityId=`       | Destinations and corridors with stops                                                          |
+| GET    | `/forecast?id=&date=`   | 48 slots: occupancy, level, confidence, reports, plans, weekend-paradox badge                  |
+| GET    | `/map?cityId=&hours=`   | Every place and line for the crowd map, half-hourly for the next hours, plus rain              |
+| POST   | `/journey`              | Per-mode options, ranked options, the personal suggestion, destination crowd on arrival, badge |
+| POST   | `/report`               | Current slot only, one per device per place per slot                                           |
+| POST   | `/plan`                 | Within the next 72 hours, one per device per place per slot                                    |
+| GET    | `/stats`                | Totals for the live counter on the site                                                        |
+| POST   | `/view`                 | One page view: `web` or `app`, page name, anonymous device; counted per platform per IST day   |
+| GET    | `/analytics?key=&days=` | Website and app page views, kept apart: daily views and visitors, top pages (key required)     |
 
 Inputs are validated with zod. Errors come back as `{ error: { code, message, details } }` with 4xx statuses. POST routes are rate-limited per device per minute. CORS is a wildcard: the API is public, anonymous and uses no cookies, and the Android WebView calls it from `https://localhost`. GET responses carry `Cache-Control` so the CDN can serve them.
 

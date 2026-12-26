@@ -1,4 +1,5 @@
 import type { City } from '@bheed/core';
+import { GUJARAT_AREAS } from './gujaratAreas';
 import { MAHARASHTRA_CITIES } from './maharashtra';
 
 /**
@@ -87,6 +88,7 @@ const GUJARAT_CITIES: readonly City[] = [
 
 export const CITIES: readonly City[] = [
   ...GUJARAT_CITIES,
+  ...GUJARAT_AREAS,
   {
     id: 'mumbai',
     name: 'Mumbai',

@@ -1,10 +1,12 @@
 'use client';
 
+import type { LatLng } from '@bheed/core';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Heart, Info, MapPin, Navigation } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, type MapResponse } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { distanceLabel } from '@/lib/near';
 import { instagramTagUrl, useSaved } from '@/lib/places';
 import {
   CURATED_REELS,
@@ -12,6 +14,7 @@ import {
   mentionsCity,
   reelEmbedUrl,
   reelsFor,
+  reelsNear,
   reelUrl,
   shortcodeOf,
   type CuratedReel,
@@ -158,6 +161,7 @@ function ReelSlide({
   current,
   size,
   cityName,
+  km,
   onOpen,
 }: {
   reel: CuratedReel;
@@ -166,6 +170,8 @@ function ReelSlide({
   current: boolean;
   size: Player;
   cityName: string | null;
+  /** How far it is from the person, when that is known. */
+  km: number | null;
   onOpen: (id: string) => void;
 }) {
   const { t } = useI18n();
@@ -216,6 +222,7 @@ function ReelSlide({
           <span className={styles.reelPlace}>
             <MapPin size={13} strokeWidth={2.2} aria-hidden="true" />
             {cityName ?? t('city.gujarat')}
+            {km !== null ? ` · ${distanceLabel(km)}` : null}
           </span>
           <h2>{reel.title}</h2>
           {reel.creator ? (
@@ -304,24 +311,39 @@ function useLiveReels(city: City | undefined): CuratedReel[] {
   return live;
 }
 
-/** Hidden gems of the chosen city: Instagram reels from its hidden-gem hashtags, one per screen. */
+/**
+ * Hidden gems of the chosen city: Instagram reels from its hidden-gem hashtags, one per screen.
+ * With the person's position, the nearest to them come first.
+ */
 export function HiddenScreen({
   cityId,
   cities,
+  point,
+  nearMaps,
   onOpen,
 }: {
   cityId: string;
   cities: City[];
+  /** Where the person is, when that is in this city. */
+  point: LatLng | null;
+  /** The cities around the person, for where their places are. */
+  nearMaps: MapResponse[];
   onOpen: (id: string) => void;
 }) {
   const { t } = useI18n();
   const city = cities.find((c) => c.id === cityId);
   const cityName = city?.name ?? '';
   const live = useLiveReels(city);
-  const reels = useMemo(
-    () => reelsFor(cityId, [...CURATED_REELS, ...live], cities),
-    [cityId, live, cities],
+  // Taken once: a feed that reorders itself while someone walks would lose their place in it.
+  const [from] = useState(() =>
+    point ? { point, places: nearMaps.flatMap((m) => m.places) } : null,
   );
+  const reels = useMemo(() => {
+    const all = [...CURATED_REELS, ...live];
+    return from
+      ? reelsNear(from.point, all, cities, from.places)
+      : reelsFor(cityId, all, cities).map((reel) => ({ reel, km: null }));
+  }, [cityId, live, cities, from]);
   const { root, active, size } = useFeed(reels.length);
   const fit = player(size);
   const tag = gemTags(cityId)[0]?.tag ?? 'hiddengem';
@@ -342,12 +364,14 @@ export function HiddenScreen({
           #{tag}
           <ArrowUpRight size={15} strokeWidth={2} aria-hidden="true" />
         </a>
-        {reels[0]?.cityId !== cityId ? (
+        {from ? (
+          <p className={styles.hint}>{t('reels.nearest')}</p>
+        ) : reels[0]?.reel.cityId !== cityId ? (
           <p className={styles.hint}>{t('reels.noneHere', { city: cityName })}</p>
         ) : null}
       </div>
       <div ref={root} className={styles.reels}>
-        {reels.map((reel, i) => (
+        {reels.map(({ reel, km }, i) => (
           <ReelSlide
             key={reel.code}
             reel={reel}
@@ -356,6 +380,7 @@ export function HiddenScreen({
             current={i === active}
             size={fit}
             cityName={cities.find((c) => c.id === reel.cityId)?.name ?? null}
+            km={km}
             onOpen={onOpen}
           />
         ))}

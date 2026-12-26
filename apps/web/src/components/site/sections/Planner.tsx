@@ -2,8 +2,8 @@
 
 import { slotDate, slotKeyAt } from '@bheed/core';
 import { AnimatePresence, motion } from 'framer-motion';
-import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { APK_URL } from '@/lib/links';
 import { api, type JourneyResponse } from '@/lib/api';
 import { deviceId } from '@/lib/device';
 import { APP_NAME, handoffsFor } from '@/lib/handoff';
@@ -264,9 +264,9 @@ export function Planner() {
                           : `Open ${APP_NAME[handoff.app]} ↗`}
                     </a>
                   ) : null}
-                  <Link href="/app/" className={`${styles.btn} ${styles.btnGhost}`}>
-                    Open the full app →
-                  </Link>
+                  <a href={APK_URL} className={`${styles.btn} ${styles.btnGhost}`} download>
+                    Download Bheed
+                  </a>
                 </div>
               </motion.div>
             ) : null}

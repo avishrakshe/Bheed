@@ -1,5 +1,6 @@
 import type { Corridor, CorridorMode, Curves, PeakTag, SlotWindow, Stop } from '@bheed/core';
 import { HOURS, PROFILES } from './curves';
+import { GUJARAT_AREA_ROADS } from './gujaratAreas';
 import { MAHARASHTRA_ROADS } from './maharashtra';
 
 const SPEED_KMH: Record<CorridorMode, number> = { local: 33, metro: 32, bus: 16, road: 25 };
@@ -616,7 +617,9 @@ export const CORRIDORS: readonly Corridor[] = [
     s('Mira Road', 19.28, 72.87),
     s('Ghodbunder', 19.296, 72.888),
   ]),
-  ...MAHARASHTRA_ROADS.map((r) => road(r.cityId, r.id, r.name, r.stops)),
+  ...[...GUJARAT_AREA_ROADS, ...MAHARASHTRA_ROADS].map((r) =>
+    road(r.cityId, r.id, r.name, r.stops),
+  ),
   road('pune', 'road-pune-university', 'Ganeshkhind / University Road', [
     s('Shivajinagar', 18.531, 73.847),
     s('University Circle', 18.553, 73.826),

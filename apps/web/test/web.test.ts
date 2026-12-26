@@ -6,7 +6,7 @@ import hi from '../src/lib/i18n/hi.json';
 import mr from '../src/lib/i18n/mr.json';
 import { arrivalLabel, clockLabel, duration, pct, timeLabel } from '../src/lib/format';
 import { handoffsFor, playStoreUrl, uberUrl } from '../src/lib/handoff';
-import { CURATED_REELS, mentionsCity, reelsFor } from '../src/lib/reels';
+import { CURATED_REELS, mentionsCity, reelsFor, reelsNear } from '../src/lib/reels';
 import type { MapResponse } from '../src/lib/api';
 import { citiesNear, distanceLabel, hasMovedTo, nearby } from '../src/lib/near';
 import { DEFAULT_CITY, gemTags, isOffered, regionOf } from '../src/lib/region';
@@ -78,6 +78,25 @@ describe('hidden gems', () => {
     const wardha = reelsFor('wardha', CURATED_REELS, CITIES);
     expect(wardha[0]?.cityId).toBe('nagpur');
     expect(wardha.every((r) => r.cityId && regionOf(r.cityId) === 'maharashtra')).toBe(true);
+  });
+
+  it('puts the reels nearest to the person first, with honest distances', () => {
+    const places = ['lothal', 'golden-bridge-bharuch'].map((id) => {
+      const place = getPlace(id);
+      if (!place) throw new Error(`${id} is gone`);
+      return place;
+    });
+    const near = reelsNear({ lat: 22.52, lng: 72.25 }, CURATED_REELS, CITIES, places);
+    expect(near).toHaveLength(CURATED_REELS.length);
+    expect(near[0]?.reel.placeId).toBe('lothal');
+    expect(near[0]?.km).toBeLessThan(5);
+    // A reel of the city someone stands in has no exact spot, so it claims no distance.
+    const bharuch = CITIES.find((c) => c.id === 'bharuch');
+    if (!bharuch) throw new Error('no Bharuch');
+    const own = reelsNear(bharuch, CURATED_REELS, CITIES, []).find(
+      ({ reel }) => reel.cityId === 'bharuch',
+    );
+    expect(own?.km).toBeNull();
   });
 
   it('knows the older names of a city in a caption', () => {

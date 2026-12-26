@@ -18,6 +18,32 @@ const GUJARAT = new Set([
   'patan',
   'ektanagar',
   'saputara',
+  'anand',
+  'nadiad',
+  'dholka',
+  'bharuch',
+  'navsari',
+  'valsad',
+  'vyara',
+  'godhra',
+  'dahod',
+  'chhotaudepur',
+  'mehsana',
+  'palanpur',
+  'tharad',
+  'himatnagar',
+  'modasa',
+  'surendranagar',
+  'botad',
+  'mahuva',
+  'amreli',
+  'porbandar',
+  'morbi',
+  'gandhidham',
+  'mandvi',
+  'lakhpat',
+  'whiterann',
+  'dholavira',
 ]);
 
 export const regionOf = (cityId: string): Region =>
@@ -33,6 +59,7 @@ export function isOffered(city: { state: string; status: string }): boolean {
 const CITY_TAGS: Record<string, readonly string[]> = {
   mumbai: ['hiddengemsofmumbai', 'hiddengemofmumbai', 'mumbaihiddengems', 'unseenmumbai'],
   vadodara: ['hiddengemsofvadodara', 'hiddengemofvadodara', 'hiddenvadodara'],
+  ahmedabad: ['hiddengemsofahmedabad'],
   pune: ['hiddengemsofpune', 'punehiddengems'],
   nashik: ['nashikhiddengems'],
   nagpur: ['nagpurhiddengems'],
@@ -42,8 +69,9 @@ const REGION_TAGS: Record<Region, readonly string[]> = {
   gujarat: ['hiddengemsofgujarat', 'gujarathiddengems'],
   maharashtra: ['hiddengemsofmaharashtra', 'unexploredmaharashtra'],
 };
-/** The coast shares one hashtag. */
+/** Some regions share one hashtag between their cities. */
 const KONKAN = new Set(['alibag', 'raigad', 'dapoli', 'ratnagiri', 'sindhudurg']);
+const KUTCH = new Set(['bhuj', 'gandhidham', 'mandvi', 'lakhpat', 'whiterann', 'dholavira']);
 
 export interface GemTag {
   tag: string;
@@ -56,6 +84,7 @@ export function gemTags(cityId: string): GemTag[] {
   const own = CITY_TAGS[cityId] ?? [];
   const shared = [
     ...(KONKAN.has(cityId) ? ['hiddengemsofkonkan'] : []),
+    ...(KUTCH.has(cityId) ? ['hiddengemsofkutch'] : []),
     ...REGION_TAGS[regionOf(cityId)],
     'hiddengem',
     'hiddengems',

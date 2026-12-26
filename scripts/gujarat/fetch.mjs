@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { buildPlaces } from '../lib/places.mjs';
 import { CATALOGUE } from './catalogue.mjs';
+import { INTRODUCTIONS } from './introductions.mjs';
 
 await buildPlaces({
   rows: CATALOGUE.map(([qid, kind, cityId, flags = '', overrides = {}]) => ({
@@ -17,6 +18,7 @@ await buildPlaces({
     hidden: flags.includes('hidden'),
     overrides,
   })),
+  introductions: INTRODUCTIONS,
   out: join(import.meta.dirname, '../../packages/data/src/gujarat.generated.json'),
   cache: join(import.meta.dirname, '.photo-cache.json'),
 });

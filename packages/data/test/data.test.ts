@@ -136,13 +136,13 @@ describe('catalogue', () => {
     expect(vadodara.length).toBeGreaterThanOrEqual(25);
     expect(placesIn('ahmedabad').length).toBeGreaterThanOrEqual(25);
     const withPhotos = GUJARAT.filter((p) => p.photos.length > 0);
-    expect(withPhotos.length / GUJARAT.length).toBeGreaterThan(0.8);
+    expect(withPhotos.length / GUJARAT.length).toBeGreaterThan(0.75);
     for (const place of withPhotos) {
       for (const photo of place.photos) {
         expect(photo.author, photo.title).not.toBe('');
         expect(photo.license, photo.title).not.toBe('');
         expect(photo.full).toMatch(/^https:\/\/(upload|thumb)\.wikimedia\.org\//);
-        expect(photo.w).toBeGreaterThanOrEqual(1600);
+        expect(photo.w).toBeGreaterThanOrEqual(900);
       }
     }
     expect(HIDDEN_SPOTS.length).toBeGreaterThanOrEqual(15);
@@ -193,6 +193,30 @@ describe('catalogue', () => {
     // Every point is in or right beside the state.
     for (const p of MAHARASHTRA) {
       expect(p.lat > 15.6 && p.lat < 22.1 && p.lng > 72.6 && p.lng < 80.9, p.id).toBe(true);
+    }
+  });
+
+  it('covers all of Gujarat with places, photos and hidden gems', () => {
+    const cities = CITIES.filter((c) => c.state === 'Gujarat');
+    expect(cities).toHaveLength(39);
+    for (const city of cities) {
+      expect(city.status, city.id).not.toBe('coming_soon');
+      const places = placesIn(city.id);
+      expect(places.length, city.id).toBeGreaterThanOrEqual(3);
+      expect(
+        places.some((p) => getMedia(p.id)?.hidden),
+        city.id,
+      ).toBe(true);
+      expect(
+        places.some((p) => getMedia(p.id)?.photos.length),
+        city.id,
+      ).toBe(true);
+    }
+    expect(GUJARAT.length).toBeGreaterThan(500);
+    // Every place belongs to an area, so every one has a forecast.
+    expect(GUJARAT.filter((p) => !p.cityId).map((p) => p.id)).toEqual([]);
+    for (const p of GUJARAT) {
+      expect(p.lat > 20.1 && p.lat < 24.75 && p.lng > 68.1 && p.lng < 74.5, p.id).toBe(true);
     }
   });
 

@@ -3,6 +3,7 @@
 import Lenis from 'lenis';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { APK_URL } from '@/lib/links';
 import { useTrackView } from '@/lib/track';
 import { DownloadSection } from './sections/DownloadSection';
 import { Facts } from './sections/Facts';
@@ -47,10 +48,9 @@ function Nav() {
         <a href="#how">How it works</a>
         <a href="#try">Try it</a>
         <a href="#rides">Rides</a>
-        <a href="#download">Download</a>
-        <Link href="/app/" className={styles.navCta}>
-          Open Bheed <span aria-hidden="true">→</span>
-        </Link>
+        <a href={APK_URL} className={styles.navCta} download>
+          Download Bheed <span aria-hidden="true">↓</span>
+        </a>
       </nav>
     </header>
   );

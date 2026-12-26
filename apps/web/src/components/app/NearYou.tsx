@@ -50,7 +50,7 @@ export function LocationPrompt({ location }: { location: LiveLocation }) {
   );
 }
 
-/** Around the person right now: one suggestion, quiet places, crowds to avoid, lesser-known spots. */
+/** Around the person right now: one suggestion, hidden gems, quiet places, crowds to avoid. */
 export function NearYou({
   maps,
   point,
@@ -120,6 +120,41 @@ export function NearYou({
         <p className={styles.hint}>{t('near.none')}</p>
       )}
 
+      {near.lesser.length > 0 ? (
+        <div>
+          <div className={styles.nearRowHead}>
+            <h3 className={styles.nearHead}>{t('near.lesser')}</h3>
+            <button type="button" className={styles.linkBtn} onClick={onReels}>
+              {t('near.reels')}
+              <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
+          <div className={styles.carousel}>
+            {near.lesser.slice(0, LESSER).map((p, i) => (
+              <motion.button
+                key={p.id}
+                type="button"
+                className={styles.placeCard}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => onOpen(p.id)}
+                {...revealAt(i, 'x')}
+              >
+                <span className={styles.cardPhoto}>
+                  <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
+                  <span className={styles.cardBadge}>
+                    <Crowd now={p} onPhoto />
+                  </span>
+                </span>
+                <span className={styles.cardName}>{p.name}</span>
+                <span className={styles.cardSub}>
+                  <KindIcon kind={p.kind} size={12} /> {distanceLabel(p.km)}
+                </span>
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {near.quiet.length > 1 ? (
         <div>
           <h3 className={styles.nearHead}>{t('near.quiet')}</h3>
@@ -156,41 +191,6 @@ export function NearYou({
               </li>
             ))}
           </ul>
-        </div>
-      ) : null}
-
-      {near.lesser.length > 0 ? (
-        <div>
-          <div className={styles.nearRowHead}>
-            <h3 className={styles.nearHead}>{t('near.lesser')}</h3>
-            <button type="button" className={styles.linkBtn} onClick={onReels}>
-              {t('near.reels')}
-              <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
-          </div>
-          <div className={styles.carousel}>
-            {near.lesser.slice(0, LESSER).map((p, i) => (
-              <motion.button
-                key={p.id}
-                type="button"
-                className={styles.placeCard}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => onOpen(p.id)}
-                {...revealAt(i, 'x')}
-              >
-                <span className={styles.cardPhoto}>
-                  <PlacePhoto src={p.photo?.small} alt="" kind={p.kind} />
-                  <span className={styles.cardBadge}>
-                    <Crowd now={p} onPhoto />
-                  </span>
-                </span>
-                <span className={styles.cardName}>{p.name}</span>
-                <span className={styles.cardSub}>
-                  <KindIcon kind={p.kind} size={12} /> {distanceLabel(p.km)}
-                </span>
-              </motion.button>
-            ))}
-          </div>
         </div>
       ) : null}
     </div>

@@ -402,8 +402,344 @@ export const CURATED_REELS: CuratedReel[] = [
     code: 'DShO4IQDB7i',
     creator: 'thetasteofindia_zainab',
     title: 'Aravalli Trails, a hill hideout near Palanpur',
-    cityId: 'patan',
+    cityId: 'palanpur',
     maps: 'Aravalli Trails, Palanpur',
+  },
+  {
+    code: 'DaVaFpkSG4z',
+    creator: 'siddharthajoshi',
+    title: 'Sarkhej Roza, the quiet lakeside tombs of Ahmedabad',
+    cityId: 'ahmedabad',
+    placeId: 'sarkhej-roza',
+  },
+  {
+    code: 'DZ7tVXVyBkk',
+    creator: 'siddharthajoshi',
+    title: 'The pols, Ahmedabad’s centuries-old neighbourhoods',
+    cityId: 'ahmedabad',
+    maps: 'Khadia, Ahmedabad',
+  },
+  {
+    code: 'DMFpi_8SCG-',
+    creator: 'ahmedabad.updates',
+    title: 'The Dutch tombs beside Kankaria Lake',
+    cityId: 'ahmedabad',
+    placeId: 'dutch-tombs-ahmedabad',
+  },
+  {
+    code: 'DguomPuRPkM',
+    creator: 'gujarattourism',
+    title: 'Ambapur stepwell, the quieter one near Adalaj',
+    cityId: 'ahmedabad',
+    placeId: 'ambapur-stepwell',
+  },
+  {
+    code: 'DYwv7PvhFYU',
+    creator: 'javid_k_vlogs',
+    title: 'Parth waterfall, an hour from Surat',
+    cityId: 'surat',
+    maps: 'Parth Waterfall, Malekpor, Gujarat',
+  },
+  {
+    code: 'DerX7bpIBt4',
+    creator: 'gj5_suratcity',
+    title: 'A calm spot by the Tapi, away from the city',
+    cityId: 'surat',
+  },
+  {
+    code: 'DYwxNf0Io9F',
+    creator: 'xplor_avi17',
+    title: 'Gandhi Bagh, a green pause in the middle of Surat',
+    cityId: 'surat',
+    maps: 'Gandhi Bagh, Surat',
+  },
+  {
+    code: 'DdEAs02tX3P',
+    creator: 'gujarattourism',
+    title: 'Lashkari Vav, a lesser-known stepwell in Uparkot',
+    cityId: 'junagadh',
+    maps: 'Uparkot Fort, Junagadh',
+  },
+  {
+    code: 'DTaa6fZiAvF',
+    creator: 'vagh_tours',
+    title: 'The ancient Buddhist caves of Junagadh',
+    cityId: 'junagadh',
+    placeId: 'khapra-kodiya-caves',
+  },
+  {
+    code: 'DgcPKXcxg1h',
+    creator: 'gujarattourism',
+    title: 'Clear blue water at Shivrajpur',
+    cityId: 'dwarka',
+    placeId: 'shivrajpur-beach',
+  },
+  {
+    code: 'Dc8U9jRAjyH',
+    creator: 'gujforestdept',
+    title: 'Narara, where you walk on the sea floor at low tide',
+    cityId: 'jamnagar',
+    maps: 'Narara Marine National Park',
+  },
+  {
+    code: 'DY4eTstDTy7',
+    creator: 'gujarattourism',
+    title: 'Blackbucks in the golden grass of Velavadar',
+    cityId: 'bhavnagar',
+    placeId: 'blackbuck-national-park-velavadar',
+  },
+  {
+    code: 'CczK-1UsGAX',
+    creator: 'gujarattourism',
+    title: 'Talaja, 30 rock-cut caves on one hill',
+    cityId: 'mahuva',
+    placeId: 'talaja-caves',
+  },
+  {
+    code: 'CtDk4DOJh61',
+    creator: 'gujarattourism',
+    title: 'Vadnagar, a small town with a very long history',
+    cityId: 'mehsana',
+    placeId: 'vadnagar',
+  },
+  {
+    code: 'DHgAVDJMAtT',
+    creator: 'aemvadnagar',
+    title: 'Vadnagar, Modhera, Patan and Taranga in one trail',
+    cityId: 'mehsana',
+  },
+  {
+    code: 'CEZj0kznnIi',
+    creator: 'gujarattouristguide',
+    title: 'Polo Forest: ruined temples, a dam and an echo point',
+    cityId: 'himatnagar',
+    placeId: 'polo-forest',
+  },
+  {
+    code: 'C3usj8sy3eT',
+    creator: 'the.indiaexplorer',
+    title: 'Polo Forest, a green secret near Vijaynagar',
+    cityId: 'himatnagar',
+    placeId: 'polo-forest',
+  },
+  {
+    code: 'Cul_xmkABUF',
+    creator: 'exploringgujarat',
+    title: 'Polo Forest in the monsoon',
+    cityId: 'himatnagar',
+    placeId: 'polo-forest',
+  },
+  {
+    code: 'DgaHJmVzyXs',
+    creator: 'gujarattourscompany',
+    title: 'The Tarmi–Sanjeli road, Gujarat’s mini Ladakh',
+    cityId: 'dahod',
+    maps: 'Sanjeli, Dahod, Gujarat',
+  },
+  {
+    code: 'DWY0A02k-j5',
+    creator: 'heyvalsad',
+    title: 'Eleven places for a day out from Valsad',
+    cityId: 'valsad',
+  },
+  {
+    code: 'DEz0djWSz13',
+    creator: 'iamghoomketu',
+    title: 'Road to Infinity, from Dholavira to Bhachau',
+    cityId: 'dholavira',
+    maps: 'Road to Infinity, Dholavira, Kutch',
+  },
+  {
+    code: 'DhQdvT1oYgt',
+    creator: 'mowniee_j',
+    title: 'Kutch in two days',
+    cityId: 'bhuj',
+  },
+  {
+    code: 'DhYD-GVxY0K',
+    creator: 'staydineunwindd',
+    title: 'Five places in Kutch worth the drive',
+    cityId: 'bhuj',
+  },
+  {
+    code: 'DYhWfb9M_sg',
+    creator: 'amazingbharuch',
+    title: 'Bharuch, from its old lanes to the Golden Bridge',
+    cityId: 'bharuch',
+    placeId: 'golden-bridge-bharuch',
+  },
+  {
+    code: 'DgCv7R_B2KF',
+    creator: 'amazingbharuch',
+    title: 'A walk through one of India’s oldest living cities',
+    cityId: 'bharuch',
+    maps: 'Bharuch old town',
+  },
+  {
+    code: 'DYo30f6MSdG',
+    creator: 'amazingbharuch',
+    title: 'Weekend escapes a short drive from Bharuch',
+    cityId: 'bharuch',
+  },
+  {
+    code: 'DdMN0ZVAi9H',
+    creator: 'masterarc_',
+    title: 'The Khambhat road trip, palms on both sides',
+    cityId: 'anand',
+    maps: 'Khambhat, Gujarat',
+  },
+  {
+    code: 'DbaPLcrtajG',
+    creator: 'gujarattourism',
+    title: 'Barda Hills, green and quiet in the monsoon',
+    cityId: 'porbandar',
+    placeId: 'barda-wildlife-sanctuary',
+  },
+  {
+    code: 'DYCaEb-Abp9',
+    creator: 'gujarattourism',
+    title: 'A day with the dinosaurs of Raiyoli',
+    cityId: 'godhra',
+    placeId: 'balasinor-raiyoli-dinosaur-park',
+  },
+  {
+    code: 'DNKX6FkNn_L',
+    creator: 'ankit_editzzz01',
+    title: 'Hathni Mata waterfall, tucked under a cave',
+    cityId: 'chhotaudepur',
+    maps: 'Hathni Mata Waterfall, Gujarat',
+  },
+  {
+    code: 'DCiYOioIMDv',
+    creator: 'madhuonthego',
+    title: 'The wild side of the Little Rann',
+    cityId: 'surendranagar',
+    placeId: 'indian-wild-ass-sanctuary',
+  },
+  {
+    code: 'DddRV8ctSmh',
+    creator: 'gujarattourism',
+    title: 'Anhal Gadh, an old fort in green hills near Gondal',
+    cityId: 'rajkot',
+    maps: 'Analgadh, Gondal, Gujarat',
+  },
+  {
+    code: 'DZuk85StW_e',
+    creator: 'gujarattourism',
+    title: 'Khirasara Palace, a royal fort outside Rajkot',
+    cityId: 'rajkot',
+    maps: 'Khirasara Palace, Rajkot',
+  },
+  {
+    code: 'DEbgVVXJF0a',
+    creator: 'dangi_official__',
+    title: 'Dandi beach, wide sand and a famous history',
+    cityId: 'navsari',
+    placeId: 'dandi-beach',
+  },
+  {
+    code: 'DWwIGvigZzo',
+    creator: 'seasonaltraveler_',
+    title: 'Vijaya Vilas Palace by the sea',
+    cityId: 'mandvi',
+    placeId: 'vijaya-vilas-palace-mandvi',
+  },
+  {
+    code: 'Db-4PEDBM28',
+    creator: 'savaniheritage',
+    title: 'Lakhpat Fort, walls at the edge of the Rann',
+    cityId: 'lakhpat',
+    placeId: 'lakhpat-fort',
+  },
+  {
+    code: 'DG7aW9oy2A1',
+    creator: 'bob_rupani',
+    title: 'Lakhpat, the port that became a ghost town',
+    cityId: 'lakhpat',
+    placeId: 'lakhpat-fort',
+  },
+  {
+    code: 'DOV4-WEDXEn',
+    creator: 'gujforestdept',
+    title: 'Jamjir waterfall, deep in Gir',
+    cityId: 'somnath',
+    maps: 'Jamjir Waterfall, Gujarat',
+  },
+  {
+    code: 'DgKoL-zIPN-',
+    creator: 'visitnadabet',
+    title: 'Nadabet, the border parade and its stories',
+    cityId: 'tharad',
+    placeId: 'nadabet-seema-darshan',
+  },
+  {
+    code: 'DhBnXNyosOa',
+    creator: 'tripkabudget.in',
+    title: 'Four hidden places in the Tapi hills',
+    cityId: 'vyara',
+  },
+  {
+    code: 'DXO453FiK9r',
+    creator: 'oneofakind_india',
+    title: 'Lothal, a harbour from 4,500 years ago',
+    cityId: 'dholka',
+    placeId: 'lothal',
+  },
+  {
+    code: 'DS-UmFdj0Lt',
+    creator: 'asi.goi',
+    title: 'Digging at Lothal again after sixty years',
+    cityId: 'dholka',
+    placeId: 'lothal',
+  },
+  {
+    code: 'DB8gUiRO19u',
+    creator: 'aaku_s98',
+    title: 'The carved walls of Shamlaji',
+    cityId: 'modasa',
+    placeId: 'shamlaji',
+  },
+  {
+    code: 'CT2J15mlb-n',
+    creator: 'jaydeepdpatel',
+    title: 'Khodiyar Dam from above in the monsoon',
+    cityId: 'amreli',
+    placeId: 'khodiyar-dam-dhari',
+  },
+  {
+    code: 'DbU0FmDFk-D',
+    creator: 'thefernwisteriaresortdhari',
+    title: 'Sunset over Khodiyar Dam',
+    cityId: 'amreli',
+    placeId: 'khodiyar-dam-dhari',
+  },
+  {
+    code: 'ClylBC1hyXO',
+    creator: 'time.totravel2022',
+    title: 'The story of Morbi’s Mani Mandir',
+    cityId: 'morbi',
+    placeId: 'mani-mandir-morbi',
+  },
+  {
+    code: 'DbBIH4dtGuR',
+    creator: 'city_of_peacocks_morbi',
+    title: 'Morbi, the city of peacocks',
+    cityId: 'morbi',
+    maps: 'Morbi, Gujarat',
+  },
+  {
+    code: 'DZVAQBbs58i',
+    creator: 'indian_meet',
+    title: 'Galteshwar Van, a forest garden by the Mahi',
+    cityId: 'nadiad',
+    maps: 'Galteshwar Van, Gujarat',
+  },
+  {
+    code: 'DWBcKJKkUw7',
+    creator: 'xplor_avi17',
+    title: 'Vishal Khadi, a forest camp by the water',
+    cityId: 'ektanagar',
+    maps: 'Vishal Khadi Eco Campsite, Gujarat',
   },
   {
     code: 'DF2SrONsvKw',
@@ -435,6 +771,12 @@ const ALSO_CALLED: Record<string, readonly string[]> = {
   vadodara: ['baroda'],
   ahmedabad: ['amdavad'],
   bhuj: ['kutch'],
+  dholka: ['lothal'],
+  ektanagar: ['kevadia', 'statue of unity'],
+  whiterann: ['dhordo', 'rann of kutch'],
+  himatnagar: ['vijaynagar'],
+  surendranagar: ['dhrangadhra'],
+  chhotaudepur: ['chhota udaipur'],
   sambhajinagar: ['aurangabad'],
   ahilyanagar: ['ahmednagar'],
   dharashiv: ['osmanabad'],
@@ -480,4 +822,31 @@ export function reelsFor(
     .map((r) => ({ r, km: kmTo(r.cityId) }))
     .sort((a, b) => (a.km === b.km ? 0 : a.km - b.km));
   return [...own, ...others.map(({ r }) => r)];
+}
+
+/** A reel of a whole city says how far that city is only from here on: nearer, it says nothing. */
+const CITY_KM = 20;
+
+/**
+ * Every reel, the nearest to the person first. A reel of a known place is measured to that place,
+ * any other to its city; `km` is null when that would be too rough to show.
+ */
+export function reelsNear(
+  point: LatLng,
+  reels: readonly CuratedReel[],
+  cities: readonly (LatLng & { id: string })[],
+  places: readonly (LatLng & { id: string })[],
+): { reel: CuratedReel; km: number | null }[] {
+  const cityAt = new Map(cities.map((c) => [c.id, c]));
+  const placeAt = new Map(places.map((p) => [p.id, p]));
+  return reels
+    .map((reel) => {
+      const place = placeAt.get(reel.placeId ?? '');
+      const at = place ?? cityAt.get(reel.cityId ?? '');
+      const away = at ? haversineKm(point, at) : Infinity;
+      const known = at !== undefined && (place !== undefined || away >= CITY_KM);
+      return { reel, away, km: known ? away : null };
+    })
+    .sort((a, b) => (a.away === b.away ? 0 : a.away - b.away))
+    .map(({ reel, km }) => ({ reel, km }));
 }

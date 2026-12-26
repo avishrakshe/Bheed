@@ -35,11 +35,8 @@ export function Finale() {
           the web and on Android.
         </p>
         <div className={styles.ctaButtons}>
-          <Link href="/app/" className={`${styles.btn} ${styles.btnRed}`}>
-            Open Bheed
-          </Link>
-          <a href={APK_URL} className={`${styles.btn} ${styles.btnGhost}`} download>
-            Get the Android app
+          <a href={APK_URL} className={`${styles.btn} ${styles.btnRed}`} download>
+            Download Bheed
           </a>
         </div>
       </section>
@@ -67,7 +64,7 @@ export function Finale() {
           </div>
           <div className={styles.footerBar}>
             <nav aria-label="Footer">
-              <Link href="/app/">Open the app</Link>
+              <Link href="/app/">Use Bheed in the browser</Link>
               <a href={APK_URL} download>
                 Android app
               </a>

@@ -172,12 +172,26 @@ const details = (categories = []) =>
   '&prop=imageinfo|categories&iiprop=url|size|mime|extmetadata&iiurlwidth=1920' +
   '&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit&cllimit=500' +
   `&clcategories=${encodeURIComponent([...AWARDS, ...categories].join('|'))}`;
-const SKIP = /\b(map|plan|logo|sign|board|ticket|diagram|inscription|plaque|poster|panorama)\b/i;
+const SKIP =
+  /\b(map|plans?|logo|sign|board|ticket|diagram|inscription|plaque|poster|panorama|info|constitution)\b|^File:Information/i;
+/** Floor plans, notice boards and views of somewhere else whose titles do not say so, seen when checking covers. */
+const NOT_THE_PLACE = new Set([
+  'Limboji Mata Group of temples, Delmal Gujarat.jpg',
+  'Lakshmi Narayana small shrine, Dilmal Group of Temples, Gujarat.jpg',
+  'Brahma Shiva Vishnu Temple with Surya statues, Kasara Gujarat.jpg',
+  'Sculptured screens from Madhavav, a stepwell in Wadhwan, Gujarat, India.jpg',
+  'Tadkeshwar Mahadev Temple, Valsad.jpg',
+  'Lighthouse on island - panoramio.jpg',
+  'Focus at other end.jpg',
+  'Near port - panoramio.jpg',
+]);
+/** Whether a file is a picture of the place itself; `title` is without "File:". */
+export const showsPlace = (title) => !SKIP.test(`File:${title}`) && !NOT_THE_PLACE.has(title);
 
 function photoOf(page) {
   const info = page.imageinfo?.[0];
   if (!info || info.mime !== 'image/jpeg' || info.width < SMALL_WIDTH) return null;
-  if (SKIP.test(page.title)) return null;
+  if (!showsPlace(page.title.replace(/^File:/, ''))) return null;
   const meta = info.extmetadata ?? {};
   const cats = (page.categories ?? []).map((c) => c.title);
   const rank = cats.some((c) => c.includes('Featured'))
@@ -210,7 +224,7 @@ const IMAGES_AT_ONCE = 50;
 const CATEGORIES_AT_ONCE = 6;
 
 /**
- * 3. Commons: for each Wikidata id, the item's own image, then the best files of its category.
+ * 3. Commons: for each Wikidata id, the files picked by hand and the item's own image, then the best files of its category.
  * `onProgress` gets the photos so far after every request, so an interrupted run loses little.
  */
 export async function photos(entries, onProgress = () => {}) {
@@ -242,7 +256,17 @@ export async function photos(entries, onProgress = () => {}) {
       await sleep(1000);
     }
   };
-  await addFiles([...entries].filter(([, e]) => e.image).map(([qid, e]) => [qid, e.image]));
+  await addFiles(
+    [...entries].flatMap(([qid, e]) =>
+      [...(e.images ?? []), e.image].filter(Boolean).map((file) => [qid, file]),
+    ),
+  );
+
+  onProgress(
+    new Map(
+      [...entries.keys()].filter((qid) => entries.get(qid).images).map((qid) => [qid, best(qid)]),
+    ),
+  );
 
   const withCategory = [...entries].filter(([, e]) => e.category);
   for (let i = 0; i < withCategory.length; i += CATEGORIES_AT_ONCE) {

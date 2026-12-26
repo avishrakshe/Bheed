@@ -767,6 +767,11 @@
   padding: 0 2px;
 }
 
+.cardSub svg {
+  display: inline;
+  vertical-align: -1px;
+}
+
 .cardSub b {
   color: var(--faint);
   font-weight: 400;

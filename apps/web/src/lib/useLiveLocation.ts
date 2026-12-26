@@ -14,6 +14,8 @@ export interface LiveLocation {
 
 /** Set once the person has turned location on, for WebViews that cannot say so themselves. */
 const KEY = 'bheed.location';
+/** Set once the app has asked by itself, so a person who said no is not asked on every visit. */
+const ASKED_KEY = 'bheed.locationAsked';
 /** Smaller moves change nothing on screen. */
 const MOVED_KM = 0.15;
 const PERMISSION_DENIED = 1;
@@ -24,6 +26,23 @@ function remember(on: boolean) {
     else localStorage.removeItem(KEY);
   } catch {
     // Private mode: it is asked for again next time.
+  }
+}
+
+/** Leave the asking to the buttons from now on. */
+export function markLocationAsked() {
+  try {
+    localStorage.setItem(ASKED_KEY, '1');
+  } catch {
+    // Private mode: it asks once per visit.
+  }
+}
+
+function wasAsked(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) === '1';
+  } catch {
+    return false;
   }
 }
 
@@ -42,10 +61,11 @@ async function alreadyAllowed(): Promise<boolean> {
 }
 
 /**
- * The person's position, followed while the app is on screen. It never prompts by itself: it starts
- * on `ask`, or on its own when the person allowed it before. The position stays in the page.
+ * The person's position, followed while the app is on screen. It starts on its own when the person
+ * allowed it before. Otherwise it asks by itself once, as soon as `mayPrompt` is true, and after that
+ * only on `ask`. The position stays in the page.
  */
-export function useLiveLocation(): LiveLocation {
+export function useLiveLocation(mayPrompt: boolean): LiveLocation {
   const [wanted, setWanted] = useState(false);
   const [status, setStatus] = useState<LocationStatus>('off');
   const [point, setPoint] = useState<LatLng | null>(null);
@@ -54,12 +74,18 @@ export function useLiveLocation(): LiveLocation {
     if (!('geolocation' in navigator)) return;
     let cancelled = false;
     void alreadyAllowed().then((allowed) => {
-      if (allowed && !cancelled) setWanted(true);
+      if (cancelled) return;
+      if (allowed) setWanted(true);
+      else if (mayPrompt && !wasAsked()) {
+        markLocationAsked();
+        setStatus('asking');
+        setWanted(true);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [mayPrompt]);
 
   useEffect(() => {
     if (!wanted) return;
@@ -101,6 +127,7 @@ export function useLiveLocation(): LiveLocation {
   }, [wanted]);
 
   const ask = useCallback(() => {
+    markLocationAsked();
     if (!('geolocation' in navigator)) {
       setStatus('denied');
       return;

@@ -101,4 +101,6 @@ export const HIDDEN_HASHTAGS: readonly string[] = [
   'nagpurhiddengems',
   'hiddengemsofkonkan',
   'kolhapurhiddengems',
+  'hiddengemsofahmedabad',
+  'hiddengemsofkutch',
 ];

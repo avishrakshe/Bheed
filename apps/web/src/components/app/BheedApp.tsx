@@ -106,7 +106,8 @@ function AppShell() {
     flexMins: 60,
     modes: STARTING_MODES,
   });
-  const [intro, setIntro] = useState(false);
+  /** Null until this device has said whether the intro was seen. */
+  const [intro, setIntro] = useState<boolean | null>(null);
   const [journey, setJourney] = useState<{
     busy: boolean;
     result: JourneyResponse | null;
@@ -197,7 +198,7 @@ function AppShell() {
   const city = offered.find((c) => c.id === search.cityId);
 
   // Where the person is: their nearest city, and its neighbour near a border.
-  const location = useLiveLocation();
+  const location = useLiveLocation(intro === false);
   const { point } = location;
   const [nearest, neighbour] = useMemo(
     () => (point ? citiesNear(offered, point) : []),
@@ -232,6 +233,9 @@ function AppShell() {
     () => [nowData, nextDoorData].filter((m) => m !== null),
     [nowData, nextDoorData],
   );
+  /** The city on screen is the one the person is in, so distances from them make sense. */
+  const besideMe =
+    point !== null && (search.cityId === nearest?.id || search.cityId === neighbour?.id);
   const placesData = places.state.status === 'success' ? places.state.data : null;
 
   /** A city chosen from the list stays until the app is opened again, wherever the person is. */
@@ -420,11 +424,7 @@ function AppShell() {
             map={nowData}
             location={location}
             nearMaps={nearMaps}
-            nearCity={
-              nearest && nearest.id !== search.cityId && neighbour?.id !== search.cityId
-                ? nearest.name
-                : null
-            }
+            nearCity={nearest && !besideMe ? nearest.name : null}
             onNearCity={() => nearest && chooseCity(nearest.id)}
             onOpen={setDetail}
             onReels={() => go('hidden')}
@@ -439,10 +439,12 @@ function AppShell() {
       case 'hidden':
         return (
           <HiddenScreen
-            // A new city starts at its first reel.
-            key={search.cityId}
+            // A new city, or knowing where the person is, starts at the first reel.
+            key={`${search.cityId}:${besideMe && nowData !== null}`}
             cityId={search.cityId}
             cities={offered}
+            point={besideMe && nowData !== null ? point : null}
+            nearMaps={nearMaps}
             onOpen={setDetail}
           />
         );
@@ -542,7 +544,9 @@ function AppShell() {
         ) : null}
       </AnimatePresence>
       <AnimatePresence>
-        {intro ? <Onboarding key="intro" onDone={() => setIntro(false)} /> : null}
+        {intro ? (
+          <Onboarding key="intro" location={location} onDone={() => setIntro(false)} />
+        ) : null}
       </AnimatePresence>
     </div>
   );

@@ -3,7 +3,7 @@
  * JSON file out, with a point, an introduction and credited Commons photos for each place.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { extracts, photos, slug, wikidata, wikipediaUrl } from './wikimedia.mjs';
+import { extracts, photos, showsPlace, slug, wikidata, wikipediaUrl } from './wikimedia.mjs';
 
 const readJson = (file, fallback) =>
   existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback;
@@ -18,22 +18,33 @@ function knownPhotos(out, cacheFile) {
   for (const p of readJson(out, { places: [] }).places) {
     if (p.photos.length > 0) known[p.qid] = p.photos;
   }
-  return { ...known, ...readJson(cacheFile, {}) };
+  // A cached file ruled out since then leaves its place without a photo: look again.
+  return Object.fromEntries(
+    Object.entries({ ...known, ...readJson(cacheFile, {}) }).filter(([, pics]) =>
+      pics.some((photo) => showsPlace(photo.title)),
+    ),
+  );
 }
 
 /**
  * @param {object} options
  * @param {{ qid: string, id?: string, kind: string, cityId: string | null, hidden: boolean,
- *           overrides: { name?: string, lat?: number, lng?: number } }[]} options.rows
+ *           overrides: { name?: string, lat?: number, lng?: number, images?: string[] } }[]}
+ *        options.rows
  *        places in output order; `id` defaults to a slug of the name
+ * @param {Record<string, string>} [options.introductions]  our own words, by Wikidata id, for places
+ *        without an English Wikipedia article
  * @param {string} options.out    generated JSON file
  * @param {string} options.cache  photo cache that lets a rate-limited run resume (not committed)
  */
-export async function buildPlaces({ rows, out, cache: cacheFile }) {
+export async function buildPlaces({ rows, out, cache: cacheFile, introductions = {} }) {
   const cache = knownPhotos(out, cacheFile);
   const qids = [...new Set(rows.map((r) => r.qid))];
   console.log(`Wikidata: ${qids.length} items`);
   const wd = await wikidata(qids);
+  for (const { qid, overrides } of rows) {
+    if (overrides.images && wd.has(qid)) wd.get(qid).images = overrides.images;
+  }
   const articles = [...wd.values()].map((e) => e.article).filter(Boolean);
   console.log(`Wikipedia: ${articles.length} introductions`);
   const intro = await extracts(articles);
@@ -78,9 +89,11 @@ export async function buildPlaces({ rows, out, cache: cacheFile }) {
       lng: round5(lng),
       popularity: entry.links,
       description: entry.desc ?? null,
-      summary: entry.article ? (intro.get(entry.article.replace(/_/g, ' ')) ?? null) : null,
+      summary:
+        (entry.article && intro.get(entry.article.replace(/_/g, ' '))) ||
+        (introductions[qid] ?? null),
       wikipedia: entry.article ? wikipediaUrl(entry.article) : null,
-      photos: cache[qid] ?? [],
+      photos: (cache[qid] ?? []).filter((photo) => showsPlace(photo.title)),
     });
   }
 

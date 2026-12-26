@@ -4,6 +4,7 @@
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
+import { APK_URL } from '@/lib/links';
 import add from '../addons.module.css';
 import { PHOTOS, sized, type PhotoKey } from '../photos';
 import styles from '../site.module.css';
@@ -116,9 +117,9 @@ export function Features() {
             English, हिन्दी, मराठी and ગુજરાતી.
           </p>
         </div>
-        <Link href="/app/" className={`${styles.btn} ${styles.btnRed}`}>
-          Open the app
-        </Link>
+        <a href={APK_URL} className={`${styles.btn} ${styles.btnRed}`} download>
+          Download Bheed
+        </a>
       </div>
       <ul className={styles.features} onMouseMove={move} onMouseLeave={() => setHover(null)}>
         {FEATURES.map((f, i) => (

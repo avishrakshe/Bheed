@@ -243,13 +243,31 @@ function AppShell() {
     point !== null && (search.cityId === nearest?.id || search.cityId === neighbour?.id);
   const placesData = places.state.status === 'success' ? places.state.data : null;
 
+  // Hidden gems for the nudges: of this city and, near a border, of the one next door.
+  const besideId = besideMe
+    ? search.cityId === nearest?.id
+      ? neighbourId
+      : nearest?.id
+    : undefined;
+  const beside = useAsync(besideId ? () => api.places(besideId) : null, [besideId]);
+  const besideData = beside.state.status === 'success' ? beside.state.data : null;
+  // To about a kilometre: the nudges need not be planned again at every step.
+  const nearLat = besideMe && point ? Number(point.lat.toFixed(2)) : null;
+  const nearLng = besideMe && point ? Number(point.lng.toFixed(2)) : null;
   const hiddenGems = useMemo(
     () =>
-      mixed((placesData?.places ?? []).filter((p) => p.hidden && p.photo)).map((p) => ({
+      mixed(
+        [...(placesData?.places ?? []), ...(besideData?.places ?? [])].filter(
+          (p) => p.hidden && p.photo,
+        ),
+      ).map((p) => ({
         id: p.id,
         name: lang === 'gu' && p.nameGu ? p.nameGu : p.name,
+        ...(nearLat !== null && nearLng !== null
+          ? { km: haversineKm({ lat: nearLat, lng: nearLng }, p) }
+          : {}),
       })),
-    [placesData, lang],
+    [placesData, besideData, lang, nearLat, nearLng],
   );
   const nudges = useNudges({
     // One phone prompt at a time: location first.

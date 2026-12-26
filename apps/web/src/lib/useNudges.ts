@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from './i18n';
-import { NUDGE_MODES, planNudges, type NudgeMode } from './nudges';
+import { NUDGE_MODES, planNudges, type NudgeMode, type NudgePlace } from './nudges';
 
 const IS_MOBILE = process.env.NEXT_PUBLIC_BHEED_TARGET === 'mobile';
 const MODE_KEY = 'bheed.nudges';
@@ -54,7 +54,7 @@ export function useNudges({
   lang: Lang;
   city: string;
   /** Hidden gems of the city, in a steady order. */
-  places: readonly { id: string; name: string }[];
+  places: readonly NudgePlace[];
   channelName: string;
   onOpen: (placeId: string) => void;
 }): Nudges {

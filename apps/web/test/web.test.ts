@@ -10,6 +10,7 @@ import { CURATED_REELS, mentionsCity, reelsFor, reelsNear } from '../src/lib/ree
 import type { MapResponse } from '../src/lib/api';
 import { citiesNear, distanceLabel, hasMovedTo, nearby } from '../src/lib/near';
 import type { Lang } from '../src/lib/i18n';
+import { NUDGE_LINES } from '../src/lib/nudgeLines';
 import { planNudges, type NudgeMode } from '../src/lib/nudges';
 import { isNewer } from '../src/lib/release';
 import { DEFAULT_CITY, gemTags, isOffered, regionOf } from '../src/lib/region';
@@ -212,6 +213,48 @@ describe('funny nudges', () => {
     expect(new Set(nudges.map((n) => n.id)).size).toBe(nudges.length);
     expect(plan('few')).toHaveLength(1 + 6 * 3);
     expect(plan('off')).toEqual([]);
+  });
+
+  it('does not repeat itself within a week, in the chosen language', () => {
+    const gems = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, km: i + 3 }));
+    const script = {
+      en: /[a-z]/,
+      gu: /[\u0A80-\u0AFF]/,
+      hi: /[\u0900-\u097F]/,
+      mr: /[\u0900-\u097F]/,
+    };
+    for (const lang of ['en', 'gu', 'hi', 'mr'] as const) {
+      const all = Object.values(NUDGE_LINES[lang]).flat();
+      expect(new Set(all.map(([title]) => title)).size).toBe(all.length);
+      const nudges = plan('half', lang, gems);
+      const texts = nudges.map((n) => n.title + n.body);
+      const twice = texts.filter((text, i) => texts.indexOf(text) !== i);
+      expect(twice).toEqual([]);
+      for (const text of texts) expect(text).toMatch(script[lang]);
+      const kms = nudges
+        .filter((n) => n.placeId !== null)
+        .map((n) => n.title + n.body)
+        .flatMap((text) => /(\d+) (?:km|કિમી|किमी)/.exec(text)?.[1] ?? [])
+        .map(Number);
+      expect(kms.length).toBeGreaterThan(15);
+      expect(Math.max(...kms)).toBeLessThanOrEqual(20);
+    }
+    const hindi = new Set(
+      Object.values(NUDGE_LINES.hi)
+        .flat()
+        .map(([, body]) => body),
+    );
+    const marathi = Object.values(NUDGE_LINES.mr).flat();
+    expect(marathi.filter(([, body]) => hindi.has(body))).toEqual([]);
+  });
+
+  it('talks about the weekend from Thursday to Saturday only', () => {
+    const weekend = new Set(NUDGE_LINES.en.weekend.map(([title]) => title));
+    const days = plan('half')
+      .filter((n) => weekend.has(n.title))
+      .map((n) => n.at.getDay());
+    expect(new Set(days)).toEqual(new Set([4, 5, 6]));
+    expect(days).toHaveLength(9);
   });
 
   it('fills in every line and never tells the same joke twice in a day', () => {

@@ -3,55 +3,35 @@
 /* eslint-disable @next/next/no-img-element -- a local SVG QR code in a static export */
 import { useEffect, useState } from 'react';
 import { APK_URL, DEMO_URL, REPO_URL } from '@/lib/links';
+import { latestRelease, type Release } from '@/lib/release';
 import styles from './download.module.css';
-
-interface Release {
-  version: string;
-  size: string;
-}
 
 const RELEASE_KEY = 'bheed.release';
 
-/**
- * The newest release's version and APK size, from GitHub's releases API: the real source of the
- * file the button downloads. Nothing is shown if the API cannot be reached or the APK link points
- * somewhere else.
- */
+/** The newest release, looked up once per visit. Nothing is shown when it is not known. */
 function useRelease(): Release | null {
   const [release, setRelease] = useState<Release | null>(null);
   useEffect(() => {
-    const repo = /^https:\/\/github\.com\/([^/]+\/[^/]+?)\/?$/.exec(REPO_URL)?.[1];
-    if (!repo || !APK_URL.startsWith(`https://github.com/${repo}/releases/`)) return;
     try {
       const saved = sessionStorage.getItem(RELEASE_KEY);
-      if (saved) {
-        setRelease(JSON.parse(saved) as Release);
+      const known = saved ? (JSON.parse(saved) as Release) : null;
+      if (known?.bytes) {
+        setRelease(known);
         return;
       }
     } catch {
       // Storage blocked: fetch it each time.
     }
     const controller = new AbortController();
-    fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-      signal: controller.signal,
-      headers: { accept: 'application/vnd.github+json' },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { tag_name?: string; assets?: { name: string; size: number }[] } | null) => {
-        const apk = data?.assets?.find((a) => a.name === APK_URL.split('/').pop());
-        if (!data?.tag_name || !apk) return;
-        const next = {
-          version: data.tag_name.replace(/^v/, ''),
-          size: `${(apk.size / 1_000_000).toFixed(1)} MB`,
-        };
-        setRelease(next);
-        try {
-          sessionStorage.setItem(RELEASE_KEY, JSON.stringify(next));
-        } catch {
-          // Not saved; harmless.
-        }
-      })
-      .catch(() => undefined);
+    void latestRelease(controller.signal).then((next) => {
+      if (!next || controller.signal.aborted) return;
+      setRelease(next);
+      try {
+        sessionStorage.setItem(RELEASE_KEY, JSON.stringify(next));
+      } catch {
+        // Not saved; harmless.
+      }
+    });
     return () => controller.abort();
   }, []);
   return release;
@@ -64,7 +44,7 @@ function ReleaseLine({ release }: { release: Release | null }) {
       <span>Android 7.0 or newer</span>
       {release ? (
         <span>
-          Version {release.version} · {release.size}
+          Version {release.version} · {(release.bytes / 1_000_000).toFixed(1)} MB
         </span>
       ) : null}
     </p>

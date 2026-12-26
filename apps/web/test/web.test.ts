@@ -9,6 +9,7 @@ import { handoffsFor, playStoreUrl, uberUrl } from '../src/lib/handoff';
 import { CURATED_REELS, mentionsCity, reelsFor, reelsNear } from '../src/lib/reels';
 import type { MapResponse } from '../src/lib/api';
 import { citiesNear, distanceLabel, hasMovedTo, nearby } from '../src/lib/near';
+import { isNewer } from '../src/lib/release';
 import { DEFAULT_CITY, gemTags, isOffered, regionOf } from '../src/lib/region';
 import { desiredSlot, nextWeekendDate } from '../src/lib/when';
 import simulation from '../src/data/simulation.json';
@@ -180,6 +181,17 @@ describe('near you', () => {
       '3.4 km',
       '27 km',
     ]);
+  });
+});
+
+describe('app updates', () => {
+  it('knows which version is newer', () => {
+    expect(isNewer('1.5.2', '1.5.1')).toBe(true);
+    expect(isNewer('1.10.0', '1.9.9')).toBe(true);
+    expect(isNewer('2.0', '1.9.9')).toBe(true);
+    expect(isNewer('1.5.1', '1.5.1')).toBe(false);
+    expect(isNewer('1.5.0', '1.5.1')).toBe(false);
+    expect(isNewer('nightly', '1.5.1')).toBe(false);
   });
 });
 

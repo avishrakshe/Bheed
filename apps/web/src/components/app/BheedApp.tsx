@@ -26,6 +26,7 @@ import { rememberCity, savedCity } from '@/lib/places';
 import { DEFAULT_CITY, isOffered } from '@/lib/region';
 import { useTrackView } from '@/lib/track';
 import { citiesNear, hasMovedTo } from '@/lib/near';
+import { useAppUpdate } from '@/lib/useAppUpdate';
 import { useAsync } from '@/lib/useAsync';
 import { useLiveLocation } from '@/lib/useLiveLocation';
 import { defaultTime, desiredSlot } from '@/lib/when';
@@ -41,6 +42,7 @@ import { PlaceDetail } from './PlaceDetail';
 import { ReportPanel } from './ReportPanel';
 import { SearchForm } from './SearchForm';
 import type { SearchState } from './types';
+import { UpdateCard } from './UpdateCard';
 
 type Tab = 'explore' | 'plan' | 'map' | 'hidden' | 'more';
 
@@ -187,6 +189,7 @@ function AppShell() {
     };
   }, [clearJourney]);
 
+  const update = useAppUpdate();
   const cities = useAsync(() => api.cities(), []);
   const places = useAsync(() => api.places(search.cityId), [search.cityId]);
   const now = useAsync(() => api.map(search.cityId, 1), [search.cityId]);
@@ -490,6 +493,9 @@ function AppShell() {
       {!online ? <p className={styles.offline}>{t('state.offline')}</p> : null}
       {!apiConfigured ? <p className={styles.offline}>{t('state.notConfigured')}</p> : null}
       <main id="main" className={styles.main}>
+        {update.version && tab === 'explore' ? (
+          <UpdateCard version={update.version} onLater={update.later} />
+        ) : null}
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={tab}

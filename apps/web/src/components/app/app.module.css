@@ -3189,6 +3189,17 @@
   grid-column: 1 / -1;
 }
 
+.updateButtons {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.updateButtons :global(.btn) {
+  grid-column: auto;
+}
+
 .nearIcon {
   display: grid;
   place-items: center;

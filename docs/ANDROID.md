@@ -46,7 +46,9 @@ Every future update must be signed with the same key, or Android refuses to inst
 old version. Without `keystore.properties` the script builds only the debug APK.
 
 To ship an update, bump `versionCode` (integer, +1 each release) and `versionName` in
-`android/app/build.gradle`, then `pnpm mobile:apk`.
+`android/app/build.gradle`, then `pnpm mobile:apk`. Release it on GitHub as the latest release,
+tagged `v<versionName>` with the APK attached as `bheed.apk`: installed apps (1.5.1 and later) compare
+that tag with their own version and offer the update.
 
 ## Wireless debugging (Android 11+)
 

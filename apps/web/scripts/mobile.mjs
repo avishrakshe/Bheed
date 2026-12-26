@@ -58,6 +58,8 @@ function build() {
         BHEED_TARGET: 'mobile',
         NEXT_PUBLIC_API_URL: API_URL,
         NEXT_PUBLIC_SITE_URL: SITE_URL,
+        // Compared with the newest release, to offer an update.
+        NEXT_PUBLIC_APP_VERSION: version(),
       },
     });
   } finally {
@@ -68,7 +70,9 @@ function build() {
   console.log(`\nWeb assets synced. The app calls ${API_URL}`);
 }
 
+/** The version in build.gradle; none before the Android project exists. */
 function version() {
+  if (!existsSync(join(ANDROID, 'app', 'build.gradle'))) return '0.0.0';
   const gradle = readFileSync(join(ANDROID, 'app', 'build.gradle'), 'utf8');
   return /versionName\s+"([^"]+)"/.exec(gradle)?.[1] ?? '0.0.0';
 }

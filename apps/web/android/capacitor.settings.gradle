@@ -7,3 +7,6 @@ project(':capacitor-app').projectDir = new File('../../../node_modules/.pnpm/@ca
 
 include ':capacitor-app-launcher'
 project(':capacitor-app-launcher').projectDir = new File('../../../node_modules/.pnpm/@capacitor+app-launcher@8.0.1_@capacitor+core@8.6.3/node_modules/@capacitor/app-launcher/android')
+
+include ':capacitor-local-notifications'
+project(':capacitor-local-notifications').projectDir = new File('../../../node_modules/.pnpm/@capacitor+local-notifications@8.3.2_@capacitor+core@8.6.3/node_modules/@capacitor/local-notifications/android')

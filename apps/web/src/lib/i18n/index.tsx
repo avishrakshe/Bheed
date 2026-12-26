@@ -12,6 +12,7 @@ import {
 import en from './en.json';
 import gu from './gu.json';
 import hi from './hi.json';
+import { interpolate } from './interpolate';
 import mr from './mr.json';
 
 export type Lang = 'en' | 'gu' | 'hi' | 'mr';
@@ -28,13 +29,6 @@ export const LANGS: { id: Lang; label: string; script: 'latin' | 'gu' | 'deva' }
 export const DICTIONARIES: Record<Lang, Partial<Record<MessageKey, string>>> = { en, gu, hi, mr };
 
 const STORAGE_KEY = 'bheed.lang';
-
-/** Replace {name} placeholders. */
-export function interpolate(template: string, vars: Record<string, string | number> = {}): string {
-  return template.replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in vars ? String(vars[name]) : match,
-  );
-}
 
 interface I18n {
   lang: Lang;

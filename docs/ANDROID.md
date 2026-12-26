@@ -50,6 +50,12 @@ To ship an update, bump `versionCode` (integer, +1 each release) and `versionNam
 tagged `v<versionName>` with the APK attached as `bheed.apk`: installed apps (1.5.1 and later) compare
 that tag with their own version and offer the update.
 
+## Funny nudges
+
+The app plans its own notifications a week ahead each time it opens (`src/lib/useNudges.ts`), with no
+server. The jokes are in `src/lib/nudgeLines.ts`, the hours in `src/lib/nudges.ts`. People choose
+every hour, 3 a day or off under More.
+
 ## Wireless debugging (Android 11+)
 
 1. Phone and PC on the same Wi-Fi.

@@ -16,8 +16,10 @@ import { useEffect, useState } from 'react';
 import { api, type PlaceResponse, type PlacesResponse } from '@/lib/api';
 import { LANGS, useI18n } from '@/lib/i18n';
 import { APK_URL } from '@/lib/links';
+import { NUDGE_MODES } from '@/lib/nudges';
 import { useSaved } from '@/lib/places';
 import { CURATED_REELS, reelUrl } from '@/lib/reels';
+import type { Nudges } from '@/lib/useNudges';
 import styles from './app.module.css';
 import { reveal, revealAt, spring } from './motion';
 import { PlacePhoto } from './PlacePhoto';
@@ -56,11 +58,13 @@ export function MoreScreen({
   onOpen,
   onReport,
   onShowIntro,
+  nudges,
 }: {
   places: PlacesResponse | null;
   onOpen: (id: string) => void;
   onReport: () => void;
   onShowIntro: () => void;
+  nudges: Nudges;
 }) {
   const { t, lang, setLang } = useI18n();
   const { saved } = useSaved();
@@ -222,6 +226,36 @@ export function MoreScreen({
           )}
         </ul>
       </motion.div>
+
+      {IS_MOBILE ? (
+        <motion.fieldset className={styles.field} {...reveal}>
+          <legend className={styles.groupLegend}>{t('nudges.title')}</legend>
+          <div className={styles.segmented}>
+            {NUDGE_MODES.map((mode) => (
+              <label key={mode} className={nudges.mode === mode ? styles.segOn : undefined}>
+                <input
+                  type="radio"
+                  name="nudges"
+                  value={mode}
+                  checked={nudges.mode === mode}
+                  onChange={() => nudges.setMode(mode)}
+                />
+                {nudges.mode === mode ? (
+                  <motion.span
+                    layoutId="nudges-on"
+                    className={styles.segPill}
+                    transition={spring}
+                  />
+                ) : null}
+                <span>{t(`nudges.${mode}`)}</span>
+              </label>
+            ))}
+          </div>
+          <p className={styles.hint} role="status">
+            {nudges.blocked ? t('nudges.blocked') : t('nudges.hint')}
+          </p>
+        </motion.fieldset>
+      ) : null}
 
       <motion.fieldset className={styles.field} {...reveal}>
         <legend className={styles.groupLegend}>{t('settings.language')}</legend>

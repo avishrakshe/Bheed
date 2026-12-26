@@ -9,6 +9,8 @@ import { handoffsFor, playStoreUrl, uberUrl } from '../src/lib/handoff';
 import { CURATED_REELS, mentionsCity, reelsFor, reelsNear } from '../src/lib/reels';
 import type { MapResponse } from '../src/lib/api';
 import { citiesNear, distanceLabel, hasMovedTo, nearby } from '../src/lib/near';
+import type { Lang } from '../src/lib/i18n';
+import { planNudges, type NudgeMode } from '../src/lib/nudges';
 import { isNewer } from '../src/lib/release';
 import { DEFAULT_CITY, gemTags, isOffered, regionOf } from '../src/lib/region';
 import { desiredSlot, nextWeekendDate } from '../src/lib/when';
@@ -181,6 +183,43 @@ describe('near you', () => {
       '3.4 km',
       '27 km',
     ]);
+  });
+});
+
+describe('funny nudges', () => {
+  const now = new Date(2026, 11, 28, 14, 10);
+  const places = [
+    { id: 'lothal', name: 'Lothal' },
+    { id: 'malav-talav-dholka', name: 'Malav Talav' },
+  ];
+  const plan = (mode: NudgeMode, lang: Lang = 'en', gems = places) =>
+    planNudges({ now, mode, lang, city: 'Dholka', places: gems });
+
+  it('sends one an hour, by day only, starting after the app was left', () => {
+    const nudges = plan('hourly');
+    expect(nudges[0]?.at).toEqual(new Date(2026, 11, 28, 15));
+    expect(nudges).toHaveLength(7 + 6 * 13);
+    expect(nudges.every((n) => n.at.getHours() >= 9 && n.at.getHours() <= 21)).toBe(true);
+    expect(new Set(nudges.map((n) => n.id)).size).toBe(nudges.length);
+    expect(plan('few')).toHaveLength(1 + 6 * 3);
+    expect(plan('off')).toEqual([]);
+  });
+
+  it('fills in every line and never tells the same joke twice in a day', () => {
+    for (const lang of ['en', 'gu', 'hi', 'mr'] as const) {
+      for (const gems of [places, []]) {
+        const nudges = plan('hourly', lang, gems);
+        const byDay = new Map<string, string[]>();
+        for (const n of nudges) {
+          expect(`${n.title}${n.body}`).not.toMatch(/[{}]|undefined/);
+          expect(n.title && n.body).toBeTruthy();
+          const day = n.at.toDateString();
+          byDay.set(day, [...(byDay.get(day) ?? []), n.title]);
+        }
+        for (const titles of byDay.values()) expect(new Set(titles).size).toBe(titles.length);
+        expect(nudges.some((n) => n.placeId !== null)).toBe(gems.length > 0);
+      }
+    }
   });
 });
 

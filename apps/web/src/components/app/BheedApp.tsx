@@ -26,6 +26,8 @@ import { rememberCity, savedCity } from '@/lib/places';
 import { DEFAULT_CITY, isOffered } from '@/lib/region';
 import { useTrackView } from '@/lib/track';
 import { citiesNear, hasMovedTo } from '@/lib/near';
+import { mixed } from '@/lib/nudges';
+import { useNudges } from '@/lib/useNudges';
 import { useAppUpdate } from '@/lib/useAppUpdate';
 import { useAsync } from '@/lib/useAsync';
 import { useLiveLocation } from '@/lib/useLiveLocation';
@@ -91,7 +93,7 @@ function useScrolled(): boolean {
 }
 
 function AppShell() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const online = useOnline();
   const scrolled = useScrolled();
   const [tab, setTab] = useState<Tab>('explore');
@@ -240,6 +242,24 @@ function AppShell() {
   const besideMe =
     point !== null && (search.cityId === nearest?.id || search.cityId === neighbour?.id);
   const placesData = places.state.status === 'success' ? places.state.data : null;
+
+  const hiddenGems = useMemo(
+    () =>
+      mixed((placesData?.places ?? []).filter((p) => p.hidden && p.photo)).map((p) => ({
+        id: p.id,
+        name: lang === 'gu' && p.nameGu ? p.nameGu : p.name,
+      })),
+    [placesData, lang],
+  );
+  const nudges = useNudges({
+    // One phone prompt at a time: location first.
+    ready: intro === false && location.status !== 'asking' && placesData !== null,
+    lang,
+    city: city?.name ?? '',
+    places: hiddenGems,
+    channelName: t('nudges.title'),
+    onOpen: setDetail,
+  });
 
   /** A city chosen from the list stays until the app is opened again, wherever the person is. */
   const chosenByHand = useRef(false);
@@ -402,6 +422,7 @@ function AppShell() {
         onOpen={setDetail}
         onReport={() => setReporting(true)}
         onShowIntro={() => setIntro(true)}
+        nudges={nudges}
       />
     );
   }

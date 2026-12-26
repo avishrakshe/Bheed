@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -44,6 +45,9 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <!-- Haptic tick on reports and plans -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The funny nudges (src/lib/useNudges.ts) may be a few minutes late, so the notification
+         plugin does not need the permission for exact alarms. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 
     <!-- The journey ticket hands off to these apps (src/lib/handoff.ts). Android 11+ hides other
          installed apps unless they are listed here, so without this the app could not open them. -->

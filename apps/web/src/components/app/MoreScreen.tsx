@@ -6,7 +6,6 @@ import {
   BookOpen,
   Clapperboard,
   ChevronRight,
-  CircleQuestionMark,
   Download,
   Heart,
   Megaphone,
@@ -57,13 +56,11 @@ export function MoreScreen({
   places,
   onOpen,
   onReport,
-  onShowIntro,
   nudges,
 }: {
   places: PlacesResponse | null;
   onOpen: (id: string) => void;
   onReport: () => void;
-  onShowIntro: () => void;
   nudges: Nudges;
 }) {
   const { t, lang, setLang } = useI18n();
@@ -181,17 +178,6 @@ export function MoreScreen({
           <h2>{t('more.about')}</h2>
         </div>
         <ul className={styles.group}>
-          <li>
-            <button type="button" className={styles.groupRow} onClick={onShowIntro}>
-              <span className={styles.groupIcon} aria-hidden="true">
-                <CircleQuestionMark size={19} strokeWidth={1.9} />
-              </span>
-              <span className={styles.groupText}>
-                <strong>{t('settings.howItWorks')}</strong>
-              </span>
-              <ChevronRight size={18} className={styles.chev} aria-hidden="true" />
-            </button>
-          </li>
           {storyUrl ? (
             <li>
               <a

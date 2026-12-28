@@ -30,8 +30,8 @@ pnpm monorepo, strict TypeScript (`noUncheckedIndexedAccess`), ESLint (typescrip
 - **Plan:** city (with auto-detect), from your location or a station, to any destination, travel modes (local, metro, bus, cab, car, bike, cycle, walk), Now / Today / Tomorrow / Weekend, flexibility ±30 min to ±2 h.
 - **Result:** verdict, destination card with arrival time and confidence, ticket-style personal suggestion, a card per mode (crowd on board / traffic / street crowd, delay, reasons), other times, "I'm going", and a 48-bar day timeline.
 - **Map:** live crowd heat map with lines and places, 12-hour slider, "Play the day", busiest and quietest lists, place cards and "Plan a trip here".
-- **Report:** one-tap crowd reports with haptics. **Settings:** English / हिंदी / मराठी, the intro again, privacy note, and the Android download on the web.
-- First-launch intro (four cards). PWA manifest, service worker and icons on the web.
+- **Report:** one-tap crowd reports with haptics. **Settings:** English / हिंदी / मराठी, privacy note, and the Android download on the web.
+- First-launch tour: each tab lit up in turn, with OK and Skip. PWA manifest, service worker and icons on the web.
 - **Android:** Capacitor 8 app (`com.bheed.app`, v1.0.2), with native back-button handling and safe-area insets. Signed release APKs are on GitHub Releases, and the site links to the latest one.
 
 ## Phase 4: the story site · live

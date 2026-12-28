@@ -30,7 +30,7 @@ function remember(on: boolean) {
 }
 
 /** Leave the asking to the buttons from now on. */
-export function markLocationAsked() {
+function markLocationAsked() {
   try {
     localStorage.setItem(ASKED_KEY, '1');
   } catch {

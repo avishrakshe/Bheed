@@ -39,11 +39,10 @@ import { HiddenScreen } from './HiddenScreen';
 import { JourneyResult } from './JourneyResult';
 import { MoreScreen } from './MoreScreen';
 import { screenVariants, spring } from './motion';
-import { needsOnboarding, Onboarding } from './Onboarding';
 import { PlaceDetail } from './PlaceDetail';
 import { ReportPanel } from './ReportPanel';
 import { SearchForm } from './SearchForm';
-import { markTour, Tour, tourDue } from './Tour';
+import { markTourSeen, needsTour, Tour } from './Tour';
 import type { SearchState } from './types';
 import { UpdateCard } from './UpdateCard';
 
@@ -111,10 +110,8 @@ function AppShell() {
     flexMins: 60,
     modes: STARTING_MODES,
   });
-  /** Null until this device has said whether the intro was seen. */
-  const [intro, setIntro] = useState<boolean | null>(null);
-  /** The first-time tour, right after the intro cards. */
-  const [tour, setTour] = useState(false);
+  /** The first-time tour is on. Null until this device has said whether it was seen. */
+  const [tour, setTour] = useState<boolean | null>(null);
   const [journey, setJourney] = useState<{
     busy: boolean;
     result: JourneyResponse | null;
@@ -141,10 +138,7 @@ function AppShell() {
 
   useEffect(() => {
     setSearch((s) => ({ ...s, time: defaultTime(), cityId: savedCity(DEFAULT_CITY) }));
-    const first = needsOnboarding();
-    setIntro(first);
-    // Closed half-way through the tour last time: start it again.
-    setTour(!first && tourDue());
+    setTour(needsTour());
     // The Android app ships its files inside the APK, so it needs no service worker.
     if (!IS_MOBILE && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
@@ -167,14 +161,8 @@ function AppShell() {
     window.scrollTo({ top: 0 });
   }
 
-  function startTour() {
-    markTour(true);
-    show('explore');
-    setTour(true);
-  }
-
   const endTour = useCallback(() => {
-    markTour(false);
+    markTourSeen();
     setTour(false);
     setDirection(-1);
     setTab('explore');
@@ -238,7 +226,7 @@ function AppShell() {
   const city = offered.find((c) => c.id === search.cityId);
 
   // Where the person is: their nearest city, and its neighbour near a border.
-  const location = useLiveLocation(intro === false && !tour);
+  const location = useLiveLocation(tour === false);
   const { point } = location;
   const [nearest, neighbour] = useMemo(
     () => (point ? citiesNear(offered, point) : []),
@@ -306,7 +294,7 @@ function AppShell() {
   );
   const nudges = useNudges({
     // One phone prompt at a time: location first, and none over the tour.
-    ready: intro === false && !tour && location.status !== 'asking' && placesData !== null,
+    ready: tour === false && location.status !== 'asking' && placesData !== null,
     lang,
     city: city?.name ?? '',
     places: hiddenGems,
@@ -474,7 +462,6 @@ function AppShell() {
         places={placesData}
         onOpen={setDetail}
         onReport={() => setReporting(true)}
-        onShowIntro={() => setIntro(true)}
         nudges={nudges}
       />
     );
@@ -623,18 +610,6 @@ function AppShell() {
       <AnimatePresence>
         {detail ? (
           <PlaceDetail key={detail} id={detail} onClose={() => setDetail(null)} onPlan={planTo} />
-        ) : null}
-      </AnimatePresence>
-      <AnimatePresence>
-        {intro ? (
-          <Onboarding
-            key="intro"
-            location={location}
-            onDone={() => {
-              setIntro(false);
-              startTour();
-            }}
-          />
         ) : null}
       </AnimatePresence>
       <AnimatePresence>

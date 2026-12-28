@@ -6,7 +6,8 @@ import { useI18n, type MessageKey } from '@/lib/i18n';
 import styles from './app.module.css';
 import { spring } from './motion';
 
-const KEY = 'bheed.tour';
+const SEEN_KEY = 'bheed.onboarded';
+const DUE_KEY = 'bheed.tour';
 
 export type TourTab = 'explore' | 'plan' | 'map' | 'hidden' | 'more';
 
@@ -33,21 +34,22 @@ const PAD = 5;
 /** The header shrinks as the page scrolls (.header), so the light is placed again after that. */
 const SETTLE_MS = 350;
 
-/** The tour follows the intro cards; it stays due until it is finished or skipped. */
-export function markTour(due: boolean) {
+/** True on the first visit, until the tour is finished or skipped. */
+export function needsTour(): boolean {
   try {
-    if (due) localStorage.setItem(KEY, 'due');
-    else localStorage.removeItem(KEY);
+    // "due" is a tour left half-way in version 1.6.0, which kept it apart from its intro cards.
+    return localStorage.getItem(SEEN_KEY) !== '1' || localStorage.getItem(DUE_KEY) === 'due';
   } catch {
-    // Private mode: it is shown this time and not remembered.
+    return false;
   }
 }
 
-export function tourDue(): boolean {
+export function markTourSeen() {
   try {
-    return localStorage.getItem(KEY) === 'due';
+    localStorage.setItem(SEEN_KEY, '1');
+    localStorage.removeItem(DUE_KEY);
   } catch {
-    return false;
+    // Private mode: there is nowhere to remember it.
   }
 }
 
@@ -84,9 +86,14 @@ export function Tour({ onTab, onDone }: { onTab: (tab: TourTab) => void; onDone:
     };
     place();
     const timer = window.setTimeout(place, SETTLE_MS);
+    // The city's name arrives a moment after a first start and widens its button.
+    const el = document.querySelector(`[data-tour="${stop.target}"]`);
+    const resize = new ResizeObserver(place);
+    if (el) resize.observe(el);
     window.addEventListener('resize', place);
     return () => {
       window.clearTimeout(timer);
+      resize.disconnect();
       window.removeEventListener('resize', place);
     };
   }, [stop.target]);
@@ -151,7 +158,7 @@ export function Tour({ onTab, onDone }: { onTab: (tab: TourTab) => void; onDone:
         <div className={styles.tourButtons}>
           {last ? null : (
             <button type="button" className="btn btn-quiet" onClick={onDone}>
-              {t('onboard.skip')}
+              {t('tour.skip')}
             </button>
           )}
           <button type="button" className="btn btn-primary" onClick={next}>

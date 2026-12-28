@@ -24,7 +24,8 @@
   --shadow-lift: 0 2px 0 rgba(28, 27, 24, 0.1), 0 18px 36px -18px rgba(60, 40, 20, 0.55);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --page: min(1180px, calc(100vw - 40px));
-  color-scheme: light;
+  /* "only": phones in dark mode must not recolour a page designed for light. */
+  color-scheme: only light;
 }
 
 *,
@@ -281,6 +282,24 @@ body:has(.app-theme) {
   background: #ffffff;
 }
 
+/* Controls behave like a phone app's: no grey flash, no double-tap wait, no selected labels. */
+.app-theme {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-theme :is(button, a, label, select, input) {
+  touch-action: manipulation;
+}
+
+.app-theme :is(button, nav, .btn) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-theme :is(button, .btn) {
+  -webkit-touch-callout: none;
+}
+
 /* No paper grain in the app. */
 body:has(.app-theme)::after {
   display: none;
@@ -323,9 +342,19 @@ body:has(.app-theme)::after {
   flex: none;
 }
 
-.app-theme .btn:hover {
-  transform: none;
-  border-color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .app-theme .btn:hover {
+    transform: none;
+    border-color: var(--text);
+  }
+}
+
+/* The story site's lift must not stick after a tap. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .app-theme .btn:hover {
+    transform: none;
+    box-shadow: none;
+  }
 }
 
 .app-theme .btn:active {
@@ -339,10 +368,12 @@ body:has(.app-theme)::after {
   border-color: var(--primary);
 }
 
-.app-theme .btn-red:hover,
-.app-theme .btn-primary:hover {
-  --btn-bg: var(--primary-2);
-  border-color: var(--primary-2);
+@media (hover: hover) and (pointer: fine) {
+  .app-theme .btn-red:hover,
+  .app-theme .btn-primary:hover {
+    --btn-bg: var(--primary-2);
+    border-color: var(--primary-2);
+  }
 }
 
 .app-theme .btn-dark,

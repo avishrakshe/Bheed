@@ -80,7 +80,7 @@ export function Onboarding({ location, onDone }: { location: LiveLocation; onDon
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
-            style={{ display: 'grid', gap: 14, gridRow: '1 / 4', alignContent: 'start' }}
+            style={{ display: 'grid', gap: 14, gridRow: 1, alignContent: 'start' }}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24 }}

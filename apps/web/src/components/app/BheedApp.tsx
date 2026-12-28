@@ -43,6 +43,7 @@ import { needsOnboarding, Onboarding } from './Onboarding';
 import { PlaceDetail } from './PlaceDetail';
 import { ReportPanel } from './ReportPanel';
 import { SearchForm } from './SearchForm';
+import { markTour, Tour, tourDue } from './Tour';
 import type { SearchState } from './types';
 import { UpdateCard } from './UpdateCard';
 
@@ -112,6 +113,8 @@ function AppShell() {
   });
   /** Null until this device has said whether the intro was seen. */
   const [intro, setIntro] = useState<boolean | null>(null);
+  /** The first-time tour, right after the intro cards. */
+  const [tour, setTour] = useState(false);
   const [journey, setJourney] = useState<{
     busy: boolean;
     result: JourneyResponse | null;
@@ -121,21 +124,27 @@ function AppShell() {
   }>({ busy: false, result: null, error: null });
 
   // One view per screen the person sees: a tab, a place page, a journey result or the report form.
+  // The tour turns the tabs by itself, which is not someone looking at them.
   useTrackView(
-    detail
-      ? `place/${detail}`
-      : tab === 'plan' && journey.result
-        ? 'plan/result'
-        : tab === 'more' && reporting
-          ? 'more/report'
-          : tab === 'hidden'
-            ? 'reels'
-            : tab,
+    tour
+      ? 'explore'
+      : detail
+        ? `place/${detail}`
+        : tab === 'plan' && journey.result
+          ? 'plan/result'
+          : tab === 'more' && reporting
+            ? 'more/report'
+            : tab === 'hidden'
+              ? 'reels'
+              : tab,
   );
 
   useEffect(() => {
     setSearch((s) => ({ ...s, time: defaultTime(), cityId: savedCity(DEFAULT_CITY) }));
-    setIntro(needsOnboarding());
+    const first = needsOnboarding();
+    setIntro(first);
+    // Closed half-way through the tour last time: start it again.
+    setTour(!first && tourDue());
     // The Android app ships its files inside the APK, so it needs no service worker.
     if (!IS_MOBILE && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
@@ -147,12 +156,30 @@ function AppShell() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    show(next);
+  }
+
+  function show(next: Tab) {
     const order = TABS.map((x) => x.id);
     setDirection(order.indexOf(next) > order.indexOf(tab) ? 1 : -1);
     setReporting(false);
     setTab(next);
     window.scrollTo({ top: 0 });
   }
+
+  function startTour() {
+    markTour(true);
+    show('explore');
+    setTour(true);
+  }
+
+  const endTour = useCallback(() => {
+    markTour(false);
+    setTour(false);
+    setDirection(-1);
+    setTab('explore');
+    window.scrollTo({ top: 0 });
+  }, []);
 
   /** Forget the journey on screen, and ignore the answer to one still being worked out. */
   const journeyRun = useRef(0);
@@ -162,10 +189,17 @@ function AppShell() {
   }, []);
 
   // Android back button: close what is on top first, then go back to Explore, then leave.
-  const backState = useRef({ hasResult: false, tab, detail, picker, reporting });
+  const backState = useRef({ hasResult: false, tab, detail, picker, reporting, tour });
   useEffect(() => {
-    backState.current = { hasResult: journey.result !== null, tab, detail, picker, reporting };
-  }, [journey.result, tab, detail, picker, reporting]);
+    backState.current = {
+      hasResult: journey.result !== null,
+      tab,
+      detail,
+      picker,
+      reporting,
+      tour,
+    };
+  }, [journey.result, tab, detail, picker, reporting, tour]);
   useEffect(() => {
     if (!IS_MOBILE) return;
     let remove: (() => void) | undefined;
@@ -173,7 +207,8 @@ function AppShell() {
     void import('@capacitor/app').then(async ({ App }) => {
       const handle = await App.addListener('backButton', () => {
         const s = backState.current;
-        if (s.detail) setDetail(null);
+        if (s.tour) endTour();
+        else if (s.detail) setDetail(null);
         else if (s.picker) setPicker(false);
         else if (s.reporting) setReporting(false);
         else if (s.hasResult) clearJourney();
@@ -189,7 +224,7 @@ function AppShell() {
       cancelled = true;
       remove?.();
     };
-  }, [clearJourney]);
+  }, [clearJourney, endTour]);
 
   const update = useAppUpdate();
   const cities = useAsync(() => api.cities(), []);
@@ -203,7 +238,7 @@ function AppShell() {
   const city = offered.find((c) => c.id === search.cityId);
 
   // Where the person is: their nearest city, and its neighbour near a border.
-  const location = useLiveLocation(intro === false);
+  const location = useLiveLocation(intro === false && !tour);
   const { point } = location;
   const [nearest, neighbour] = useMemo(
     () => (point ? citiesNear(offered, point) : []),
@@ -270,8 +305,8 @@ function AppShell() {
     [placesData, besideData, lang, nearLat, nearLng],
   );
   const nudges = useNudges({
-    // One phone prompt at a time: location first.
-    ready: intro === false && location.status !== 'asking' && placesData !== null,
+    // One phone prompt at a time: location first, and none over the tour.
+    ready: intro === false && !tour && location.status !== 'asking' && placesData !== null,
     lang,
     city: city?.name ?? '',
     places: hiddenGems,
@@ -520,6 +555,7 @@ function AppShell() {
         <button
           type="button"
           className={styles.cityButton}
+          data-tour="city"
           onClick={() => setPicker(true)}
           aria-label={t('explore.changeCity')}
           disabled={offered.length === 0}
@@ -556,6 +592,7 @@ function AppShell() {
             <motion.button
               key={item.id}
               type="button"
+              data-tour={item.id}
               whileTap={{ scale: 0.92 }}
               className={tab === item.id ? styles.tabOn : undefined}
               aria-current={tab === item.id ? 'page' : undefined}
@@ -590,8 +627,18 @@ function AppShell() {
       </AnimatePresence>
       <AnimatePresence>
         {intro ? (
-          <Onboarding key="intro" location={location} onDone={() => setIntro(false)} />
+          <Onboarding
+            key="intro"
+            location={location}
+            onDone={() => {
+              setIntro(false);
+              startTour();
+            }}
+          />
         ) : null}
+      </AnimatePresence>
+      <AnimatePresence>
+        {tour && !detail ? <Tour key="tour" onTab={show} onDone={endTour} /> : null}
       </AnimatePresence>
     </div>
   );

@@ -230,7 +230,7 @@ export function MoreScreen({
       {IS_MOBILE ? (
         <motion.fieldset className={styles.field} {...reveal}>
           <legend className={styles.groupLegend}>{t('nudges.title')}</legend>
-          <div className={styles.segmented}>
+          <div className={`${styles.segmented} ${styles.segFour}`}>
             {NUDGE_MODES.map((mode) => (
               <label key={mode} className={nudges.mode === mode ? styles.segOn : undefined}>
                 <input

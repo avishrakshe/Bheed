@@ -243,7 +243,7 @@ export function SearchForm({
       <motion.div className={styles.block} {...reveal}>
         <fieldset className={styles.field}>
           <legend>{t('search.when')}</legend>
-          <div className={styles.segmented}>
+          <div className={`${styles.segmented} ${styles.segFour}`}>
             {WHEN.map((w) => (
               <label key={w.id} className={value.when === w.id ? styles.segOn : undefined}>
                 <input

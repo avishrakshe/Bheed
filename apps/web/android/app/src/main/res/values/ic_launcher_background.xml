@@ -2,4 +2,5 @@
 <resources>
     <color name="ic_launcher_background">#C8281E</color>
     <color name="bheed_paper">#FFFFFF</color>
+    <color name="bheed_navigation">#000000</color>
 </resources>

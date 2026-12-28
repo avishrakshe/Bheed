@@ -312,5 +312,12 @@
   "map.roadClosed": "Closed",
   "result.measuredRoads": "Road times start from speeds TomTom measured just now.",
   "city.search": "Search cities",
-  "city.none": "No city matches."
+  "city.none": "No city matches.",
+  "tour.ok": "OK",
+  "tour.explore": "Places worth a visit in your city, and how crowded each one is right now. Tap a photo to see more.",
+  "tour.city": "Going somewhere else? Tap here to switch to any city in Gujarat or Maharashtra.",
+  "tour.plan": "Choose where you want to go. Bheed finds a time and a way to travel that skips the rush.",
+  "tour.map": "See where it is busy and where it is quiet. Press play to watch the crowd change through the day.",
+  "tour.hidden": "Hidden gems near you, as short reels. Swipe up for the next one and tap the heart to save it.",
+  "tour.more": "Your saved places and the language are here. You can also report how crowded a place is."
 }

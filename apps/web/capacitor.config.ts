@@ -11,7 +11,8 @@ const config: CapacitorConfig = {
   plugins: {
     // Native padding keeps content clear of the status and navigation bars. The app does not use
     // the --safe-area-inset-* CSS variables, so skip injecting them (it logs errors on startup).
-    SystemBars: { insetsHandling: 'native' },
+    // The app is always light, so the bars' icons are always dark, even in the phone's dark mode.
+    SystemBars: { insetsHandling: 'native', style: 'LIGHT' },
   },
 };
 

@@ -39,8 +39,6 @@ const VIDEO_SHARE = (EMBED_RATIO * 9) / 16;
 const EMBED_W = 400;
 /** Space around the card inside its slide, so two reels never touch. */
 const GAP = 10;
-/** Space kept clear at the bottom for the floating tab bar. */
-const TAB_BAR = 92;
 /** Live reels added after the listed ones. */
 const LIVE_MAX = 30;
 
@@ -68,10 +66,10 @@ function useFeed(count: number) {
       { root: el, threshold: 0.6 },
     );
     for (const child of Array.from(el.children)) observer.observe(child);
-    // Fill the screen from the feed's top down to just above the floating tab bar.
+    // Fill the screen from the feed's top down to just above the floating tab bar (.reels).
     const fit = () => {
       const top = el.getBoundingClientRect().top + window.scrollY;
-      el.style.height = `${Math.max(420, window.innerHeight - top - TAB_BAR)}px`;
+      el.style.setProperty('--feed-top', `${Math.round(top)}px`);
     };
     fit();
     window.addEventListener('resize', fit);
